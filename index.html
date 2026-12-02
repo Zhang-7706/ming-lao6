@@ -1,0 +1,2363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>LIMING · ULTIMATE 3D MUSIC ALBUM ENGINE v6.0 PRO</title>
+<style>
+:root {
+    --primary: #ff2d55;
+    --secondary: #5856d6;
+    --accent: #007aff;
+    --success: #00ff66;
+    --glass: rgba(20, 20, 26, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --panel-bg: rgba(10, 10, 16, 0.94);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+}
+
+#mainCanvas {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    touch-action: none;
+}
+
+#brand {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: rgba(255, 255, 255, 0.035);
+    font-size: clamp(36px, 9vw, 110px);
+    font-weight: 900;
+    letter-spacing: clamp(8px, 2vw, 22px);
+    pointer-events: none;
+    z-index: 2;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* 启动屏与加载容错提示 */
+#intro {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #10101a 0%, #000 75%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+    padding: 24px;
+}
+#intro.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+#intro .logo {
+    width: 116px;
+    height: 116px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 18px rgba(255, 45, 85, 0.85);
+    box-shadow: 0 0 30px rgba(255, 45, 85, 0.25), inset 0 0 20px rgba(88, 86, 214, 0.35);
+    animation: pulse 1.8s infinite alternate ease-in-out;
+    margin-bottom: 28px;
+}
+#intro .text {
+    color: #fff;
+    font-size: 16px;
+    letter-spacing: 3px;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: fadeInUp 0.8s forwards 0.25s;
+    text-align: center;
+    line-height: 1.6;
+}
+#introStatus {
+    margin-top: 18px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 1px;
+    text-align: center;
+}
+#retryLoadBtn {
+    margin-top: 14px;
+    display: none;
+    background: var(--primary);
+    border: none;
+}
+
+@keyframes pulse {
+    from { transform: scale(0.98); box-shadow: 0 0 20px rgba(255, 45, 85, 0.2); }
+    to { transform: scale(1.06); box-shadow: 0 0 42px rgba(0, 122, 255, 0.55); }
+}
+@keyframes fadeInUp {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+button {
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+    cursor: pointer;
+    pointer-events: auto;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    outline: none;
+}
+button:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.breath {
+    animation: btnBreath 3.6s infinite alternate ease-in-out;
+}
+@keyframes btnBreath {
+    0% { box-shadow: 0 0 6px rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.16); }
+    100% { box-shadow: 0 0 16px rgba(255, 255, 255, 0.34); border-color: rgba(255, 255, 255, 0.42); }
+}
+@keyframes neonFlow {
+    0% { border-color: rgba(255, 45, 85, 0.85); box-shadow: 0 0 14px rgba(255, 45, 85, 0.45); }
+    100% { border-color: rgba(0, 255, 102, 0.85); box-shadow: 0 0 18px rgba(0, 255, 102, 0.5); }
+}
+.active-toggle {
+    animation: neonFlow 2.2s infinite alternate ease-in-out !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* UI 主图层 */
+.ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+.ui-layer.visible { opacity: 1; }
+
+.top-bar {
+    position: absolute;
+    top: calc(14px + var(--safe-top));
+    left: 12px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 4px;
+    justify-content: flex-start;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    pointer-events: auto;
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+}
+.top-bar::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) {
+    .top-bar { justify-content: center; }
+}
+
+/* 悬浮声学播控胶囊 */
+#musicPill {
+    position: fixed;
+    top: calc(70px + var(--safe-top));
+    right: 14px;
+    z-index: 150;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: rgba(12, 14, 22, 0.82);
+    border: 1px solid rgba(0, 255, 102, 0.38);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    pointer-events: auto;
+    max-width: calc(100vw - 28px);
+}
+#musicPill.active { display: flex; }
+#musicTitle {
+    font-size: 11px;
+    color: #d8ffe8;
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+}
+.eq-bars i {
+    display: block;
+    width: 3px;
+    height: 4px;
+    background: var(--success);
+    border-radius: 2px;
+    transition: height 0.08s linear;
+}
+.mini-btn {
+    padding: 4px 9px;
+    font-size: 11px;
+    border-radius: 12px;
+}
+
+.bottom-console {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.94) 68%, transparent);
+    padding-bottom: calc(18px + var(--safe-bottom));
+    padding-top: 18px;
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.module-grid {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    gap: 10px;
+    pointer-events: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+}
+.module-grid::-webkit-scrollbar { display: none; }
+
+.module-card {
+    min-width: 82px;
+    height: 78px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+    font-size: 11px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.25s ease, background 0.25s ease;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 4px 6px;
+    text-align: center;
+}
+.module-card.active {
+    background: rgba(255, 255, 255, 0.16);
+    transform: scale(1.05);
+    animation: neonFlow 3s infinite alternate ease-in-out;
+}
+.module-card i {
+    font-size: 21px;
+    font-style: normal;
+    margin-bottom: 4px;
+    pointer-events: none;
+}
+.module-card span {
+    pointer-events: none;
+    opacity: 0.92;
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-star {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.28);
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+}
+.module-card.favorited .card-star {
+    color: #ffd700;
+    text-shadow: 0 0 8px #ffd700;
+}
+
+.playback-controls {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 10px;
+}
+
+#status-bar {
+    width: 100%;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.3);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+}
+
+/* 隐藏UI与相册隔离控制 */
+.ui-hidden .top-bar { transform: translateY(-160%); opacity: 0; pointer-events: none; }
+.ui-hidden .bottom-console { transform: translateY(140%); opacity: 0; pointer-events: none; }
+
+.album-mode-active #ui .top-bar { transform: translateY(-160%) !important; opacity: 0 !important; pointer-events: none !important; }
+.album-mode-active #ui .bottom-console { transform: translateY(140%) !important; opacity: 0 !important; pointer-events: none !important; }
+.album-mode-active .album-controls { display: flex !important; opacity: 1 !important; }
+
+#restoreUiBtn {
+    position: fixed;
+    bottom: calc(24px + var(--safe-bottom));
+    right: 18px;
+    z-index: 900;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.9);
+    background: var(--accent);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 18px rgba(0, 122, 255, 0.5);
+}
+#restoreUiBtn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+}
+
+/* 3D相册专属沉浸顶栏 */
+.album-controls {
+    position: fixed;
+    top: calc(16px + var(--safe-top));
+    left: 12px;
+    right: 12px;
+    z-index: 850;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    flex-wrap: wrap;
+}
+.album-ctrl-group {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+}
+#closeAlbumBtn {
+    pointer-events: auto;
+    background: linear-gradient(135deg, #ff2d55, #a3102c);
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 15px rgba(255, 45, 85, 0.45);
+}
+
+/* 全息卡片聚焦字幕 */
+#holographic-caption {
+    position: fixed;
+    bottom: calc(6% + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(28px);
+    z-index: 500;
+    background: rgba(10, 10, 18, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 14px 24px;
+    color: #fff;
+    text-align: center;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    pointer-events: none;
+    opacity: 0;
+    width: min(88vw, 420px);
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+}
+#holographic-caption.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+#holographic-caption h3 {
+    margin: 0 0 5px 0;
+    font-size: 16px;
+    color: var(--primary);
+    letter-spacing: 1.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#holographic-caption p {
+    margin: 0;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 1px;
+}
+
+/* 模态设置面板 */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+}
+.modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.settings-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -46%) scale(0.95);
+    background: var(--panel-bg);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 24px;
+    padding: 20px;
+    width: min(90vw, 390px);
+    z-index: 610;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.18), opacity 0.28s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-height: 82vh;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+.settings-panel.active {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+}
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.settings-section-title {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+    margin-bottom: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+.slider-group { display: flex; flex-direction: column; gap: 12px; }
+.slider-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.slider-item label { color: #fff; font-size: 13px; width: 40px; opacity: 0.88; }
+.slider-item span.val { font-size: 11px; color: rgba(255, 255, 255, 0.55); width: 32px; text-align: right; }
+.slider-item input[type=range] {
+    flex: 1;
+    height: 5px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 3px;
+    outline: none;
+}
+.slider-item input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+}
+.feature-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    gap: 5px;
+}
+.feature-btn i { font-size: 18px; font-style: normal; }
+.feature-btn span { font-size: 11px; opacity: 0.88; }
+
+.sub-panel {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 14px;
+    padding: 14px;
+    display: none;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.color-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+.color-row input[type="color"] {
+    width: 44px;
+    height: 30px;
+    border: none;
+    border-radius: 6px;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+}
+.preset-list, .favorites-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: 165px;
+    overflow-y: auto;
+}
+.preset-item, .fav-item {
+    background: rgba(255, 255, 255, 0.09);
+    padding: 10px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* 监控与通知浮层 */
+#fps-monitor {
+    position: fixed;
+    top: calc(70px + var(--safe-top));
+    left: 14px;
+    color: var(--success);
+    font-family: monospace;
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(0, 255, 102, 0.3);
+    padding: 4px 8px;
+    border-radius: 6px;
+    z-index: 200;
+    display: none;
+    pointer-events: none;
+}
+#recording-indicator {
+    position: fixed;
+    top: calc(70px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 45, 85, 0.92);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    z-index: 250;
+    pointer-events: none;
+}
+.rec-dot {
+    width: 8px;
+    height: 8px;
+    background: #fff;
+    border-radius: 50%;
+    animation: pulse 0.7s infinite alternate;
+}
+#notification {
+    position: fixed;
+    top: calc(76px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(255, 255, 255, 0.96);
+    color: #0b0b10;
+    padding: 10px 20px;
+    border-radius: 22px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 950;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    text-align: center;
+    max-width: 86vw;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+}
+#notification.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* 移动端 WebView 截图预览兜底弹窗 */
+#previewModal {
+    position: fixed;
+    inset: 0;
+    z-index: 980;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+}
+#previewModal.active { display: flex; }
+#previewModal img {
+    max-width: 86vw;
+    max-height: 68vh;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+}
+#previewModal p {
+    margin: 0;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+input[type=file] { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div id="intro">
+    <div class="logo">LIMING</div>
+    <div class="text">唯有热爱💛 可抵岁月漫长✍️ MING</div>
+    <div id="introStatus">正在初始化 3D 粒子渲染核心...</div>
+    <button id="retryLoadBtn">🔄 重新加载引擎</button>
+</div>
+
+<div id="brand">LIMING</div>
+<canvas id="mainCanvas"></canvas>
+
+<div id="fps-monitor">FPS: 60</div>
+<div id="recording-indicator"><div class="rec-dot"></div>录制中</div>
+<div id="notification"></div>
+
+<!-- 悬浮音乐状态与快捷控制胶囊 -->
+<div id="musicPill">
+    <div class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></div>
+    <span id="musicTitle">赛博合成律动</span>
+    <button class="mini-btn" id="musicToggleBtn">⏸️</button>
+    <button class="mini-btn" id="musicUploadMoreBtn">📂 换歌</button>
+</div>
+
+<div id="holographic-caption">
+    <h3 id="caption-title">MEMORY CARD</h3>
+    <p id="caption-desc">LIMING 3D HOLOGRAPHIC GALLERY</p>
+</div>
+
+<button id="restoreUiBtn">👁️ 恢复界面</button>
+
+<!-- 3D 相册专属沉浸顶栏 -->
+<div class="album-controls" id="albumControls">
+    <div class="album-ctrl-group">
+        <button id="albumAddPhotosBtn" style="background: rgba(0,122,255,0.38); border-color: rgba(0,122,255,0.7);">📂 导入照片</button>
+        <button id="layoutToggleBtn">🔄 布局：圆柱</button>
+        <button id="albumAutoTourBtn">✨ 自动巡焦</button>
+        <button id="albumBeatBurstBtn" class="active-toggle">💥 音乐爆裂</button>
+        <button id="albumReverseBtn">🌪️ 反向风暴</button>
+        <button id="albumRingGlowBtn">🌌 星环粒子</button>
+        <button id="albumMirrorBtn">🪞 镜像翻转</button>
+        <button id="unfocusBtn" style="display:none;">🔍 退出聚焦</button>
+    </div>
+    <button id="closeAlbumBtn">❌ 退出相册</button>
+</div>
+
+<!-- 主控交互界面 -->
+<div class="ui-layer" id="ui">
+    <div class="top-bar">
+        <button id="backLifeBtn" onclick="window.location.href='life-lines.html'">← 返回星轨</button>
+        <button class="breath" id="uploadImgBtn">📸 传图</button>
+        <button class="breath" id="uploadVidBtn">🎥 视频</button>
+        <button class="breath" id="synthMusicBtn" style="background: rgba(0,255,102,0.16); border-color: var(--success);">🎹 电音律动</button>
+        <button class="breath" id="uploadAudioBtn">🎵 本地音乐</button>
+        <button id="skyModeBtn">✨ 星空</button>
+        <button id="albumModeBtn" class="breath" style="background: linear-gradient(135deg, #ff2d55, #5856d6); border: none; font-weight: 600;">🌌 3D相册</button>
+        <button id="gestureToggleBtn">👋 手势控</button>
+        <button id="toggleUiBtn">👁️ 隐藏UI</button>
+    </div>
+
+    <div class="bottom-console">
+        <div class="module-grid" id="moduleGrid"></div>
+        <div class="playback-controls">
+            <button id="prevBtn">⏮️ 上一特效</button>
+            <button id="playPauseBtn">⏸️ 暂停</button>
+            <button id="nextBtn">⏭️ 下一特效</button>
+            <button id="openSettingsBtn" class="breath" style="background: rgba(0,122,255,0.35); border-color: #007aff;">⚙️ 菜单</button>
+        </div>
+        <div id="status-bar">2026 ZHANG ❤️ MING | Full-Stack Ultimate Core v6.0 Pro</div>
+    </div>
+</div>
+
+<video id="webcam" style="display:none;" playsinline webkit-playsinline muted></video>
+
+<!-- 设置弹窗 -->
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="settings-panel" id="settingsPanel">
+    <div class="panel-header">
+        <div class="settings-section-title" style="margin:0;">引擎控制台</div>
+        <button class="mini-btn" id="closeSettingsBtn">✕ 关闭</button>
+    </div>
+    <div>
+        <div class="settings-section-title">核心粒子参数</div>
+        <div class="slider-group">
+            <div class="slider-item">
+                <label>大小</label>
+                <input type="range" id="sizeSlider" min="0.6" max="5" step="0.1" value="1.8">
+                <span class="val" id="sizeVal">1.8</span>
+            </div>
+            <div class="slider-item">
+                <label>速度</label>
+                <input type="range" id="speedSlider" min="0.1" max="4" step="0.1" value="1.0">
+                <span class="val" id="speedVal">1.0</span>
+            </div>
+            <div class="slider-item">
+                <label>光感</label>
+                <input type="range" id="glowSlider" min="0.1" max="2" step="0.1" value="1.0">
+                <span class="val" id="glowVal">1.0</span>
+            </div>
+            <div class="slider-item">
+                <label>旋转</label>
+                <input type="range" id="rotSlider" min="0" max="4" step="0.1" value="1.0">
+                <span class="val" id="rotVal">1.0</span>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="settings-section-title">快捷工具箱</div>
+        <div class="feature-grid">
+            <button class="feature-btn" id="screenshotBtn"><i>📷</i><span>高清截图</span></button>
+            <button class="feature-btn" id="recordBtn"><i>🎬</i><span>录制视频</span></button>
+            <button class="feature-btn" id="autoPlayBtn"><i>🎭</i><span>自动巡演</span></button>
+            <button class="feature-btn" id="densityBtn"><i>🔢</i><span>密度:1.6W</span></button>
+            <button class="feature-btn" id="timeControlBtn"><i>⏱️</i><span>时速:1x</span></button>
+            <button class="feature-btn" id="shakeBtn"><i>📳</i><span>摇一摇</span></button>
+            <button class="feature-btn" id="trailBtn"><i>✨</i><span>霓虹轨迹</span></button>
+            <button class="feature-btn" id="fullscreenBtn"><i>🖥️</i><span>全屏沉浸</span></button>
+            <button class="feature-btn" data-subpanel="presetPanel"><i>📋</i><span>主题预设</span></button>
+            <button class="feature-btn" data-subpanel="colorPanel"><i>🎨</i><span>粒子调色</span></button>
+            <button class="feature-btn" data-subpanel="favPanel"><i>⭐</i><span>我的收藏</span></button>
+            <button class="feature-btn" id="fpsToggleBtn"><i>📊</i><span>帧率监控</span></button>
+        </div>
+    </div>
+
+    <div class="sub-panel" id="presetPanel">
+        <div class="settings-section-title">一键视觉预设</div>
+        <div class="preset-list" id="presetList">
+            <div class="preset-item" data-preset="romantic">💖 浪漫星河</div>
+            <div class="preset-item" data-preset="cyberpunk">🌃 赛博朋克</div>
+            <div class="preset-item" data-preset="ocean">🌊 深海探索</div>
+            <div class="preset-item" data-preset="fire">🔥 烈焰风暴</div>
+            <div class="preset-item" data-preset="dream">✨ 梦幻泡影</div>
+            <div class="preset-item" data-preset="matrix">💚 黑客帝国</div>
+            <div class="preset-item" data-preset="gold">💰 黄金时代</div>
+            <div class="preset-item" data-preset="aurora">🌈 极光之夜</div>
+        </div>
+    </div>
+
+    <div class="sub-panel" id="colorPanel">
+        <div class="settings-section-title">自定义三原色混染</div>
+        <div class="color-row"><span>主色调</span><input type="color" id="color1" value="#ff2d55"></div>
+        <div class="color-row"><span>副色调</span><input type="color" id="color2" value="#007aff"></div>
+        <div class="color-row"><span>点缀色</span><input type="color" id="color3" value="#5856d6"></div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+            <button style="flex:1;" id="applyColorBtn">应用配色</button>
+            <button style="flex:1;" id="restorePhotoColorBtn">还原原图色</button>
+        </div>
+    </div>
+
+    <div class="sub-panel" id="favPanel">
+        <div class="settings-section-title">已收藏的粒子特效</div>
+        <div class="favorites-list" id="favoritesList"></div>
+    </div>
+</div>
+
+<!-- 截图预览弹窗（兼容 Acode 内置 WebView 长按保存） -->
+<div id="previewModal">
+    <img id="previewImage" alt="Screenshot Preview">
+    <p>已尝试自动下载；若编辑器拦截下载，可长按上方图片保存</p>
+    <button id="closePreviewBtn">关闭预览</button>
+</div>
+
+<input type="file" id="imageInput" multiple accept="image/*">
+<input type="file" id="videoInput" multiple accept="video/*">
+<input type="file" id="audioInput" accept="audio/*">
+<input type="file" id="albumInput" multiple accept="image/*">
+
+<script>
+const MicroTween = (() => {
+    const activeTweens = [];
+    const Easing = {
+        Quadratic: { Out: k => k * (2 - k) },
+        Cubic: { Out: k => --k * k * k + 1 },
+        Back: { Out: k => { const s = 1.70158; return --k * k * ((s + 1) * k + s) + 1; } }
+    };
+    class Tween {
+        constructor(target) {
+            this.target = target;
+            this.startValues = {};
+            this.endValues = {};
+            this.duration = 1000;
+            this.startTime = 0;
+            this.easingFn = Easing.Cubic.Out;
+            this.onUpdateFn = null;
+            this.onCompleteFn = null;
+        }
+        to(props, duration = 1000) {
+            this.endValues = props;
+            this.duration = Math.max(1, duration);
+            return this;
+        }
+        easing(fn) { this.easingFn = fn; return this; }
+        onUpdate(fn) { this.onUpdateFn = fn; return this; }
+        onComplete(fn) { this.onCompleteFn = fn; return this; }
+        start() {
+            if (!this.target) return this;
+            for (let i = activeTweens.length - 1; i >= 0; i--) {
+                const t = activeTweens[i];
+                if (t.target === this.target) {
+                    for (const k in this.endValues) delete t.endValues[k];
+                    if (Object.keys(t.endValues).length === 0) activeTweens.splice(i, 1);
+                }
+            }
+            for (const k in this.endValues) this.startValues[k] = Number(this.target[k]) || 0;
+            this.startTime = performance.now();
+            activeTweens.push(this);
+            return this;
+        }
+        step(now) {
+            let progress = (now - this.startTime) / this.duration;
+            if (progress >= 1) progress = 1;
+            const eased = this.easingFn(progress);
+            for (const k in this.endValues) {
+                this.target[k] = this.startValues[k] + (this.endValues[k] - this.startValues[k]) * eased;
+            }
+            if (this.onUpdateFn) this.onUpdateFn(this.target);
+            if (progress === 1) {
+                if (this.onCompleteFn) this.onCompleteFn(this.target);
+                return false;
+            }
+            return true;
+        }
+    }
+    return {
+        Tween,
+        Easing,
+        update(now = performance.now()) {
+            for (let i = activeTweens.length - 1; i >= 0; i--) {
+                if (!activeTweens[i].step(now)) activeTweens.splice(i, 1);
+            }
+        }
+    };
+})();
+
+const THREE_CDNS = [
+    'https://registry.npmmirror.com/three/0.152.2/files/build/three.min.js',
+    'https://cdn.bootcdn.net/ajax/libs/three.js/0.152.2/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.152.2/three.min.js',
+    'https://unpkg.com/three@0.152.2/build/three.min.js'
+];
+
+function loadScriptWithFallback(urls, globalCheck, onSuccess, onFail) {
+    if (globalCheck()) { onSuccess(); return; }
+    let idx = 0;
+    const tryNext = () => {
+        if (globalCheck()) { onSuccess(); return; }
+        if (idx >= urls.length) { onFail(); return; }
+        const script = document.createElement('script');
+        script.src = urls[idx++];
+        script.async = true;
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (!settled) { settled = true; script.remove(); tryNext(); }
+        }, 6500);
+        script.onload = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (globalCheck()) onSuccess(); else tryNext();
+        };
+        script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            script.remove();
+            tryNext();
+        };
+        document.head.appendChild(script);
+    };
+    tryNext();
+}
+
+function bootEngine() {
+    const statusEl = document.getElementById('introStatus');
+    const retryBtn = document.getElementById('retryLoadBtn');
+    retryBtn.style.display = 'none';
+    statusEl.innerText = '正在加载 3D 渲染核心...';
+    loadScriptWithFallback(
+        THREE_CDNS,
+        () => typeof window.THREE !== 'undefined',
+        () => {
+            statusEl.innerText = '引擎就绪，正在点亮全息粒子场 ✨';
+            startApp();
+        },
+        () => {
+            statusEl.innerText = '网络连接超时：首次打开请开启网络加载 3D 核心';
+            retryBtn.style.display = 'inline-block';
+        }
+    );
+}
+document.getElementById('retryLoadBtn').addEventListener('click', bootEngine);
+bootEngine();
+
+function startApp() {
+    const dom = {
+        canvas: document.getElementById('mainCanvas'),
+        intro: document.getElementById('intro'),
+        ui: document.getElementById('ui'),
+        restoreUiBtn: document.getElementById('restoreUiBtn'),
+        fpsMonitor: document.getElementById('fps-monitor'),
+        recIndicator: document.getElementById('recording-indicator'),
+        notification: document.getElementById('notification'),
+        caption: document.getElementById('holographic-caption'),
+        captionTitle: document.getElementById('caption-title'),
+        captionDesc: document.getElementById('caption-desc'),
+        moduleGrid: document.getElementById('moduleGrid'),
+        modalOverlay: document.getElementById('modalOverlay'),
+        settingsPanel: document.getElementById('settingsPanel'),
+        favoritesList: document.getElementById('favoritesList'),
+        imageInput: document.getElementById('imageInput'),
+        videoInput: document.getElementById('videoInput'),
+        audioInput: document.getElementById('audioInput'),
+        albumInput: document.getElementById('albumInput'),
+        musicPill: document.getElementById('musicPill'),
+        musicTitle: document.getElementById('musicTitle'),
+        musicToggleBtn: document.getElementById('musicToggleBtn'),
+        eqBars: document.getElementById('eqBars').querySelectorAll('i'),
+        previewModal: document.getElementById('previewModal'),
+        previewImage: document.getElementById('previewImage')
+    };
+
+    const DENSITY_OPTIONS = [
+        { count: 6400, grid: 80, label: '0.6W' },
+        { count: 10000, grid: 100, label: '1.0W' },
+        { count: 16384, grid: 128, label: '1.6W' },
+        { count: 22500, grid: 150, label: '2.2W' }
+    ];
+
+    const params = {
+        densityIndex: 2, particleCount: 16384, gridSize: 128,
+        size: 1.8, speed: 1.0, glow: 1.0, rotationSpeed: 1.0,
+        mode: 'photo', lastBaseMode: 'photo', currentModule: 'aggregate',
+        isPaused: false, isTouching: false, touchNDCX: 0, touchNDCY: 0,
+        timeScale: 1, showTrail: false, autoPlay: false, autoPlayInterval: null,
+        favorites: [], lastTap: 0, shakeEnabled: false,
+        customColors: ['#ff2d55', '#007aff', '#5856d6'],
+        uiVisible: true, isCustomColor: false, internalTime: 0, albumLayout: 'cylinder'
+    };
+
+    const colorOverrideModules = [];
+
+    const modules = [
+        { id: 'aggregate', name: '全景浮雕', icon: '💠' },
+        { id: 'explode', name: '无损向心炸裂', icon: '💥' },
+        { id: 'vortex', name: '原片流体漩涡', icon: '🌀' },
+        { id: 'scan', name: '激光雕刻扫描', icon: '📡' },
+        { id: 'heart', name: '照片立体织心', icon: '❤️' },
+        { id: 'sphere', name: '全景三维球罩', icon: '🔮' },
+        { id: 'cube', name: '魔方像素矩阵', icon: '📦' },
+        { id: 'torus', name: '星环莫比乌斯', icon: '🍩' },
+        { id: 'dna', name: '照片双螺旋带', icon: '🧬' },
+        { id: 'galaxy', name: '原片优雅星系', icon: '🌌' },
+        { id: 'quantum', name: '量子纠缠场', icon: '⚛️' },
+        { id: 'cyberCity', name: '全息赛博魔都', icon: '🏙️' },
+        { id: 'rain', name: '照片溶解落雨', icon: '🌧️' },
+        { id: 'fire', name: '像素浴火重生', icon: '🔥' },
+        { id: 'smoke', name: '云雾缥缈消散', icon: '💨' },
+        { id: 'gravity', name: '照片质点引力', icon: '🪐' },
+        { id: 'repulse', name: '弹性空间抗拒', icon: '🛡️' },
+        { id: 'magnetic', name: '高频磁场涟漪', icon: '🧲' },
+        { id: 'wind', name: '粒子拂面清风', icon: '🍃' },
+        { id: 'blackhole', name: '黑洞空间坍缩', icon: '🕳️' },
+        { id: 'timewarp', name: '时空多维褶皱', icon: '⏳' },
+        { id: 'mirror', name: '照片对称镜像', icon: '🪞' },
+        { id: 'kaleido', name: '高阶万花棱镜', icon: '💠' },
+        { id: 'glitch', name: '数码原片故障', icon: '👾' },
+        { id: 'pixel', name: '超感动态像素', icon: '🧱' },
+        { id: 'retro', name: '波纹复古画幅', icon: '📺' },
+        { id: 'cyber', name: '赛博电磁振荡', icon: '🌃' },
+        { id: 'dream', name: '梦幻柔焦粒子', icon: '✨' },
+        { id: 'sketch', name: '像素边缘抖动', icon: '✏️' },
+        { id: 'matrix', name: '原图数字雨流', icon: '🔢' },
+        { id: 'underwater', name: '深海折射水波', icon: '🌊' }
+    ];
+
+    let scene, camera, renderer, clock, particles, geometry, material, starField;
+    let trailScene, trailCamera;
+    let textures = [], currentTextureIndex = 0;
+    let video = null, videoTexture = null, currentVideoUrl = null;
+    let extractCanvas = null, extractCtx = null;
+
+    const albumGroup = new THREE.Group();
+    const ambientGlowGroup = new THREE.Group();
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let focusedCard = null;
+    let hasCustomAlbumPhotos = false;
+
+    let isPointerDown = false, prevPointerPos = { x: 0, y: 0 }, pointerTravel = 0;
+    let albumVelocityY = 0, albumVelocityX = 0, pinchStartDist = 0, pinchStartCamZ = 600;
+
+    let audioCtx = null, audioAnalyser = null, audioDataArray = null;
+    let currentAudioEl = null, currentAudioUrl = null, mediaElementSource = null;
+    let synthActive = false, synthTimer = null, synthMasterGain = null;
+    let audioBassIntensity = 1.0, audioHighIntensity = 1.0;
+
+    let mediaRecorder = null, recordedChunks = [];
+    let shakeListenerBound = false, notifyTimer = null;
+    let fpsFrames = 0, fpsLastCheck = performance.now();
+
+    function getGridXY(i) {
+        const g = params.gridSize;
+        const step = 512 / g;
+        const half = g * 0.5;
+        return { ox: ((i % g) - half) * step, oy: (half - Math.floor(i / g)) * step };
+    }
+
+    const moduleUpdates = {
+        aggregate: (p, count) => {
+            const colors = geometry.attributes.color.array;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3;
+                const { ox, oy } = getGridXY(i);
+                const br = (colors[i3] * 0.299 + colors[i3 + 1] * 0.587 + colors[i3 + 2] * 0.114) * 85 * audioBassIntensity;
+                p[i3] += (ox - p[i3]) * 0.1; p[i3 + 1] += (oy - p[i3 + 1]) * 0.1; p[i3 + 2] += (br - 35 - p[i3 + 2]) * 0.1;
+            }
+        },
+        vortex: (p, count, t, speed) => {
+            const sp = speed * audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3;
+                const { ox, oy } = getGridXY(i);
+                const dist = Math.sqrt(ox * ox + oy * oy);
+                const angle = 0.004 * dist * sp + t * 0.5;
+                const c = Math.cos(angle), s = Math.sin(angle);
+                p[i3] += (ox * c - oy * s - p[i3]) * 0.1; p[i3 + 1] += (ox * s + oy * c - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(dist * 0.03 - t * 2) * 25 - p[i3 + 2]) * 0.1;
+            }
+        },
+        explode: (p, count, t, speed) => {
+            const factor = 1 + (Math.sin(t * 2.2) + 1) * 0.75 * speed * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox * factor - p[i3]) * 0.1; p[i3 + 1] += (oy * factor - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(t * 2 + i * 0.013) * 65 * audioHighIntensity - p[i3 + 2]) * 0.1;
+            }
+        },
+        sphere: (p, count) => {
+            const radius = 225 * audioBassIntensity, g = params.gridSize;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3, u = ((i % g) / g) * Math.PI * 2, v = (Math.floor(i / g) / g) * Math.PI;
+                p[i3] += (radius * Math.sin(v) * Math.cos(u) - p[i3]) * 0.07;
+                p[i3 + 1] += (radius * Math.cos(v) - p[i3 + 1]) * 0.07;
+                p[i3 + 2] += (radius * Math.sin(v) * Math.sin(u) - p[i3 + 2]) * 0.07;
+            }
+        },
+        heart: (p, count, t) => {
+            const scale = 13.5 * audioBassIntensity, g = params.gridSize, half = g * 0.5;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3, nx = ((i % g) - half) / half, ny = (half - Math.floor(i / g)) / half;
+                const angle = Math.atan2(ny, nx) + Math.PI, rNorm = Math.min(1.15, Math.sqrt(nx * nx + ny * ny));
+                const hx = 16 * Math.pow(Math.sin(angle), 3) * scale * rNorm;
+                const hy = (13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) * scale * rNorm;
+                p[i3] += (hx - p[i3]) * 0.07; p[i3 + 1] += (hy - p[i3 + 1]) * 0.07;
+                p[i3 + 2] += (Math.sin(t * 4 + rNorm * 5) * 24 * audioHighIntensity - p[i3 + 2]) * 0.07;
+            }
+        },
+        quantum: (p, count, t, speed) => {
+            const sigma = 10, rho = 28, beta = 8 / 3, dt = Math.min(0.011, 0.004 * speed * Math.min(audioHighIntensity, 2.2));
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const x = Math.max(-35, Math.min(35, p[i3] * 0.05)), y = Math.max(-35, Math.min(35, p[i3 + 1] * 0.05)), z = Math.max(0, Math.min(55, p[i3 + 2] * 0.05 + 25));
+                const tx = (x + sigma * (y - x) * dt) * 16, ty = (y + (x * (rho - z) - y) * dt) * 16, tz = ((z + (x * y - beta * z) * dt) - 25) * 14;
+                p[i3] += (tx * 0.78 + ox * 0.22 - p[i3]) * 0.1; p[i3 + 1] += (ty * 0.78 + oy * 0.22 - p[i3 + 1]) * 0.1; p[i3 + 2] += (tz * 0.8 - p[i3 + 2]) * 0.1;
+            }
+        },
+        cyberCity: (p, count) => {
+            const g = params.gridSize, blockSpan = Math.max(1, Math.floor(g / 16));
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3, col = i % g, row = Math.floor(i / g);
+                const bx = Math.floor(col / blockSpan) * 32 - 240, by = Math.floor(row / blockSpan) * 32 - 240;
+                const height = Math.abs(Math.sin(bx * 0.045) * Math.cos(by * 0.045)) * 320 * audioBassIntensity - 80;
+                p[i3] += (bx + (col % blockSpan) * (24 / blockSpan) - p[i3]) * 0.1;
+                p[i3 + 1] += (by + (row % blockSpan) * (24 / blockSpan) - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (height - p[i3 + 2]) * 0.1;
+            }
+        },
+        cube: (p, count) => {
+            const layerSize = Math.max(1, Math.floor(count / 8));
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox * 0.82 - p[i3]) * 0.08; p[i3 + 1] += (oy * 0.82 - p[i3 + 1]) * 0.08;
+                p[i3 + 2] += ((Math.floor(i / layerSize) - 3.5) * 58 * audioBassIntensity - p[i3 + 2]) * 0.08;
+            }
+        },
+        torus: (p, count, t) => {
+            const g = params.gridSize;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3, u = ((i % g) / g) * Math.PI * 2 + t * 0.3, v = (Math.floor(i / g) / g) * Math.PI * 2;
+                const rTube = 75 * audioHighIntensity, rMain = 195 * audioBassIntensity;
+                p[i3] += ((rMain + rTube * Math.cos(v)) * Math.cos(u) - p[i3]) * 0.07;
+                p[i3 + 1] += ((rMain + rTube * Math.cos(v)) * Math.sin(u) - p[i3 + 1]) * 0.07;
+                p[i3 + 2] += (rTube * Math.sin(v) - p[i3 + 2]) * 0.07;
+            }
+        },
+        dna: (p, count, t, speed) => {
+            const g = params.gridSize;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3, pct = Math.floor(i / g) / g - 0.5, strand = (i % 2 === 0) ? 0 : Math.PI;
+                const angle = pct * Math.PI * 6 + t * speed * audioHighIntensity + strand, bridge = ((i % g) / g - 0.5) * 45;
+                p[i3] += (Math.cos(angle) * 125 * audioBassIntensity + bridge * 0.35 - p[i3]) * 0.07;
+                p[i3 + 1] += (pct * 540 - p[i3 + 1]) * 0.07;
+                p[i3 + 2] += (Math.sin(angle) * 125 * audioBassIntensity - p[i3 + 2]) * 0.07;
+            }
+        },
+        scan: (p, count, t) => {
+            const scY = Math.sin(t * 1.8) * 250, colors = geometry.attributes.color.array;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = (colors[i3] * 0.299 + colors[i3 + 1] * 0.587 + colors[i3 + 2] * 0.114) * 48;
+                p[i3] += (ox - p[i3]) * 0.1; p[i3 + 1] += (oy - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += ((Math.abs(oy - scY) < 22 ? br + 145 * audioHighIntensity : br) - p[i3 + 2]) * 0.14;
+            }
+        },
+        rain: (p, count, t, speed) => {
+            const fall = 7.5 * speed * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox } = getGridXY(i);
+                p[i3] += (ox - p[i3]) * 0.1; p[i3 + 1] -= fall * (0.7 + (i % 7) * 0.1);
+                if (p[i3 + 1] < -340) p[i3 + 1] = 340;
+                p[i3 + 2] += (Math.sin(i * 0.5) * 16 * audioHighIntensity - p[i3 + 2]) * 0.1;
+            }
+        },
+        galaxy: (p, count, t, speed) => {
+            const step = t * 0.22 * speed;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = Math.sqrt(ox * ox + oy * oy), theta = Math.atan2(oy, ox) + step * (360 / (r + 48)) * audioHighIntensity;
+                p[i3] += (Math.cos(theta) * r * audioBassIntensity - p[i3]) * 0.1;
+                p[i3 + 1] += (Math.sin(theta) * r * audioBassIntensity - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(t + r * 0.015) * 32 - p[i3 + 2]) * 0.1;
+            }
+        },
+        fire: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox + Math.sin(t * 5 + i) * 8 * audioHighIntensity - p[i3]) * 0.1;
+                p[i3 + 1] += 4.2 * speed * audioBassIntensity + (i % 5) * 0.6;
+                if (p[i3 + 1] > 320) p[i3 + 1] = oy;
+                p[i3 + 2] += (Math.cos(t * 3 + i) * 18 - p[i3 + 2]) * 0.1;
+            }
+        },
+        smoke: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += 2.8 * speed * audioBassIntensity; if (p[i3] > 380) p[i3] = -380;
+                p[i3 + 1] += (oy + Math.sin(t * 1.5 + ox * 0.02) * 20 * audioHighIntensity - p[i3 + 1]) * 0.08;
+                p[i3 + 2] += (Math.sin(t + i * 0.2) * 24 - p[i3 + 2]) * 0.08;
+            }
+        },
+        gravity: (p, count, t) => {
+            const attract = (0.45 + Math.sin(t * 1.8) * 0.25) * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const d = Math.sqrt(ox * ox + oy * oy);
+                p[i3] += (ox * attract - p[i3]) * 0.08; p[i3 + 1] += (oy * attract - p[i3 + 1]) * 0.08;
+                p[i3 + 2] += (Math.sin(t * 3 + d * 0.025) * 48 * audioHighIntensity - p[i3 + 2]) * 0.08;
+            }
+        },
+        repulse: (p, count) => {
+            const holeR = 165 * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const d = Math.sqrt(ox * ox + oy * oy) + 0.1;
+                let tx = ox, ty = oy;
+                if (d < holeR) { const push = (holeR - d) * 1.15 * audioHighIntensity; tx += (ox / d) * push; ty += (oy / d) * push; }
+                p[i3] += (tx - p[i3]) * 0.1; p[i3 + 1] += (ty - p[i3 + 1]) * 0.1; p[i3 + 2] += (0 - p[i3 + 2]) * 0.1;
+            }
+        },
+        magnetic: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const d = Math.sqrt(ox * ox + oy * oy);
+                p[i3] += (ox - p[i3]) * 0.1; p[i3 + 1] += (oy - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(d * 0.055 - t * 7) * 42 * speed * audioBassIntensity - p[i3 + 2]) * 0.12;
+            }
+        },
+        wind: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += 3.2 * speed * audioBassIntensity; if (p[i3] > 320) p[i3] = -320;
+                p[i3 + 1] += (oy + Math.sin(t * 2 + ox * 0.015) * 10 * audioHighIntensity - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.cos(t + oy * 0.02) * 14 - p[i3 + 2]) * 0.1;
+            }
+        },
+        blackhole: (p, count, t, speed) => {
+            const pull = 5.5 * speed * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const d = Math.sqrt(p[i3] * p[i3] + p[i3 + 1] * p[i3 + 1]);
+                if (d < 26) { p[i3] = ox; p[i3 + 1] = oy; p[i3 + 2] = 320; }
+                else {
+                    p[i3] += -p[i3 + 1] / d * 2.5 - (p[i3] / d) * pull;
+                    p[i3 + 1] += p[i3] / d * 2.5 - (p[i3 + 1] / d) * pull;
+                    p[i3 + 2] += (Math.sin(i) * 15 * audioHighIntensity - p[i3 + 2]) * 0.06;
+                }
+            }
+        },
+        timewarp: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox - p[i3]) * 0.1; p[i3 + 1] += (oy - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(ox * 0.015 + t * 3) * Math.cos(oy * 0.015 + t * 2) * 55 * speed * audioHighIntensity - p[i3 + 2]) * 0.1;
+            }
+        },
+        mirror: (p, count, t) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (((i % 2 === 0) ? -Math.abs(ox) : Math.abs(ox)) - p[i3]) * 0.1;
+                p[i3 + 1] += (oy - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(t * 2 + Math.abs(ox) * 0.02) * 18 * audioBassIntensity - p[i3 + 2]) * 0.1;
+            }
+        },
+        kaleido: (p, count, t) => {
+            const seg = Math.PI / 4, halfSeg = Math.PI / 8;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = Math.sqrt(ox * ox + oy * oy) * audioBassIntensity;
+                const na = Math.floor((Math.atan2(oy, ox) + Math.PI) / seg) * seg + halfSeg + t * 0.25 * audioHighIntensity;
+                p[i3] += (Math.cos(na) * r - p[i3]) * 0.08; p[i3 + 1] += (Math.sin(na) * r - p[i3 + 1]) * 0.08;
+                p[i3 + 2] += (Math.sin(r * 0.03 - t * 3) * 20 - p[i3 + 2]) * 0.08;
+            }
+        },
+        glitch: (p, count, t, speed) => {
+            const isGlitchFrame = Math.random() > 0.88, glitchY = (Math.random() - 0.5) * 440;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                let tx = ox;
+                if (isGlitchFrame && Math.abs(oy - glitchY) < 42 * audioBassIntensity) tx += (Math.random() - 0.5) * 130 * speed * audioHighIntensity;
+                p[i3] += (tx - p[i3]) * 0.22; p[i3 + 1] += (oy - p[i3 + 1]) * 0.22;
+                p[i3 + 2] += ((isGlitchFrame ? (Math.random() - 0.5) * 35 : 0) - p[i3 + 2]) * 0.22;
+            }
+        },
+        pixel: (p, count, t) => {
+            const size = Math.max(12, 24 * audioBassIntensity);
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (Math.round(ox / size) * size - p[i3]) * 0.12;
+                p[i3 + 1] += (Math.round(oy / size) * size - p[i3 + 1]) * 0.12;
+                p[i3 + 2] += (Math.sin(t * 2 + Math.floor(ox / size)) * 16 * audioHighIntensity - p[i3 + 2]) * 0.12;
+            }
+        },
+        retro: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox - p[i3]) * 0.1; p[i3 + 1] += (oy - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(Math.sqrt(ox * ox + oy * oy) * 0.045 - t * 6) * 28 * speed * audioBassIntensity - p[i3 + 2]) * 0.1;
+            }
+        },
+        cyber: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox + Math.sin(t * 18 + i) * 4.5 * speed * audioHighIntensity - p[i3]) * 0.16;
+                p[i3 + 1] += (oy + Math.cos(t * 16 + i) * 4.5 * speed * audioHighIntensity - p[i3 + 1]) * 0.16;
+                p[i3 + 2] += (Math.sin(t * 6 + ox * 0.05) * 14 * audioBassIntensity - p[i3 + 2]) * 0.16;
+            }
+        },
+        dream: (p, count, t) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox + Math.sin(t + i * 0.05) * 12 * audioHighIntensity - p[i3]) * 0.08;
+                p[i3 + 1] += (oy + Math.cos(t * 0.85 + i * 0.05) * 12 * audioHighIntensity - p[i3 + 1]) * 0.08;
+                p[i3 + 2] += (Math.sin(t * 1.5 + i * 0.08) * 20 * audioBassIntensity - p[i3 + 2]) * 0.08;
+            }
+        },
+        sketch: (p, count, t, speed) => {
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox + (Math.random() - 0.5) * 7 * speed * audioHighIntensity - p[i3]) * 0.2;
+                p[i3 + 1] += (oy + (Math.random() - 0.5) * 7 * speed * audioHighIntensity - p[i3 + 1]) * 0.2;
+                p[i3 + 2] += ((Math.random() - 0.5) * 8 * audioBassIntensity - p[i3 + 2]) * 0.2;
+            }
+        },
+        matrix: (p, count, t, speed) => {
+            const g = params.gridSize;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const colOffset = ((i % g) * 37) % 680;
+                p[i3] += (ox - p[i3]) * 0.12;
+                p[i3 + 1] = ((((oy + 340) - t * 210 * speed * audioBassIntensity - colOffset) % 680) + 680) % 680 - 340;
+                p[i3 + 2] += (0 - p[i3 + 2]) * 0.12;
+            }
+        },
+        underwater: (p, count, t) => {
+            const wave = 14 * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                p[i3] += (ox + Math.sin(t * 3 + oy * 0.025) * wave - p[i3]) * 0.1;
+                p[i3 + 1] += (oy + Math.cos(t * 2.5 + ox * 0.025) * wave - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (Math.sin(t * 3.5 + (ox + oy) * 0.015) * 18 * audioHighIntensity - p[i3 + 2]) * 0.1;
+            }
+        }
+    };
+
+    const touchRayOrigin = new THREE.Vector3(), touchWorldPos = new THREE.Vector3(), touchLocalPos = new THREE.Vector3();
+    function applyTouchForce(positions) {
+        if (!params.isTouching || !particles) return;
+        touchRayOrigin.set(params.touchNDCX, params.touchNDCY, 0.5).unproject(camera);
+        const dir = touchRayOrigin.sub(camera.position).normalize();
+        const distToPlane = Math.abs(dir.z) > 0.001 ? -camera.position.z / dir.z : camera.position.z;
+        touchWorldPos.copy(camera.position).addScaledVector(dir, distToPlane);
+        touchLocalPos.copy(touchWorldPos);
+        particles.worldToLocal(touchLocalPos);
+        const tx = touchLocalPos.x, ty = touchLocalPos.y, radiusSq = 155 * 155, count = params.particleCount;
+        for (let i = 0; i < count; i++) {
+            const i3 = i * 3, dx = positions[i3] - tx, dy = positions[i3 + 1] - ty, dSq = dx * dx + dy * dy;
+            if (dSq < radiusSq && dSq > 0.01) {
+                const d = Math.sqrt(dSq), strength = (1 - d / 155) * 26 * audioBassIntensity;
+                positions[i3] += (dx / d) * strength - (dy / d) * strength * 0.25;
+                positions[i3 + 1] += (dy / d) * strength + (dx / d) * strength * 0.25;
+                positions[i3 + 2] += strength * 1.8;
+            }
+        }
+    }
+
+    function toggleSkyMode() {
+        if (params.mode === 'album') exitAlbumMode();
+        const skyBtn = document.getElementById('skyModeBtn');
+        if (params.mode === 'sky') {
+            params.mode = params.lastBaseMode || 'photo';
+            skyBtn.classList.remove('active-toggle');
+            new MicroTween.Tween(starField.material).to({ opacity: 0.18 }, 600).start();
+            showNotification('已退出深空星云视角');
+        } else {
+            params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+            params.mode = 'sky';
+            skyBtn.classList.add('active-toggle');
+            new MicroTween.Tween(starField.material).to({ opacity: 0.92 }, 800).start();
+            showNotification('✨ 已开启璀璨星空漫游模式');
+        }
+    }
+
+    function initScene() {
+        renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x000000, 1);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 1, 4500);
+        camera.position.z = window.innerWidth < 600 ? 700 : 600;
+        clock = new THREE.Clock();
+
+        trailScene = new THREE.Scene();
+        trailCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        trailScene.add(new THREE.Mesh(
+            new THREE.PlaneGeometry(2, 2),
+            new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.14, depthTest: false, depthWrite: false })
+        ));
+
+        scene.add(albumGroup);
+        scene.add(ambientGlowGroup);
+
+        createParticleSpriteTexture();
+        createParticles();
+        createStarField();
+        createProceduralTextures();
+        renderModuleGrid();
+        loadFavorites();
+        bindEvents();
+
+        setTimeout(() => { dom.intro.classList.add('hidden'); dom.ui.classList.add('visible'); }, 700);
+        animate();
+    }
+
+    let softDotTexture = null;
+    function createParticleSpriteTexture() {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+        softDotTexture = new THREE.CanvasTexture(c);
+    }
+
+    function createParticles() {
+        if (particles) { scene.remove(particles); geometry.dispose(); material.dispose(); }
+        geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(params.particleCount * 3), colors = new Float32Array(params.particleCount * 3);
+        for (let i = 0; i < params.particleCount; i++) {
+            const { ox, oy } = getGridXY(i);
+            positions[i * 3] = ox + (Math.random() - 0.5) * 40;
+            positions[i * 3 + 1] = oy + (Math.random() - 0.5) * 40;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 180;
+            colors[i * 3] = 1; colors[i * 3 + 1] = 1; colors[i * 3 + 2] = 1;
+        }
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        material = new THREE.PointsMaterial({
+            size: params.size * 2.2, map: softDotTexture, vertexColors: true, transparent: true,
+            opacity: Math.min(1, 0.65 + params.glow * 0.2), blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        particles = new THREE.Points(geometry, material);
+        particles.visible = (params.mode !== 'album');
+        scene.add(particles);
+    }
+
+    function createStarField() {
+        const starGeo = new THREE.BufferGeometry(), count = 4000;
+        const starPos = new Float32Array(count * 3), starColors = new Float32Array(count * 3);
+        const palette = [[1, 0.85, 0.92], [0.75, 0.88, 1], [1, 1, 1], [0.82, 0.78, 1]];
+        for (let i = 0; i < count; i++) {
+            starPos[i * 3] = (Math.random() - 0.5) * 2600; starPos[i * 3 + 1] = (Math.random() - 0.5) * 2600; starPos[i * 3 + 2] = (Math.random() - 0.5) * 2600;
+            const c = palette[i % palette.length]; starColors[i * 3] = c[0]; starColors[i * 3 + 1] = c[1]; starColors[i * 3 + 2] = c[2];
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+        starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
+            size: 2.2, map: softDotTexture, vertexColors: true, transparent: true,
+            opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        scene.add(starField);
+    }
+
+    function createProceduralTextures() {
+        const themes = [
+            { title: 'LIMING CORE', sub: '2026 ZHANG ❤️ MING', c1: '#ff2d55', c2: '#007aff', shape: 'ring' },
+            { title: 'AURORA LOVE', sub: 'ROMANTIC NEBULA', c1: '#00ff88', c2: '#7a5cff', shape: 'heart' },
+            { title: 'CYBER PULSE', sub: 'HOLOGRAPHIC ENGINE', c1: '#ffd700', c2: '#ff2d55', shape: 'diamond' },
+            { title: 'STAR MATRIX', sub: 'ETERNAL MEMORY', c1: '#00e5ff', c2: '#ff66cc', shape: 'grid' }
+        ];
+        themes.forEach(th => {
+            const canv = document.createElement('canvas'); canv.width = 256; canv.height = 256;
+            const ctx = canv.getContext('2d'); ctx.fillStyle = '#07070c'; ctx.fillRect(0, 0, 256, 256);
+            const grad = ctx.createLinearGradient(0, 0, 256, 256); grad.addColorStop(0, th.c1); grad.addColorStop(1, th.c2);
+            ctx.strokeStyle = grad; ctx.lineWidth = 3;
+            for (let j = 16; j < 256; j += 32) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(j, 0); ctx.lineTo(j, 256); ctx.moveTo(0, j); ctx.lineTo(256, j); ctx.stroke(); }
+            ctx.globalAlpha = 1; ctx.lineWidth = 7; ctx.beginPath();
+            if (th.shape === 'ring') ctx.arc(128, 118, 72, 0, Math.PI * 2);
+            else if (th.shape === 'heart') {
+                for (let a = 0; a <= Math.PI * 2; a += 0.05) {
+                    const x = 128 + 4.2 * 16 * Math.pow(Math.sin(a), 3), y = 116 - 4.2 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+                    if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+            } else if (th.shape === 'diamond') { ctx.moveTo(128, 36); ctx.lineTo(208, 118); ctx.lineTo(128, 200); ctx.lineTo(48, 118); ctx.closePath(); }
+            else ctx.strokeRect(46, 42, 164, 152);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(th.title, 128, 124);
+            ctx.fillStyle = th.c1; ctx.font = 'bold 13px sans-serif'; ctx.fillText(th.sub, 128, 232);
+            textures.push(new THREE.CanvasTexture(canv));
+        });
+        updateParticleTexture(textures[0]);
+    }
+
+    function updateParticleTexture(tex) {
+        if (!tex || !tex.image) return;
+        if (tex.image instanceof HTMLVideoElement && (tex.image.readyState < 2 || tex.image.videoWidth === 0)) return;
+        const g = params.gridSize;
+        if (!extractCanvas || extractCanvas.width !== g) {
+            extractCanvas = document.createElement('canvas'); extractCanvas.width = g; extractCanvas.height = g;
+            extractCtx = extractCanvas.getContext('2d', { willReadFrequently: true });
+        }
+        try {
+            extractCtx.clearRect(0, 0, g, g); extractCtx.drawImage(tex.image, 0, 0, g, g);
+            const data = extractCtx.getImageData(0, 0, g, g).data, colors = geometry.attributes.color.array;
+            const count = params.particleCount, totalPixels = g * g;
+            for (let i = 0; i < count; i++) {
+                const idx = (i % totalPixels) * 4, i3 = i * 3;
+                colors[i3] = Math.max(0.08, data[idx] / 255); colors[i3 + 1] = Math.max(0.08, data[idx + 1] / 255); colors[i3 + 2] = Math.max(0.08, data[idx + 2] / 255);
+            }
+            geometry.attributes.color.needsUpdate = true;
+        } catch (err) {}
+    }
+
+    function buildAmbientGlowEngine() {
+        const starGeo = new THREE.BufferGeometry(), count = 420, positions = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2, radius = 560 + Math.random() * 750;
+            positions[i * 3] = Math.cos(angle) * radius; positions[i * 3 + 1] = (Math.random() - 0.5) * 1400; positions[i * 3 + 2] = Math.sin(angle) * radius;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+        const ctx = c.getContext('2d'), grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        grad.addColorStop(0, 'rgba(255, 45, 85, 1)'); grad.addColorStop(0.35, 'rgba(88, 86, 214, 0.55)'); grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 32, 32);
+        ambientGlowGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+            size: 36, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false
+        })));
+    }
+
+    function createDemoCardTexture(index) {
+        const palettes = [['#ff2d55', '#5856d6'], ['#007aff', '#00ff88'], ['#ff9500', '#ff2d55'], ['#af52de', '#00e5ff'], ['#ffd700', '#ff3b30'], ['#34c759', '#007aff']];
+        const [c1, c2] = palettes[index % palettes.length];
+        const canv = document.createElement('canvas'); canv.width = 320; canv.height = 420;
+        const ctx = canv.getContext('2d'), bg = ctx.createLinearGradient(0, 0, 320, 420);
+        bg.addColorStop(0, '#141422'); bg.addColorStop(1, '#080810'); ctx.fillStyle = bg; ctx.fillRect(0, 0, 320, 420);
+        const glow = ctx.createLinearGradient(0, 0, 320, 420); glow.addColorStop(0, c1); glow.addColorStop(1, c2);
+        ctx.strokeStyle = glow; ctx.lineWidth = 6; ctx.strokeRect(14, 14, 292, 392);
+        ctx.fillStyle = glow; ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.arc(160, 175, 92, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`MEMORY #${String(index + 1).padStart(2, '0')}`, 160, 180);
+        ctx.font = '15px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('点击上方「导入照片」替换专属回忆', 160, 222);
+        ctx.fillStyle = c1; ctx.font = 'bold 14px monospace'; ctx.fillText('LIMING · ZHANG ❤️ MING', 160, 368);
+        return new THREE.CanvasTexture(canv);
+    }
+
+    const albumFX = {
+        autoTour: false,
+        autoTourTimer: null,
+        autoTourIdx: 0,
+        beatBurst: true,
+        reverseSpin: false,
+        ringGlow: false,
+        mirrorFlip: false
+    };
+
+    function enterAlbumMode() {
+        if (params.mode === 'album') return;
+        params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false;
+        albumGroup.visible = true;
+        ambientGlowGroup.visible = albumFX.ringGlow;
+        albumGroup.position.set(0, 0, 0); albumGroup.rotation.set(0, 0, 0); albumVelocityX = 0; albumVelocityY = 0;
+        if (albumGroup.children.length === 0) {
+            buildAmbientGlowEngine();
+            ambientGlowGroup.visible = albumFX.ringGlow;
+            const total = 12;
+            for (let i = 0; i < total; i++) spawnAlbumCard(createDemoCardTexture(i), i, total, `全息纪念卡 #${i + 1}`, '点击顶部「导入照片」上传手机相册原图 · 支持拖拽与点击聚焦');
+            showNotification('🌌 已进入全息画廊！可拖拽旋转、点按聚焦或导入照片');
+        } else showNotification('🌌 欢迎回到 3D 全息画廊');
+    }
+
+    function spawnAlbumCard(tex, index, total, title, desc) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(132, 178), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
+        card.position.set(0, 0, -1200);
+        card.userData = { index, name: title, desc, baseX: 0, baseY: 0, baseZ: 0, rotX: 0, rotY: 0, rotZ: 0, settledAt: performance.now() + 1150 };
+        albumGroup.add(card); arrangeAlbumLayout(card, index, total);
+        new MicroTween.Tween(card.material).to({ opacity: 1 }, 900).start();
+    }
+
+    function handleAlbumUpload(e) {
+        const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length === 0) return;
+        unfocusCard(true); clearAlbumGroup(); buildAmbientGlowEngine();
+        albumGroup.visible = true; ambientGlowGroup.visible = albumFX.ringGlow;
+        hasCustomAlbumPhotos = true;
+        if (params.mode !== 'album') { params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false; }
+        albumGroup.position.set(0, 0, 0); albumGroup.rotation.set(0, 0, 0); albumVelocityX = 0; albumVelocityY = 0;
+        const totalSlots = Math.max(files.length, 10), loadedTexCache = []; let doneCount = 0;
+        const finalizeAlbum = () => {
+            if (loadedTexCache.length === 0) { showNotification('⚠️ 图片解码失败，请选择常见 JPG/PNG 格式'); return; }
+            for (let slot = 0; slot < totalSlots; slot++) {
+                const item = loadedTexCache[slot % loadedTexCache.length], cardTex = slot < loadedTexCache.length ? item.tex : item.tex.clone();
+                cardTex.needsUpdate = true; spawnAlbumCard(cardTex, slot, totalSlots, item.title, item.desc);
+            }
+            showNotification(`🌌 成功载入 ${loadedTexCache.length} 张照片，已构建 ${totalSlots} 卡位全息阵列`);
+        };
+        files.forEach((file, fIdx) => {
+            const url = URL.createObjectURL(file);
+            new THREE.TextureLoader().load(url, tex => {
+                URL.revokeObjectURL(url);
+                loadedTexCache.push({ tex, title: file.name.replace(/\.[^/.]+$/, '') || `美好瞬间 #${fIdx + 1}`, desc: `全息珍藏原图 · ${(file.size / 1024).toFixed(1)} KB · 2026 ZHANG ❤️ MING` });
+                if (++doneCount === files.length) finalizeAlbum();
+            }, undefined, () => {
+                URL.revokeObjectURL(url);
+                if (++doneCount === files.length) finalizeAlbum();
+            });
+        });
+    }
+
+    const layoutDummy = new THREE.Object3D();
+    function arrangeAlbumLayout(card, index, total) {
+        let targetX = 0, targetY = 0, targetZ = 0, targetRotX = 0, targetRotY = 0, targetRotZ = 0;
+        if (params.albumLayout === 'cylinder') {
+            const radius = 430, angle = (index / total) * Math.PI * 2;
+            targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = ((index % 3) - 1) * 95; targetRotY = angle;
+        } else if (params.albumLayout === 'sphere') {
+            const radius = 440, phi = Math.acos(1 - 2 * (index + 0.5) / total), theta = Math.PI * (1 + Math.sqrt(5)) * (index + 0.5);
+            targetX = radius * Math.sin(phi) * Math.cos(theta); targetY = radius * Math.cos(phi); targetZ = radius * Math.sin(phi) * Math.sin(theta);
+            layoutDummy.position.set(targetX, targetY, targetZ); layoutDummy.lookAt(targetX * 2, targetY * 2, targetZ * 2);
+            targetRotX = layoutDummy.rotation.x; targetRotY = layoutDummy.rotation.y; targetRotZ = layoutDummy.rotation.z;
+        } else if (params.albumLayout === 'helix') {
+            const radius = 410, angle = index * 0.65;
+            targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = (index - (total - 1) * 0.5) * 44; targetRotY = angle;
+        } else if (params.albumLayout === 'grid3d') {
+            const cols = 4, col = index % cols, row = Math.floor(index / cols);
+            targetX = (col - 1.5) * 185; targetY = (1 - row) * 210; targetZ = (Math.sin(index) * 80);
+        } else if (params.albumLayout === 'ferris') {
+            const radius = 380, angle = (index / total) * Math.PI * 2;
+            targetX = Math.cos(angle) * radius; targetY = Math.sin(angle) * radius; targetZ = 0; targetRotZ = angle - Math.PI * 0.5;
+        } else {
+            const t = (index / total) * Math.PI * 2, scale = 22;
+            targetX = 16 * Math.pow(Math.sin(t), 3) * scale;
+            targetY = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * scale;
+            targetZ = Math.sin(t * 2) * 75;
+        }
+        card.userData.baseX = targetX; card.userData.baseY = targetY; card.userData.baseZ = targetZ;
+        card.userData.rotX = targetRotX; card.userData.rotY = targetRotY; card.userData.rotZ = targetRotZ;
+        card.userData.settledAt = performance.now() + 1150;
+        new MicroTween.Tween(card.position).to({ x: targetX, y: targetY, z: targetZ }, 1100).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(card.rotation).to({ x: targetRotX, y: targetRotY, z: targetRotZ }, 1100).easing(MicroTween.Easing.Cubic.Out).start();
+    }
+
+    function switchAlbumLayout() {
+        unfocusCard(true);
+        const order = ['cylinder', 'sphere', 'helix', 'grid3d', 'ferris', 'heart3d'];
+        const names = { cylinder: '圆柱', sphere: '球体', helix: '螺旋', grid3d: '魔方矩阵', ferris: '摩天轮环', heart3d: '立体爱心' };
+        params.albumLayout = order[(order.indexOf(params.albumLayout) + 1) % order.length];
+        document.getElementById('layoutToggleBtn').innerText = `🔄 布局：${names[params.albumLayout]}`;
+        const total = albumGroup.children.length;
+        albumGroup.children.forEach((card, idx) => arrangeAlbumLayout(card, idx, total));
+        showNotification(`全息阵列已切换为：${names[params.albumLayout]}模式`);
+    }
+
+    function focusCard(card) {
+        if (focusedCard && focusedCard !== card) restoreCardOrientation(focusedCard);
+        focusedCard = card; albumVelocityX = 0; albumVelocityY = 0;
+        document.getElementById('unfocusBtn').style.display = 'inline-block';
+        dom.captionTitle.innerText = card.userData.name; dom.captionDesc.innerText = card.userData.desc; dom.caption.classList.add('visible');
+        const { baseX, baseY, baseZ } = card.userData, cardYaw = Math.atan2(baseX, baseZ);
+        let targetGroupRy = -cardYaw;
+        while (targetGroupRy - albumGroup.rotation.y > Math.PI) targetGroupRy -= Math.PI * 2;
+        while (targetGroupRy - albumGroup.rotation.y < -Math.PI) targetGroupRy += Math.PI * 2;
+        const rXZ = Math.hypot(baseX, baseZ), viewDist = window.innerWidth < 600 ? 290 : 250;
+        const targetGroupZ = (camera.position.z - viewDist) - rXZ, targetGroupY = 22 - baseY;
+        let targetCardRy = -targetGroupRy;
+        while (targetCardRy - card.rotation.y > Math.PI) targetCardRy -= Math.PI * 2;
+        while (targetCardRy - card.rotation.y < -Math.PI) targetCardRy += Math.PI * 2;
+        new MicroTween.Tween(albumGroup.rotation).to({ x: 0, y: targetGroupRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(albumGroup.position).to({ x: 0, y: targetGroupY, z: targetGroupZ }, 900).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(card.position).to({ x: baseX, y: baseY, z: baseZ }, 900).start();
+        new MicroTween.Tween(card.rotation).to({ x: 0, y: targetCardRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(card.scale).to({ x: 1.15, y: 1.15, z: 1.15 }, 600).start();
+    }
+
+    function restoreCardOrientation(card) {
+        if (!card) return;
+        new MicroTween.Tween(card.rotation).to({ x: card.userData.rotX, y: card.userData.rotY, z: card.userData.rotZ }, 800).start();
+        new MicroTween.Tween(card.scale).to({ x: 1, y: 1, z: 1 }, 600).start();
+    }
+
+    function unfocusCard(silent = false) {
+        if (!focusedCard) return;
+        restoreCardOrientation(focusedCard); focusedCard = null;
+        document.getElementById('unfocusBtn').style.display = 'none'; dom.caption.classList.remove('visible');
+        new MicroTween.Tween(albumGroup.position).to({ x: 0, y: 0, z: 0 }, 850).easing(MicroTween.Easing.Cubic.Out).start();
+        if (!silent) showNotification('已恢复全景环绕视角');
+    }
+
+    function exitAlbumMode() {
+        unfocusCard(true);
+        if (albumFX.autoTour) {
+            albumFX.autoTour = false;
+            clearInterval(albumFX.autoTourTimer);
+            const btn = document.getElementById('albumAutoTourBtn');
+            if (btn) btn.classList.remove('active-toggle');
+        }
+        params.mode = params.lastBaseMode || 'photo';
+        document.body.classList.remove('album-mode-active');
+        particles.visible = true;
+        albumGroup.visible = false;
+        ambientGlowGroup.visible = false;
+        if (!hasCustomAlbumPhotos) clearAlbumGroup();
+        showNotification('已返回中央粒子舞台');
+    }
+
+    function clearAlbumGroup() {
+        while (albumGroup.children.length > 0) { const obj = albumGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); albumGroup.remove(obj); }
+        while (ambientGlowGroup.children.length > 0) { const obj = ambientGlowGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); ambientGlowGroup.remove(obj); }
+    }
+
+    let audioDest = null;
+    function ensureAudioContext() {
+        if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AC(); audioAnalyser = audioCtx.createAnalyser(); audioAnalyser.fftSize = 256; audioAnalyser.smoothingTimeConstant = 0.8;
+            audioDataArray = new Uint8Array(audioAnalyser.frequencyBinCount);
+            audioAnalyser.connect(audioCtx.destination);
+            audioDest = audioCtx.createMediaStreamDestination();
+            audioAnalyser.connect(audioDest);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function stopAllAudio() {
+        if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+        synthActive = false; document.getElementById('synthMusicBtn').classList.remove('active-toggle');
+        if (currentAudioEl) { currentAudioEl.pause(); currentAudioEl.src = ''; currentAudioEl = null; }
+        if (currentAudioUrl) { URL.revokeObjectURL(currentAudioUrl); currentAudioUrl = null; }
+        if (mediaElementSource) { try { mediaElementSource.disconnect(); } catch (e) {} mediaElementSource = null; }
+    }
+
+    function toggleSynthBeat() {
+        ensureAudioContext();
+        if (synthActive) { stopAllAudio(); dom.musicPill.classList.remove('active'); showNotification('🎹 已关闭内置电音律动'); return; }
+        stopAllAudio(); synthActive = true;
+        document.getElementById('synthMusicBtn').classList.add('active-toggle');
+        dom.musicTitle.innerText = '内置赛博电音律动'; dom.musicToggleBtn.innerText = '⏸️'; dom.musicPill.classList.add('active');
+        if (!synthMasterGain) { synthMasterGain = audioCtx.createGain(); synthMasterGain.gain.value = 0.28; synthMasterGain.connect(audioAnalyser); }
+        const notes = [220, 261.63, 329.63, 392.00, 329.63, 261.63, 293.66, 440.00]; let step = 0;
+        const triggerStep = () => {
+            if (!synthActive || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            if (step % 2 === 0) {
+                const kickOsc = audioCtx.createOscillator(), kickGain = audioCtx.createGain();
+                kickOsc.type = 'sine'; kickOsc.frequency.setValueAtTime(135, now); kickOsc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+                kickGain.gain.setValueAtTime(0.95, now); kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                kickOsc.connect(kickGain); kickGain.connect(synthMasterGain); kickOsc.start(now); kickOsc.stop(now + 0.23);
+            }
+            const arpOsc = audioCtx.createOscillator(), arpGain = audioCtx.createGain();
+            arpOsc.type = 'triangle'; arpOsc.frequency.setValueAtTime(notes[step % notes.length] * (step % 4 === 0 ? 2 : 1), now);
+            arpGain.gain.setValueAtTime(0.28, now); arpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            arpOsc.connect(arpGain); arpGain.connect(synthMasterGain); arpOsc.start(now); arpOsc.stop(now + 0.21);
+            step++;
+        };
+        triggerStep(); synthTimer = setInterval(triggerStep, 250);
+        showNotification('🎹 内置电音律动已开启！粒子与相册已同步声学频谱');
+    }
+
+    function handleAudioUpload(e) {
+        const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+        stopAllAudio(); ensureAudioContext();
+        currentAudioUrl = URL.createObjectURL(file); currentAudioEl = new Audio(); currentAudioEl.src = currentAudioUrl; currentAudioEl.loop = true;
+        try { mediaElementSource = audioCtx.createMediaElementSource(currentAudioEl); mediaElementSource.connect(audioAnalyser); } catch (err) {}
+        currentAudioEl.play().then(() => {
+            dom.musicTitle.innerText = file.name.replace(/\.[^/.]+$/, ''); dom.musicToggleBtn.innerText = '⏸️'; dom.musicPill.classList.add('active');
+            showNotification(`🎵 正在播放：${dom.musicTitle.innerText}`);
+        }).catch(() => { showNotification('请点击右上角音乐胶囊播放键启动音频'); dom.musicPill.classList.add('active'); dom.musicToggleBtn.innerText = '▶️'; });
+    }
+
+    function toggleMusicPlayback() {
+        if (synthActive) { toggleSynthBeat(); return; }
+        if (!currentAudioEl) return;
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (currentAudioEl.paused) { currentAudioEl.play(); dom.musicToggleBtn.innerText = '⏸️'; }
+        else { currentAudioEl.pause(); dom.musicToggleBtn.innerText = '▶️'; }
+    }
+
+    function handleImageUpload(e) {
+        const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length === 0) return;
+        textures.slice(4).forEach(t => t && t.dispose()); textures = textures.slice(0, 4); params.isCustomColor = false; let loaded = 0;
+        files.forEach(file => {
+            const url = URL.createObjectURL(file);
+            new THREE.TextureLoader().load(url, tex => {
+                URL.revokeObjectURL(url); textures.push(tex); loaded++;
+                if (loaded === 1) {
+                    currentTextureIndex = textures.length - 1;
+                    if (params.mode === 'album') exitAlbumMode();
+                    params.mode = 'photo'; params.lastBaseMode = 'photo'; updateParticleTexture(tex);
+                }
+            });
+        });
+        showNotification(`📸 成功载入 ${files.length} 张粒子底图`);
+    }
+
+    let uploadedVideoUrls = [], currentVideoIdx = 0, photoCarouselTimer = 0;
+
+    function playVideoAt(idx) {
+        if (uploadedVideoUrls.length === 0) return;
+        currentVideoIdx = ((idx % uploadedVideoUrls.length) + uploadedVideoUrls.length) % uploadedVideoUrls.length;
+        if (video) { video.pause(); video.onended = null; video.src = ''; }
+        if (videoTexture) videoTexture.dispose();
+
+        video = document.createElement('video');
+        video.src = uploadedVideoUrls[currentVideoIdx];
+        video.muted = true;
+        video.loop = (uploadedVideoUrls.length === 1);
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+        if (uploadedVideoUrls.length > 1) {
+            video.onended = () => {
+                playVideoAt(currentVideoIdx + 1);
+                showNotification(`🎥 自动切换下一视频 [${currentVideoIdx + 1}/${uploadedVideoUrls.length}]`);
+            };
+        }
+        video.play().catch(() => {});
+        videoTexture = new THREE.VideoTexture(video);
+        if (params.mode === 'album') exitAlbumMode();
+        params.mode = 'video'; params.lastBaseMode = 'video'; params.isCustomColor = false;
+    }
+
+    function handleVideoUpload(e) {
+        const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length === 0) return;
+        uploadedVideoUrls.forEach(u => URL.revokeObjectURL(u));
+        uploadedVideoUrls = files.map(f => URL.createObjectURL(f));
+        playVideoAt(0);
+        showNotification(`🎥 已载入 ${files.length} 个动态视频${files.length > 1 ? '（播放完自动切下一个）' : ''}`);
+    }
+
+    function takeScreenshot() {
+        renderer.render(scene, camera);
+        const dataUrl = dom.canvas.toDataURL('image/png');
+        const link = document.createElement('a'); link.download = `LIMING_${Date.now()}.png`; link.href = dataUrl;
+        document.body.appendChild(link); link.click(); link.remove();
+        dom.previewImage.src = dataUrl; dom.previewModal.classList.add('active');
+        dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active');
+    }
+
+    function getSupportedRecorderMime() {
+        if (typeof MediaRecorder === 'undefined') return null;
+        for (const mime of ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
+            if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(mime)) return mime;
+        }
+        return '';
+    }
+
+    function toggleRecording() {
+        const btn = document.getElementById('recordBtn');
+        if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); btn.classList.remove('active-toggle'); dom.recIndicator.style.display = 'none'; return; }
+        if (!dom.canvas.captureStream || typeof MediaRecorder === 'undefined') { showNotification('当前移动端 WebView 内核暂不支持画布直录，请使用系统录屏'); return; }
+        try {
+            recordedChunks = []; const stream = dom.canvas.captureStream(30), mimeType = getSupportedRecorderMime();
+            if (audioDest && (synthActive || (currentAudioEl && !currentAudioEl.paused))) {
+                audioDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+            }
+            mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                const ext = (mimeType && mimeType.includes('mp4')) ? 'mp4' : 'webm';
+                const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' }), url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = `LIMING_${Date.now()}.${ext}`;
+                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+                showNotification('🎬 视频录制已完成并导出');
+            };
+            mediaRecorder.start(); btn.classList.add('active-toggle'); dom.recIndicator.style.display = 'flex';
+            dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active');
+            showNotification('🎬 开始录制！再次点击菜单中的「录制视频」结束保存');
+        } catch (err) { showNotification('当前环境录屏受限，建议使用手机系统录屏'); }
+    }
+
+    let gestureActive = false, handsDetector = null, webcamStream = null, lastHandState = 'unknown';
+    function toggleGestureControl() {
+        const btn = document.getElementById('gestureToggleBtn');
+        if (gestureActive) {
+            gestureActive = false; params.isTouching = false; btn.classList.remove('active-toggle'); btn.innerText = '👋 手势控';
+            if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
+            showNotification('已关闭隔空手势追踪'); return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showNotification('当前预览环境未开放摄像头权限（需 HTTPS 或独立浏览器打开）'); return; }
+        btn.innerText = '⏳ 加载手势...'; showNotification('正在按需加载 AI 手势追踪模型...');
+        loadScriptWithFallback(
+            ['https://registry.npmmirror.com/@mediapipe/hands/0.4.1675469240/files/hands.js', 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js'],
+            () => typeof window.Hands !== 'undefined', startHandTracking,
+            () => { btn.innerText = '👋 手势控'; showNotification('手势模型加载超时，请直接使用手指触屏交互'); }
+        );
+    }
+
+    async function startHandTracking() {
+        const btn = document.getElementById('gestureToggleBtn');
+        try {
+            webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
+            const videoEl = document.getElementById('webcam'); videoEl.srcObject = webcamStream; await videoEl.play();
+            if (!handsDetector) {
+                handsDetector = new window.Hands({ locateFile: file => `https://registry.npmmirror.com/@mediapipe/hands/0.4.1675469240/files/${file}` });
+                handsDetector.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+                handsDetector.onResults(onGestureFrameResults);
+            }
+            gestureActive = true; btn.classList.add('active-toggle'); btn.innerText = '👋 手势开';
+            showNotification('✨ 隔空手势已就绪！张手炸裂 / 握拳聚合 / 移动挥洒粒子');
+            const pumpFrame = async () => {
+                if (!gestureActive) return;
+                if (videoEl.readyState >= 2) { try { await handsDetector.send({ image: videoEl }); } catch (e) {} }
+                requestAnimationFrame(pumpFrame);
+            };
+            pumpFrame();
+        } catch (err) { btn.innerText = '👋 手势控'; btn.classList.remove('active-toggle'); showNotification('摄像头权限未授予或被编辑器限制'); }
+    }
+
+    function onGestureFrameResults(results) {
+        if (!gestureActive) return;
+        if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) { params.isTouching = false; return; }
+        const lm = results.multiHandLandmarks[0];
+        params.touchNDCX = (1 - lm[9].x) * 2 - 1; params.touchNDCY = -(lm[9].y * 2 - 1); params.isTouching = true;
+        let extended = 0;
+        if (lm[8].y < lm[6].y) extended++; if (lm[12].y < lm[10].y) extended++; if (lm[16].y < lm[14].y) extended++; if (lm[20].y < lm[18].y) extended++;
+        const state = extended >= 3 ? 'open' : (extended <= 1 ? 'fist' : 'unknown');
+        if (state !== 'unknown' && state !== lastHandState) {
+            if (lastHandState === 'fist' && state === 'open') { switchModule('explode'); showNotification('💥 隔空手势：向心炸裂！'); }
+            else if (lastHandState === 'open' && state === 'fist') { switchModule('aggregate'); showNotification('💠 隔空手势：全景聚合！'); }
+            lastHandState = state;
+        }
+    }
+
+    function renderModuleGrid() {
+        dom.moduleGrid.innerHTML = '';
+        modules.forEach(m => {
+            const card = document.createElement('div');
+            card.className = `module-card ${m.id === params.currentModule ? 'active' : ''}`;
+            card.dataset.moduleId = m.id;
+            card.innerHTML = `<i>${m.icon}</i><span>${m.name}</span><div class="card-star">★</div>`;
+            card.addEventListener('click', () => switchModule(m.id));
+            card.querySelector('.card-star').addEventListener('click', e => { e.stopPropagation(); toggleFavorite(m.id); });
+            dom.moduleGrid.appendChild(card);
+        });
+    }
+
+    function switchModule(id) {
+        const old = params.currentModule; params.currentModule = id;
+        const pos = geometry.attributes.position.array;
+        for (let i = 0; i < pos.length; i++) if (!Number.isFinite(pos[i])) pos[i] = 0;
+        if (colorOverrideModules.includes(old) && !colorOverrideModules.includes(id)) restoreColors();
+        document.querySelectorAll('.module-card').forEach(card => {
+            const active = card.dataset.moduleId === id; card.classList.toggle('active', active);
+            if (active) card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        });
+    }
+
+    function restoreColors() {
+        if (params.isCustomColor) applyColorsToParticles();
+        else if (params.mode === 'video' && videoTexture) updateParticleTexture(videoTexture);
+        else if (textures.length > 0) updateParticleTexture(textures[currentTextureIndex]);
+    }
+
+    function applyColorsToParticles() {
+        const colors = geometry.attributes.color.array;
+        const parsed = params.customColors.map(hex => {
+            const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [1, 1, 1];
+        });
+        for (let i = 0; i < params.particleCount; i++) { const c = parsed[i % 3]; colors[i * 3] = c[0]; colors[i * 3 + 1] = c[1]; colors[i * 3 + 2] = c[2]; }
+        geometry.attributes.color.needsUpdate = true;
+    }
+
+    function getModuleName(id) { const m = modules.find(item => item.id === id); return m ? m.name : id; }
+
+    function toggleFavorite(id) {
+        if (params.favorites.includes(id)) { params.favorites = params.favorites.filter(f => f !== id); showNotification(`已取消收藏：${getModuleName(id)}`); }
+        else { params.favorites.push(id); showNotification(`⭐ 已收藏特效：${getModuleName(id)}`); }
+        saveFavorites(); syncFavoriteStars(); updateFavoritesList();
+    }
+
+    function saveFavorites() { try { localStorage.setItem('liming_v6_favorites', JSON.stringify(params.favorites)); } catch (e) {} }
+    function loadFavorites() { try { const saved = localStorage.getItem('liming_v6_favorites'); if (saved) params.favorites = JSON.parse(saved); } catch (e) {} syncFavoriteStars(); }
+    function syncFavoriteStars() { document.querySelectorAll('.module-card').forEach(card => card.classList.toggle('favorited', params.favorites.includes(card.dataset.moduleId))); }
+
+    function updateFavoritesList() {
+        dom.favoritesList.innerHTML = '';
+        if (params.favorites.length === 0) {
+            dom.favoritesList.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:rgba(255,255,255,0.45);font-size:12px;padding:10px;">点击下方特效卡片右上角 ★ 即可收藏</div>';
+            return;
+        }
+        params.favorites.forEach(favId => {
+            const item = document.createElement('div'); item.className = 'fav-item';
+            item.innerHTML = `<span>${getModuleName(favId)}</span><span class="del" style="background:rgba(255,45,85,0.45);padding:2px 6px;border-radius:6px;font-size:11px;">✕</span>`;
+            item.addEventListener('click', () => { switchModule(favId); dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active'); });
+            item.querySelector('.del').addEventListener('click', e => { e.stopPropagation(); toggleFavorite(favId); });
+            dom.favoritesList.appendChild(item);
+        });
+    }
+
+    function toggleUI() {
+        params.uiVisible = !params.uiVisible;
+        dom.ui.classList.toggle('ui-hidden', !params.uiVisible);
+        dom.restoreUiBtn.classList.toggle('visible', !params.uiVisible);
+    }
+
+    function showNotification(msg) {
+        dom.notification.innerText = msg; dom.notification.classList.add('show');
+        clearTimeout(notifyTimer); notifyTimer = setTimeout(() => dom.notification.classList.remove('show'), 2200);
+    }
+
+    function applyPreset(name) {
+        const map = {
+            romantic: { m: 'heart', c: ['#ff69b4', '#ff1493', '#ffc0cb'], s: 0.8, r: 0.5 },
+            cyberpunk: { m: 'cyber', c: ['#00ffff', '#ff00ff', '#ffff00'], s: 1.8, r: 1.2 },
+            ocean: { m: 'underwater', c: ['#0077be', '#00e5ff', '#4682b4'], s: 0.7, r: 0.8 },
+            fire: { m: 'fire', c: ['#ff4500', '#ff6347', '#ffa500'], s: 1.6, r: 1.0 },
+            dream: { m: 'dream', c: ['#e6e6fa', '#dda0dd', '#da70d6'], s: 0.6, r: 0.6 },
+            matrix: { m: 'matrix', c: ['#00ff66', '#00cc44', '#009933'], s: 2.0, r: 0.4 },
+            gold: { m: 'galaxy', c: ['#ffd700', '#ffb400', '#ff8c00'], s: 1.0, r: 1.0 },
+            aurora: { m: 'dream', c: ['#00ff99', '#007aff', '#5856d6'], s: 0.9, r: 0.5 }
+        };
+        const p = map[name]; if (!p) return;
+        document.getElementById('color1').value = p.c[0]; document.getElementById('color2').value = p.c[1]; document.getElementById('color3').value = p.c[2];
+        params.customColors = [...p.c]; params.isCustomColor = true; applyColorsToParticles(); switchModule(p.m);
+        params.speed = p.s; params.rotationSpeed = p.r;
+        document.getElementById('speedSlider').value = p.s; document.getElementById('speedVal').innerText = p.s.toFixed(1);
+        document.getElementById('rotSlider').value = p.r; document.getElementById('rotVal').innerText = p.r.toFixed(1);
+        dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active');
+        showNotification('✨ 主题预设已载入');
+    }
+
+    function bindEvents() {
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+        document.getElementById('uploadImgBtn').addEventListener('click', () => dom.imageInput.click());
+        document.getElementById('uploadVidBtn').addEventListener('click', () => dom.videoInput.click());
+        document.getElementById('synthMusicBtn').addEventListener('click', toggleSynthBeat);
+        document.getElementById('uploadAudioBtn').addEventListener('click', () => dom.audioInput.click());
+        document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
+        document.getElementById('musicUploadMoreBtn').addEventListener('click', () => dom.audioInput.click());
+        document.getElementById('skyModeBtn').addEventListener('click', toggleSkyMode);
+        document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
+        document.getElementById('gestureToggleBtn').addEventListener('click', toggleGestureControl);
+        document.getElementById('toggleUiBtn').addEventListener('click', toggleUI);
+        dom.restoreUiBtn.addEventListener('click', toggleUI);
+        document.getElementById('albumAddPhotosBtn').addEventListener('click', () => dom.albumInput.click());
+        document.getElementById('layoutToggleBtn').addEventListener('click', switchAlbumLayout);
+        document.getElementById('albumAutoTourBtn').addEventListener('click', e => {
+            albumFX.autoTour = !albumFX.autoTour;
+            e.currentTarget.classList.toggle('active-toggle', albumFX.autoTour);
+            if (albumFX.autoTour) {
+                albumFX.autoTourTimer = setInterval(() => {
+                    if (params.mode !== 'album' || albumGroup.children.length === 0) return;
+                    albumFX.autoTourIdx = (albumFX.autoTourIdx + 1) % albumGroup.children.length;
+                    focusCard(albumGroup.children[albumFX.autoTourIdx]);
+                }, 4200);
+                showNotification('✨ 3D 相册自动巡焦已开启');
+            } else {
+                clearInterval(albumFX.autoTourTimer);
+                unfocusCard(true);
+                showNotification('已退出自动巡焦');
+            }
+        });
+        document.getElementById('albumBeatBurstBtn').addEventListener('click', e => {
+            albumFX.beatBurst = !albumFX.beatBurst;
+            e.currentTarget.classList.toggle('active-toggle', albumFX.beatBurst);
+            showNotification(albumFX.beatBurst ? '💥 音乐爆裂波纹已开启' : '音乐爆裂已关闭');
+        });
+        document.getElementById('albumReverseBtn').addEventListener('click', e => {
+            albumFX.reverseSpin = !albumFX.reverseSpin;
+            e.currentTarget.classList.toggle('active-toggle', albumFX.reverseSpin);
+            showNotification(albumFX.reverseSpin ? '🌪️ 反向星轨风暴已开启' : '已恢复正向旋转');
+        });
+        document.getElementById('albumRingGlowBtn').addEventListener('click', e => {
+            albumFX.ringGlow = !albumFX.ringGlow;
+            e.currentTarget.classList.toggle('active-toggle', albumFX.ringGlow);
+            ambientGlowGroup.visible = albumFX.ringGlow;
+            showNotification(albumFX.ringGlow ? '🌌 星环粒子光环已开启' : '已切换为主页同款纯净星空');
+        });
+        document.getElementById('albumMirrorBtn').addEventListener('click', e => {
+            albumFX.mirrorFlip = !albumFX.mirrorFlip;
+            e.currentTarget.classList.toggle('active-toggle', albumFX.mirrorFlip);
+            showNotification(albumFX.mirrorFlip ? '🪞 3D 镜像翻转律动已开启' : '镜像翻转已关闭');
+        });
+        document.getElementById('unfocusBtn').addEventListener('click', () => unfocusCard(false));
+        document.getElementById('closeAlbumBtn').addEventListener('click', exitAlbumMode);
+        dom.imageInput.addEventListener('change', handleImageUpload);
+        dom.videoInput.addEventListener('change', handleVideoUpload);
+        dom.audioInput.addEventListener('change', handleAudioUpload);
+        dom.albumInput.addEventListener('change', handleAlbumUpload);
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            const curIdx = modules.findIndex(m => m.id === params.currentModule);
+            const nextIdx = (curIdx - 1 + modules.length) % modules.length;
+            switchModule(modules[nextIdx].id);
+            showNotification(`⏮️ 特效：${modules[nextIdx].name}`);
+        });
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            const curIdx = modules.findIndex(m => m.id === params.currentModule);
+            const nextIdx = (curIdx + 1) % modules.length;
+            switchModule(modules[nextIdx].id);
+            showNotification(`⏭️ 特效：${modules[nextIdx].name}`);
+        });
+        document.getElementById('playPauseBtn').addEventListener('click', e => {
+            params.isPaused = !params.isPaused; e.currentTarget.innerHTML = params.isPaused ? '▶️ 播放' : '⏸️ 暂停';
+            e.currentTarget.classList.toggle('active-toggle', params.isPaused); showNotification(params.isPaused ? '⏸️ 粒子画面已定格' : '▶️ 粒子演算已恢复');
+        });
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'a' || e.key === 'A') {
+                const curIdx = modules.findIndex(m => m.id === params.currentModule);
+                const prevIdx = (curIdx - 1 + modules.length) % modules.length;
+                switchModule(modules[prevIdx].id);
+                showNotification(`⏮️ [A键] 上一特效：${modules[prevIdx].name}`);
+            } else if (e.key === 'd' || e.key === 'D') {
+                const curIdx = modules.findIndex(m => m.id === params.currentModule);
+                const nextIdx = (curIdx + 1) % modules.length;
+                switchModule(modules[nextIdx].id);
+                showNotification(`⏭️ [D键] 下一特效：${modules[nextIdx].name}`);
+            }
+        });
+
+        const closeModal = () => { dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active'); };
+        document.getElementById('openSettingsBtn').addEventListener('click', () => { dom.modalOverlay.classList.add('active'); dom.settingsPanel.classList.add('active'); });
+        dom.modalOverlay.addEventListener('click', closeModal);
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeModal);
+        document.getElementById('closePreviewBtn').addEventListener('click', () => dom.previewModal.classList.remove('active'));
+
+        document.querySelectorAll('[data-subpanel]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.subpanel;
+                ['presetPanel', 'colorPanel', 'favPanel'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.style.display = (id === targetId && el.style.display !== 'block') ? 'block' : 'none';
+                });
+                if (targetId === 'favPanel') updateFavoritesList();
+            });
+        });
+        document.querySelectorAll('[data-preset]').forEach(item => item.addEventListener('click', () => applyPreset(item.dataset.preset)));
+
+        document.getElementById('sizeSlider').addEventListener('input', e => { params.size = parseFloat(e.target.value); document.getElementById('sizeVal').innerText = params.size.toFixed(1); material.size = params.size * 2.2; });
+        document.getElementById('speedSlider').addEventListener('input', e => { params.speed = parseFloat(e.target.value); document.getElementById('speedVal').innerText = params.speed.toFixed(1); });
+        document.getElementById('glowSlider').addEventListener('input', e => { params.glow = parseFloat(e.target.value); document.getElementById('glowVal').innerText = params.glow.toFixed(1); material.opacity = Math.min(1, 0.55 + params.glow * 0.22); });
+        document.getElementById('rotSlider').addEventListener('input', e => { params.rotationSpeed = parseFloat(e.target.value); document.getElementById('rotVal').innerText = params.rotationSpeed.toFixed(1); });
+
+        document.getElementById('screenshotBtn').addEventListener('click', takeScreenshot);
+        document.getElementById('recordBtn').addEventListener('click', toggleRecording);
+        document.getElementById('autoPlayBtn').addEventListener('click', e => {
+            params.autoPlay = !params.autoPlay; e.currentTarget.classList.toggle('active-toggle', params.autoPlay);
+            if (params.autoPlay) {
+                let idx = modules.findIndex(m => m.id === params.currentModule);
+                params.autoPlayInterval = setInterval(() => { idx = (idx + 1) % modules.length; switchModule(modules[idx].id); }, 10000);
+                showNotification('🎭 自动巡演已开启（每10秒轮换特效）');
+            } else { clearInterval(params.autoPlayInterval); showNotification('自动巡演已停止'); }
+        });
+        document.getElementById('densityBtn').addEventListener('click', e => {
+            params.densityIndex = (params.densityIndex + 1) % DENSITY_OPTIONS.length;
+            const opt = DENSITY_OPTIONS[params.densityIndex]; params.particleCount = opt.count; params.gridSize = opt.grid;
+            e.currentTarget.querySelector('span').innerText = `密度:${opt.label}`;
+            createParticles(); restoreColors(); showNotification(`粒子规模已切换至 ${opt.count} 点`);
+        });
+        document.getElementById('timeControlBtn').addEventListener('click', e => {
+            const speeds = [0.25, 0.5, 1, 1.5, 2.5]; params.timeScale = speeds[(speeds.indexOf(params.timeScale) + 1) % speeds.length];
+            e.currentTarget.querySelector('span').innerText = `时速:${params.timeScale}x`; showNotification(`⏱️ 时空流速：${params.timeScale}x`);
+        });
+        document.getElementById('trailBtn').addEventListener('click', e => {
+            params.showTrail = !params.showTrail; e.currentTarget.classList.toggle('active-toggle', params.showTrail);
+            renderer.autoClearColor = !params.showTrail; showNotification(params.showTrail ? '✨ 真实霓虹拖尾已开启' : '霓虹拖尾已关闭');
+        });
+        document.getElementById('fpsToggleBtn').addEventListener('click', e => {
+            const visible = dom.fpsMonitor.style.display === 'block'; dom.fpsMonitor.style.display = visible ? 'none' : 'block';
+            e.currentTarget.classList.toggle('active-toggle', !visible);
+        });
+        document.getElementById('fullscreenBtn').addEventListener('click', () => {
+            const docEl = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+                if (req) req.call(docEl).catch(() => showNotification('当前编辑器内嵌窗口不支持全屏切换'));
+                else showNotification('当前浏览器暂不支持全屏 API');
+            } else { const exit = document.exitFullscreen || document.webkitExitFullscreen; if (exit) exit.call(document); }
+        });
+        document.getElementById('shakeBtn').addEventListener('click', async e => {
+            if (!params.shakeEnabled && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                try { const perm = await DeviceMotionEvent.requestPermission(); if (perm !== 'granted') { showNotification('未授予运动传感器权限'); return; } } catch (err) {}
+            }
+            params.shakeEnabled = !params.shakeEnabled; e.currentTarget.classList.toggle('active-toggle', params.shakeEnabled);
+            if (params.shakeEnabled && !shakeListenerBound && window.DeviceMotionEvent) {
+                shakeListenerBound = true; let lx = 0, ly = 0, lz = 0, lastShake = 0;
+                window.addEventListener('devicemotion', ev => {
+                    if (!params.shakeEnabled) return;
+                    const acc = ev.accelerationIncludingGravity; if (!acc || acc.x === null) return;
+                    const delta = Math.abs(acc.x - lx) + Math.abs(acc.y - ly) + Math.abs(acc.z - lz), now = Date.now();
+                    if (delta > 28 && now - lastShake > 800) {
+                        lastShake = now; const rand = modules[Math.floor(Math.random() * modules.length)];
+                        switchModule(rand.id); showNotification(`📳 摇一摇切换：${rand.name}`);
+                    }
+                    lx = acc.x; ly = acc.y; lz = acc.z;
+                });
+            }
+            showNotification(params.shakeEnabled ? '📳 摇晃手机即可随机切换特效' : '摇一摇已关闭');
+        });
+
+        document.getElementById('applyColorBtn').addEventListener('click', () => {
+            params.customColors = [document.getElementById('color1').value, document.getElementById('color2').value, document.getElementById('color3').value];
+            params.isCustomColor = true; applyColorsToParticles(); showNotification('🎨 自定义粒子配色已生效');
+        });
+        document.getElementById('restorePhotoColorBtn').addEventListener('click', () => { params.isCustomColor = false; restoreColors(); showNotification('已还原原图纹理色彩'); });
+
+        dom.canvas.addEventListener('pointerdown', e => {
+            isPointerDown = true; pointerTravel = 0; prevPointerPos = { x: e.clientX, y: e.clientY };
+            if (params.mode === 'album') { albumVelocityX = 0; albumVelocityY = 0; }
+            else {
+                params.touchNDCX = (e.clientX / window.innerWidth) * 2 - 1; params.touchNDCY = -(e.clientY / window.innerHeight) * 2 + 1; params.isTouching = true;
+                const now = Date.now();
+                if (now - params.lastTap < 280) { const rand = modules[Math.floor(Math.random() * modules.length)]; switchModule(rand.id); showNotification(`⚡ 双击画布切换：${rand.name}`); }
+                params.lastTap = now;
+            }
+        });
+        dom.canvas.addEventListener('pointermove', e => {
+            if (!isPointerDown) return;
+            const dx = e.clientX - prevPointerPos.x, dy = e.clientY - prevPointerPos.y;
+            pointerTravel += Math.hypot(dx, dy); prevPointerPos = { x: e.clientX, y: e.clientY };
+            if (params.mode === 'album') {
+                if (!focusedCard) { albumVelocityY = dx * 0.0055; albumVelocityX = dy * 0.0035; albumGroup.rotation.y += albumVelocityY; albumGroup.rotation.x = Math.max(-0.55, Math.min(0.55, albumGroup.rotation.x + albumVelocityX)); }
+            } else { params.touchNDCX = (e.clientX / window.innerWidth) * 2 - 1; params.touchNDCY = -(e.clientY / window.innerHeight) * 2 + 1; }
+        });
+        const endPointer = e => {
+            if (!isPointerDown) return; isPointerDown = false; if (!gestureActive) params.isTouching = false;
+            if (params.mode === 'album' && pointerTravel < 12) {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera); const hits = raycaster.intersectObjects(albumGroup.children);
+                if (hits.length > 0) { const hitCard = hits[0].object; if (focusedCard === hitCard) unfocusCard(false); else focusCard(hitCard); }
+                else if (focusedCard) unfocusCard(false);
+            }
+        };
+        dom.canvas.addEventListener('pointerup', endPointer);
+        dom.canvas.addEventListener('pointercancel', () => { isPointerDown = false; if (!gestureActive) params.isTouching = false; });
+        dom.canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 2) {
+                isPointerDown = false; params.isTouching = false;
+                pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                pinchStartCamZ = camera.position.z;
+            }
+        }, { passive: true });
+        dom.canvas.addEventListener('touchmove', e => {
+            if (e.touches.length === 2 && pinchStartDist > 10) {
+                const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                camera.position.z = Math.max(240, Math.min(1350, pinchStartCamZ * (pinchStartDist / Math.max(20, dist))));
+            }
+        }, { passive: true });
+        dom.canvas.addEventListener('wheel', e => { e.preventDefault(); camera.position.z = Math.max(240, Math.min(1350, camera.position.z + e.deltaY * 0.45)); }, { passive: false });
+    }
+
+    function animate(now = performance.now()) {
+        requestAnimationFrame(animate); MicroTween.update(now);
+        fpsFrames++;
+        if (now - fpsLastCheck >= 500) {
+            const fps = Math.round((fpsFrames * 1000) / (now - fpsLastCheck));
+            if (dom.fpsMonitor.style.display === 'block') dom.fpsMonitor.innerText = `FPS: ${fps}`;
+            fpsFrames = 0; fpsLastCheck = now;
+        }
+        const musicPlaying = synthActive || (currentAudioEl && !currentAudioEl.paused);
+        if (audioAnalyser && musicPlaying) {
+            audioAnalyser.getByteFrequencyData(audioDataArray);
+            let bassSum = 0, highSum = 0;
+            for (let i = 0; i < 16; i++) bassSum += audioDataArray[i];
+            for (let i = 16; i < 64; i++) highSum += audioDataArray[i];
+            audioBassIntensity = 1.0 + (bassSum / 16 / 255) * 1.45; audioHighIntensity = 1.0 + (highSum / 48 / 255) * 1.85;
+            if (params.mode !== 'album') material.size = params.size * 2.2 * (0.82 + (bassSum / 16 / 255) * 0.95);
+            for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;
+        } else { audioBassIntensity += (1.0 - audioBassIntensity) * 0.1; audioHighIntensity += (1.0 - audioHighIntensity) * 0.1; }
+
+        const delta = Math.min(clock.getDelta(), 0.05);
+        if (!params.isPaused) {
+            params.internalTime += delta * params.timeScale; const t = params.internalTime;
+            if (params.mode === 'photo' && textures.length > 5 && !params.isCustomColor && !colorOverrideModules.includes(params.currentModule)) {
+                photoCarouselTimer += delta;
+                if (photoCarouselTimer >= 5.0) {
+                    photoCarouselTimer = 0;
+                    const userCount = textures.length - 4;
+                    const offset = currentTextureIndex >= 4 ? (currentTextureIndex - 4 + 1) % userCount : 0;
+                    currentTextureIndex = 4 + offset;
+                    updateParticleTexture(textures[currentTextureIndex]);
+                }
+            }
+            if (params.mode === 'video' && videoTexture && !colorOverrideModules.includes(params.currentModule) && !params.isCustomColor) {
+                if ((now % 45) < 18) updateParticleTexture(videoTexture);
+            }
+            if (params.mode !== 'album') {
+                const positions = geometry.attributes.position.array;
+                (moduleUpdates[params.currentModule] || moduleUpdates.aggregate)(positions, params.particleCount, t, params.speed);
+                applyTouchForce(positions); geometry.attributes.position.needsUpdate = true;
+            } else {
+                const spinDir = albumFX.reverseSpin ? -2.2 : 1.0;
+                if (!isPointerDown && !focusedCard) {
+                    albumVelocityY *= 0.94; albumVelocityX *= 0.92;
+                    albumGroup.rotation.y += albumVelocityY + 0.0032 * spinDir * params.rotationSpeed * audioBassIntensity;
+                    albumGroup.rotation.x += (0 - albumGroup.rotation.x) * 0.03;
+                }
+                const bassDelta = audioBassIntensity - 1.0;
+                const highDelta = audioHighIntensity - 1.0;
+                const radialBurst = albumFX.beatBurst ? (1.0 + bassDelta * 0.28) : (1.0 + bassDelta * 0.12);
+                const cards = albumGroup.children;
+                for (let i = 0; i < cards.length; i++) {
+                    const card = cards[i];
+                    if (card !== focusedCard && now > (card.userData.settledAt || 0)) {
+                        const wave = Math.sin(t * 2.6 + i * 0.7) * (14 + highDelta * 28);
+                        card.position.x = card.userData.baseX * radialBurst;
+                        card.position.z = card.userData.baseZ * radialBurst;
+                        card.position.y = card.userData.baseY + wave;
+                        card.rotation.y = card.userData.rotY + Math.sin(t * 1.8 + i) * (0.09 + highDelta * 0.14) + (albumFX.mirrorFlip ? Math.PI : 0);
+                        card.rotation.z = card.userData.rotZ + Math.cos(t * 3.2 + i) * highDelta * 0.16;
+                        const s = 1.0 + bassDelta * (albumFX.beatBurst ? 0.36 : 0.20);
+                        card.scale.set(s, s, s);
+                    }
+                }
+                if (ambientGlowGroup.visible) {
+                    ambientGlowGroup.rotation.y += 0.0018 * spinDir * audioHighIntensity;
+                    const glowScale = 0.92 + audioBassIntensity * 0.16;
+                    ambientGlowGroup.scale.set(glowScale, glowScale, glowScale);
+                }
+            }
+        }
+        if (params.mode === 'sky') {
+            starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale;
+            if (particles.visible) { particles.rotation.y += 0.008 * params.rotationSpeed * params.timeScale; particles.rotation.z += 0.003 * params.rotationSpeed * params.timeScale; }
+        } else {
+            starField.rotation.y += 0.0003 * params.timeScale;
+            if (particles.visible) { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
+        }
+        if (params.showTrail) { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
+        renderer.render(scene, camera);
+    }
+
+    initScene();
+}
+</script>
+</body>
+</html>

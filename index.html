@@ -1034,7 +1034,6 @@ function startApp() {
         { id: 'sphere', name: '全景三维球罩', icon: '🔮' },
         { id: 'cube', name: '魔方像素矩阵', icon: '📦' },
         { id: 'torus', name: '星环莫比乌斯', icon: '🍩' },
-        { id: 'dna', name: '照片双螺旋带', icon: '🧬' },
         { id: 'galaxy', name: '原片优雅星系', icon: '🌌' },
         { id: 'quantum', name: '量子纠缠场', icon: '⚛️' },
         { id: 'cyberCity', name: '全息赛博魔都', icon: '🏙️' },
@@ -1177,16 +1176,6 @@ function startApp() {
                 p[i3] += ((rMain + rTube * Math.cos(v)) * Math.cos(u) - p[i3]) * 0.07;
                 p[i3 + 1] += ((rMain + rTube * Math.cos(v)) * Math.sin(u) - p[i3 + 1]) * 0.07;
                 p[i3 + 2] += (rTube * Math.sin(v) - p[i3 + 2]) * 0.07;
-            }
-        },
-        dna: (p, count, t, speed) => {
-            const g = params.gridSize;
-            for (let i = 0; i < count; i++) {
-                const i3 = i * 3, pct = Math.floor(i / g) / g - 0.5, strand = (i % 2 === 0) ? 0 : Math.PI;
-                const angle = pct * Math.PI * 6 + t * speed * audioHighIntensity + strand, bridge = ((i % g) / g - 0.5) * 45;
-                p[i3] += (Math.cos(angle) * 125 * audioBassIntensity + bridge * 0.35 - p[i3]) * 0.07;
-                p[i3 + 1] += (pct * 540 - p[i3 + 1]) * 0.07;
-                p[i3 + 2] += (Math.sin(angle) * 125 * audioBassIntensity - p[i3 + 2]) * 0.07;
             }
         },
         scan: (p, count, t) => {
@@ -2289,10 +2278,25 @@ function startApp() {
             let bassSum = 0, highSum = 0;
             for (let i = 0; i < 16; i++) bassSum += audioDataArray[i];
             for (let i = 16; i < 64; i++) highSum += audioDataArray[i];
-            audioBassIntensity = 1.0 + (bassSum / 16 / 255) * 1.45; audioHighIntensity = 1.0 + (highSum / 48 / 255) * 1.85;
-            if (params.mode !== 'album') material.size = params.size * 2.2 * (0.82 + (bassSum / 16 / 255) * 0.95);
+            const bassNorm = bassSum / 16 / 255;
+            const highNorm = highSum / 48 / 255;
+            audioBassIntensity = 1.0 + Math.pow(bassNorm, 0.85) * 2.6;
+            audioHighIntensity = 1.0 + Math.pow(highNorm, 0.85) * 3.0;
+            if (params.mode !== 'album') {
+                material.size = params.size * 2.2 * (0.75 + bassNorm * 1.85);
+                const beatScale = 1.0 + bassNorm * 0.38;
+                particles.scale.set(beatScale, beatScale, 1.0 + highNorm * 0.65);
+                particles.position.z = bassNorm * 65;
+            }
             for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;
-        } else { audioBassIntensity += (1.0 - audioBassIntensity) * 0.1; audioHighIntensity += (1.0 - audioHighIntensity) * 0.1; }
+        } else {
+            audioBassIntensity += (1.0 - audioBassIntensity) * 0.1;
+            audioHighIntensity += (1.0 - audioHighIntensity) * 0.1;
+            if (particles) {
+                particles.scale.lerp({ x: 1, y: 1, z: 1 }, 0.15);
+                particles.position.z += (0 - particles.position.z) * 0.15;
+            }
+        }
 
         const delta = Math.min(clock.getDelta(), 0.05);
         if (!params.isPaused) {

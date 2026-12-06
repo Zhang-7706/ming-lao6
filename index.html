@@ -370,6 +370,89 @@ button:active, .ui-btn:active {
 .album-mode-active #ui .bottom-console { transform: translateY(140%) !important; opacity: 0 !important; pointer-events: none !important; }
 .album-mode-active .album-controls { display: flex !important; opacity: 1 !important; }
 
+.landmark-mode-active #ui .top-bar { transform: translateY(-160%) !important; opacity: 0 !important; pointer-events: none !important; }
+.landmark-mode-active #ui .bottom-console { transform: translateY(140%) !important; opacity: 0 !important; pointer-events: none !important; }
+.landmark-mode-active .landmark-controls { display: flex !important; opacity: 1 !important; }
+.landmark-mode-active .landmark-dock { display: flex !important; opacity: 1 !important; }
+.landmark-mode-active #holographic-caption { bottom: calc(122px + var(--safe-bottom)); }
+
+.landmark-controls {
+    position: fixed;
+    top: calc(16px + var(--safe-top));
+    left: 12px;
+    right: 12px;
+    z-index: 850;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    flex-wrap: wrap;
+}
+.landmark-tune-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    pointer-events: auto;
+    font-size: 11px;
+    color: #fff;
+}
+.landmark-tune-pill input[type=range] {
+    width: 68px;
+    accent-color: #ffd166;
+    cursor: pointer;
+}
+.landmark-dock {
+    position: fixed;
+    bottom: calc(14px + var(--safe-bottom));
+    left: 12px;
+    right: 12px;
+    z-index: 850;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 10px;
+    border-radius: 18px;
+    background: rgba(10, 12, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    pointer-events: auto;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+.landmark-dock::-webkit-scrollbar { display: none; }
+.landmark-chip {
+    padding: 7px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.landmark-chip.active {
+    background: linear-gradient(135deg, rgba(255, 149, 0, 0.55), rgba(255, 45, 85, 0.55));
+    border-color: rgba(255, 215, 0, 0.85);
+    box-shadow: 0 0 12px rgba(255, 149, 0, 0.45);
+    transform: scale(1.04);
+}
+
 #restoreUiBtn {
     position: fixed;
     bottom: calc(24px + var(--safe-bottom));
@@ -774,6 +857,28 @@ body.mode-mobile .module-card {
     <button id="closeAlbumBtn">❌ 退出相册</button>
 </div>
 
+<!-- 世界著名建筑专属沉浸栏 -->
+<div class="landmark-controls" id="landmarkControls">
+    <div class="album-ctrl-group">
+        <button id="landmarkPrevBtn">⏮️ 上一座</button>
+        <button id="landmarkNextBtn">⏭️ 下一座</button>
+        <button id="landmarkAutoTourBtn">✨ 自动巡游</button>
+        <button id="landmarkColorBtn">🌈 炫彩流光</button>
+        <button id="landmarkDensityBtn" style="background: rgba(255, 193, 7, 0.25); border-color: rgba(255, 215, 0, 0.6);">🔢 密度:5.0W</button>
+        <div class="landmark-tune-pill">
+            <span>大小</span>
+            <input type="range" id="landmarkSizeSlider" min="0.3" max="3.0" step="0.05" value="0.95">
+            <span id="landmarkSizeVal">0.95</span>
+            <span style="opacity:0.4;">|</span>
+            <span>集中</span>
+            <input type="range" id="landmarkFocusSlider" min="0.2" max="1.0" step="0.05" value="0.95">
+            <span id="landmarkFocusVal">95%</span>
+        </div>
+    </div>
+    <button id="closeLandmarkBtn" style="pointer-events:auto; background: linear-gradient(135deg, #ff2d55, #a3102c); border-color: rgba(255,255,255,0.35);">❌ 退出建筑</button>
+</div>
+<div class="landmark-dock" id="landmarkDock"></div>
+
 <!-- 主控交互界面 -->
 <div class="ui-layer" id="ui">
     <div class="top-bar">
@@ -784,6 +889,7 @@ body.mode-mobile .module-card {
         <label for="audioInput" class="ui-btn breath" id="uploadAudioBtn">🎵 本地音乐</label>
         <button id="skyModeBtn">✨ 星空</button>
         <button id="albumModeBtn" class="breath" style="background: linear-gradient(135deg, #ff2d55, #5856d6); border: none; font-weight: 600;">🌌 3D相册</button>
+        <button id="landmarkModeBtn" class="breath" style="background: linear-gradient(135deg, #ff9500, #ff2d55); border: none; font-weight: 600;">🏛️ 著名建筑</button>
         <button id="gestureToggleBtn">👋 手势控</button>
         <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
         <button id="toggleUiBtn">👁️ 隐藏UI</button>
@@ -1057,7 +1163,9 @@ function startApp() {
         { count: 10000, grid: 100, label: '1.0W' },
         { count: 16384, grid: 128, label: '1.6W' },
         { count: 22500, grid: 150, label: '2.2W' },
-        { count: 32400, grid: 180, label: '3.2W' }
+        { count: 32400, grid: 180, label: '3.2W' },
+        { count: 50625, grid: 225, label: '5.0W' },
+        { count: 60025, grid: 245, label: '6.0W' }
     ];
 
     const params = {
@@ -2338,6 +2446,9 @@ function startApp() {
         particles = new THREE.Points(geometry, material);
         particles.visible = (params.mode !== 'album');
         scene.add(particles);
+        if (params.mode === 'landmark' && typeof buildLandmarkTargets === 'function') {
+            buildLandmarkTargets(currentLandmarkIdx);
+        }
     }
 
     function createStarField() {
@@ -2450,6 +2561,7 @@ function startApp() {
 
     function enterAlbumMode() {
         if (params.mode === 'album') return;
+        if (params.mode === 'landmark') exitLandmarkMode(true);
         params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false;
         albumGroup.visible = true;
         ambientGlowGroup.visible = albumFX.ringGlow;
@@ -2599,6 +2711,576 @@ function startApp() {
     function clearAlbumGroup() {
         while (albumGroup.children.length > 0) { const obj = albumGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); albumGroup.remove(obj); }
         while (ambientGlowGroup.children.length > 0) { const obj = ambientGlowGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); ambientGlowGroup.remove(obj); }
+    }
+
+    // === 世界著名建筑 3D 粒子引擎（52座经典地标）===
+    // 每个几何体原语: [type, x, y, z, w, h, d, hexColor, weight]
+    // type: box | cyl | cone | dome | arch | torus | pyr | pagoda | ring | dish | cable
+    const LANDMARKS = [
+        { id: 'eiffel', name: '埃菲尔铁塔', country: '法国·巴黎', icon: '🗼', desc: '330米镂空钢铁奇迹，巴黎浪漫地标', parts: [
+            ['box', -48, -140, -48, 28, 75, 28, '#ffd27d', 2], ['box', 48, -140, -48, 28, 75, 28, '#ffd27d', 2],
+            ['box', -48, -140, 48, 28, 75, 28, '#ffd27d', 2], ['box', 48, -140, 48, 28, 75, 28, '#ffd27d', 2],
+            ['arch', 0, -110, 0, 110, 50, 110, '#ffb84d', 2], ['box', 0, -82, 0, 128, 14, 128, '#ffcf70', 2],
+            ['pyr', 0, -10, 0, 86, 130, 86, '#ffc252', 4], ['box', 0, 5, 0, 74, 12, 74, '#ffe199', 1.5],
+            ['cone', 0, 115, 0, 36, 130, 36, '#ffd67a', 4], ['cyl', 0, 195, 0, 6, 45, 6, '#fff2b2', 1]
+        ]},
+        { id: 'liberty', name: '自由女神像', country: '美国·纽约', icon: '🗽', desc: '手持火炬的新古典主义青铜巨像', parts: [
+            ['box', 0, -145, 0, 110, 45, 110, '#8d99ae', 3], ['box', 0, -90, 0, 68, 70, 68, '#a8b2c1', 3],
+            ['cyl', 0, 10, 0, 34, 130, 34, '#4ecdc4', 5], ['cyl', 0, 88, 0, 18, 28, 18, '#6fffe9', 2],
+            ['ring', 0, 102, 0, 34, 6, 34, '#ffe066', 1.5], ['cyl', 34, 85, 10, 10, 88, 10, '#5ce1e6', 2],
+            ['cone', 38, 142, 10, 16, 26, 16, '#ff9f1c', 1.5], ['box', -26, 20, 16, 20, 36, 12, '#7ae582', 1]
+        ]},
+        { id: 'forbidden', name: '故宫太和殿', country: '中国·北京', icon: '🏯', desc: '重檐庑殿顶皇城中轴，东方木构巅峰', parts: [
+            ['box', 0, -135, 0, 260, 22, 150, '#e5e5e5', 3], ['box', 0, -110, 0, 230, 20, 130, '#f8f9fa', 3],
+            ['box', 0, -65, 0, 190, 68, 95, '#c1121f', 4], ['pagoda', 0, -5, 0, 235, 42, 130, '#ffb703', 4],
+            ['box', 0, 30, 0, 160, 34, 75, '#d62828', 2], ['pagoda', 0, 68, 0, 205, 52, 110, '#ffd166', 4]
+        ]},
+        { id: 'greatwall', name: '万里长城', country: '中国·北京', icon: '🐉', desc: '绵延群山之巅的千年石砌巨龙', parts: [
+            ['cable', -190, -80, -30, 380, 70, 80, '#c9ada7', 6], ['box', -140, -25, -10, 48, 85, 48, '#9a8c98', 2.5],
+            ['box', 0, 15, 25, 54, 95, 54, '#b8a99a', 3], ['box', 145, -10, -15, 48, 85, 48, '#9a8c98', 2.5],
+            ['box', -140, 22, -10, 56, 12, 56, '#f2e9e4', 1], ['box', 0, 66, 25, 62, 12, 62, '#f2e9e4', 1], ['box', 145, 36, -15, 56, 12, 56, '#f2e9e4', 1]
+        ]},
+        { id: 'pearl', name: '东方明珠塔', country: '中国·上海', icon: '🔮', desc: '大珠小珠落玉盘，浦江天际线灵魂', parts: [
+            ['cyl', -45, -125, 25, 14, 110, 14, '#e0aaff', 2], ['cyl', 45, -125, 25, 14, 110, 14, '#e0aaff', 2], ['cyl', 0, -125, -45, 14, 110, 14, '#e0aaff', 2],
+            ['dome', 0, -65, 0, 54, 54, 54, '#ff4d6d', 4], ['cyl', 0, 10, 0, 22, 125, 22, '#c77dff', 3],
+            ['dome', 0, 70, 0, 38, 38, 38, '#ff758f', 3], ['cyl', 0, 120, 0, 12, 80, 12, '#e0aaff', 2],
+            ['dome', 0, 155, 0, 18, 18, 18, '#ffd166', 1.5], ['cyl', 0, 195, 0, 4, 65, 4, '#ffffff', 1.5]
+        ]},
+        { id: 'burj', name: '哈利法塔', country: '阿联酋·迪拜', icon: '🏙️', desc: '828米世界最高摩天大楼，Y形螺旋退台', parts: [
+            ['cyl', 0, -145, 0, 78, 55, 78, '#90e0ef', 3], ['cyl', -15, -95, 12, 56, 85, 56, '#48cae4', 3],
+            ['cyl', 12, -30, -12, 42, 95, 42, '#00b4d8', 3], ['cyl', -8, 45, 8, 28, 95, 28, '#ade8f4', 3],
+            ['cone', 0, 145, 0, 16, 120, 16, '#caf0f8', 3], ['cyl', 0, 215, 0, 4, 45, 4, '#ffffff', 1]
+        ]},
+        { id: 'tajmahal', name: '泰姬陵', country: '印度·阿格拉', icon: '🕌', desc: '纯白大理石镶嵌宝石，永恒爱情圣殿', parts: [
+            ['box', 0, -135, 0, 230, 26, 170, '#f8f9fa', 3], ['box', 0, -70, 0, 125, 95, 125, '#ffffff', 4],
+            ['arch', 0, -68, 62, 55, 78, 16, '#ffd6a5', 2], ['dome', 0, 5, 0, 74, 72, 74, '#ffffff', 4],
+            ['cyl', 0, 55, 0, 5, 28, 5, '#ffd166', 1], ['cyl', -95, -55, -70, 14, 130, 14, '#f1faee', 1.5],
+            ['cyl', 95, -55, -70, 14, 130, 14, '#f1faee', 1.5], ['cyl', -95, -55, 70, 14, 130, 14, '#f1faee', 1.5], ['cyl', 95, -55, 70, 14, 130, 14, '#f1faee', 1.5]
+        ]},
+        { id: 'colosseum', name: '罗马斗兽场', country: '意大利·罗马', icon: '🏟️', desc: '古罗马四层拱券椭圆剧场遗址', parts: [
+            ['ring', 0, -90, 0, 170, 45, 135, '#e6ccb2', 4], ['ring', 0, -40, 0, 170, 45, 135, '#ddb892', 4],
+            ['ring', 0, 10, 0, 168, 45, 133, '#ede0d4', 3.5], ['ring', 0, 55, 0, 165, 35, 130, '#b08968', 2.5],
+            ['box', 0, -108, 0, 140, 8, 100, '#c9ada7', 2]
+        ]},
+        { id: 'sydney', name: '悉尼歌剧院', country: '澳大利亚·悉尼', icon: '🎭', desc: '海港之畔扬帆起航的白色贝壳群', parts: [
+            ['box', 0, -120, 0, 250, 24, 150, '#adb5bd', 3],
+            ['dome', -65, -45, 15, 78, 115, 65, '#ffffff', 3.5], ['dome', -15, -25, -15, 86, 138, 72, '#f8f9fa', 4],
+            ['dome', 45, -40, 20, 72, 108, 60, '#ffffff', 3.5], ['dome', 92, -62, -10, 55, 80, 52, '#e9ecef', 2.5]
+        ]},
+        { id: 'pyramid', name: '吉萨大金字塔', country: '埃及·开罗', icon: '🔺', desc: '古埃及法老陵墓，四千五百年几何奇迹', parts: [
+            ['pyr', -25, -25, 0, 210, 185, 210, '#f4a261', 7], ['pyr', 115, -75, -75, 110, 105, 110, '#e9c46a', 3],
+            ['box', -120, -105, 75, 85, 32, 34, '#e76f51', 1.5], ['dome', -150, -78, 75, 28, 32, 28, '#f4a261', 1]
+        ]},
+        { id: 'bigben', name: '大本钟', country: '英国·伦敦', icon: '🕰️', desc: '泰晤士河畔哥特式钟楼伊丽莎白塔', parts: [
+            ['box', 0, -40, 0, 62, 210, 62, '#d4a373', 6], ['box', 0, 75, 0, 68, 48, 68, '#fefae0', 3],
+            ['ring', 0, 75, 35, 32, 32, 6, '#ffd166', 1.5], ['pyr', 0, 145, 0, 58, 95, 58, '#4a4e69', 3.5],
+            ['cyl', 0, 205, 0, 4, 30, 4, '#ffd700', 1]
+        ]},
+        { id: 'goldengate', name: '金门大桥', country: '美国·旧金山', icon: '🌉', desc: '国际橙双塔悬索跨海大桥', parts: [
+            ['box', 0, -65, 0, 380, 12, 36, '#e63946', 4],
+            ['box', -95, 10, -14, 14, 185, 14, '#d62828', 2.5], ['box', -95, 10, 14, 14, 185, 14, '#d62828', 2.5],
+            ['box', 95, 10, -14, 14, 185, 14, '#d62828', 2.5], ['box', 95, 10, 14, 14, 185, 14, '#d62828', 2.5],
+            ['cable', 0, 35, -14, 380, 72, 4, '#f77f00', 3], ['cable', 0, 35, 14, 380, 72, 4, '#f77f00', 3]
+        ]},
+        { id: 'tokyotower', name: '东京塔', country: '日本·东京', icon: '🗼', desc: '红白相间333米钢骨电波塔', parts: [
+            ['pyr', 0, -65, 0, 120, 150, 120, '#ef233c', 5], ['box', 0, -15, 0, 62, 16, 62, '#ffffff', 2],
+            ['cone', 0, 65, 0, 48, 120, 48, '#ef233c', 4], ['box', 0, 95, 0, 32, 14, 32, '#ffffff', 1.5],
+            ['cyl', 0, 160, 0, 10, 95, 10, '#ffffff', 2]
+        ]},
+        { id: 'fuji_pagoda', name: '忠灵塔五重塔', country: '日本·山梨', icon: '⛩️', desc: '樱映富士的五重朱红木塔', parts: [
+            ['box', 0, -140, 0, 96, 26, 96, '#8d99ae', 2],
+            ['pagoda', 0, -100, 0, 110, 28, 110, '#d90429', 2], ['pagoda', 0, -55, 0, 98, 28, 98, '#ef233c', 2],
+            ['pagoda', 0, -10, 0, 86, 28, 86, '#d90429', 2], ['pagoda', 0, 35, 0, 74, 28, 74, '#ef233c', 2],
+            ['pagoda', 0, 80, 0, 62, 30, 62, '#d90429', 2], ['cyl', 0, 130, 0, 6, 75, 6, '#ffd166', 1.5]
+        ]},
+        { id: 'christ', name: '救世基督像', country: '巴西·里约', icon: '✝️', desc: '科科瓦多山巅张开双臂的守护神像', parts: [
+            ['cone', 0, -125, 0, 135, 75, 135, '#52b788', 3], ['box', 0, -65, 0, 56, 48, 56, '#adb5bd', 2],
+            ['cyl', 0, 25, 0, 36, 135, 28, '#f8f9fa', 5], ['box', 0, 65, 0, 210, 18, 20, '#ffffff', 4],
+            ['dome', 0, 108, 0, 24, 28, 24, '#e9ecef', 1.5]
+        ]},
+        { id: 'neuschwanstein', name: '新天鹅堡', country: '德国·巴伐利亚', icon: '🏰', desc: '阿尔卑斯山巅的童话白石尖塔城堡', parts: [
+            ['box', 0, -85, 0, 175, 85, 95, '#f8f9fa', 5], ['cyl', -78, -25, 35, 26, 135, 26, '#e9ecef', 2.5],
+            ['cone', -78, 65, 35, 32, 65, 32, '#1d3557', 2], ['cyl', 65, -5, -20, 24, 175, 24, '#ffffff', 2.5],
+            ['cone', 65, 105, -20, 28, 70, 28, '#457b9d', 2], ['pagoda', 0, -20, 0, 140, 42, 75, '#e63946', 2.5]
+        ]},
+        { id: 'sagrada', name: '圣家堂', country: '西班牙·巴塞罗那', icon: '⛪', desc: '高迪百年未竟的有机森林石塔教堂', parts: [
+            ['box', 0, -110, 0, 180, 75, 120, '#e9c46a', 4],
+            ['cone', -62, 25, 25, 26, 200, 26, '#f4a261', 3], ['cone', -22, 45, 25, 28, 230, 28, '#e76f51', 3],
+            ['cone', 22, 45, 25, 28, 230, 28, '#e76f51', 3], ['cone', 62, 25, 25, 26, 200, 26, '#f4a261', 3],
+            ['cone', 0, 75, -25, 36, 255, 36, '#ffd166', 4]
+        ]},
+        { id: 'pisa', name: '比萨斜塔', country: '意大利·比萨', icon: '🗼', desc: '倾斜3.97度的八层白色大理石圆柱塔', parts: [
+            ['cyl', -10, -125, 0, 68, 42, 68, '#f8f9fa', 2], ['cyl', -4, -85, 0, 64, 42, 64, '#e9ecef', 2],
+            ['cyl', 2, -45, 0, 64, 42, 64, '#f8f9fa', 2], ['cyl', 8, -5, 0, 64, 42, 64, '#e9ecef', 2],
+            ['cyl', 14, 35, 0, 64, 42, 64, '#f8f9fa', 2], ['cyl', 20, 75, 0, 64, 42, 64, '#e9ecef', 2],
+            ['cyl', 26, 115, 0, 48, 38, 48, '#ffd166', 2]
+        ]},
+        { id: 'parthenon', name: '帕特农神庙', country: '希腊·雅典', icon: '🏛️', desc: '卫城之巅多立克石柱群，西方古典之源', parts: [
+            ['box', 0, -115, 0, 230, 26, 130, '#e9ecef', 3],
+            ['cyl', -95, -45, 50, 14, 110, 14, '#f8f9fa', 1.5], ['cyl', -48, -45, 50, 14, 110, 14, '#f8f9fa', 1.5],
+            ['cyl', 0, -45, 50, 14, 110, 14, '#f8f9fa', 1.5], ['cyl', 48, -45, 50, 14, 110, 14, '#f8f9fa', 1.5], ['cyl', 95, -45, 50, 14, 110, 14, '#f8f9fa', 1.5],
+            ['cyl', -95, -45, -50, 14, 110, 14, '#dee2e6', 1.5], ['cyl', 95, -45, -50, 14, 110, 14, '#dee2e6', 1.5],
+            ['pagoda', 0, 32, 0, 235, 48, 135, '#ffe5b4', 4]
+        ]},
+        { id: 'hagiasophia', name: '圣索菲亚大教堂', country: '土耳其·伊斯坦布尔', icon: '🕌', desc: '拜占庭巨型穹顶与四座宣礼塔辉映', parts: [
+            ['box', 0, -85, 0, 185, 95, 165, '#f4a261', 4], ['dome', 0, -10, 0, 135, 95, 135, '#e76f51', 5],
+            ['cyl', -105, -20, 85, 14, 190, 14, '#fff1e6', 1.5], ['cyl', 105, -20, 85, 14, 190, 14, '#fff1e6', 1.5],
+            ['cyl', -105, -20, -85, 14, 190, 14, '#fff1e6', 1.5], ['cyl', 105, -20, -85, 14, 190, 14, '#fff1e6', 1.5]
+        ]},
+        { id: 'empire', name: '帝国大厦', country: '美国·纽约', icon: '🏙️', desc: '曼哈顿装饰艺术风格百年云端地标', parts: [
+            ['box', 0, -110, 0, 135, 85, 95, '#adb5bd', 3.5], ['box', 0, -25, 0, 92, 110, 72, '#ced4da', 4],
+            ['box', 0, 60, 0, 62, 75, 52, '#e9ecef', 3], ['cyl', 0, 125, 0, 28, 65, 28, '#ffd166', 2],
+            ['cyl', 0, 185, 0, 5, 70, 5, '#ffffff', 1.5]
+        ]},
+        { id: 'taipei101', name: '台北101', country: '中国·台北', icon: '🌆', desc: '竹节八层如意造型超高层地标', parts: [
+            ['pyr', 0, -115, 0, 115, 75, 115, '#2ec4b6', 3],
+            ['box', 0, -55, 0, 76, 40, 76, '#48cae4', 2], ['box', 0, -12, 0, 72, 40, 72, '#00b4d8', 2],
+            ['box', 0, 31, 0, 68, 40, 68, '#48cae4', 2], ['box', 0, 74, 0, 64, 40, 64, '#00b4d8', 2],
+            ['box', 0, 116, 0, 58, 36, 58, '#90e0ef', 2], ['cyl', 0, 175, 0, 8, 88, 8, '#ffffff', 1.5]
+        ]},
+        { id: 'cantontower', name: '广州塔小蛮腰', country: '中国·广州', icon: '🗼', desc: '双曲旋转霓虹钢网，珠江夜空之冠', parts: [
+            ['spiral', 0, -10, 0, 88, 280, 88, '#ff4d6d', 8], ['cyl', 0, 175, 0, 6, 95, 6, '#00f5d4', 2]
+        ]},
+        { id: 'shanghaitower', name: '上海中心大厦', country: '中国·上海', icon: '🏙️', desc: '632米螺旋上升的东方之巅', parts: [
+            ['spiral', 0, -10, 0, 95, 310, 95, '#4cc9f0', 8], ['cyl', 0, 160, 0, 22, 45, 22, '#ffffff', 2]
+        ]},
+        { id: 'torii', name: '严岛海上鸟居', country: '日本·广岛', icon: '⛩️', desc: '潮汐中矗立的朱红神明之门', parts: [
+            ['cyl', -75, -25, 0, 18, 195, 18, '#d90429', 3], ['cyl', 75, -25, 0, 18, 195, 18, '#d90429', 3],
+            ['box', 0, 42, 0, 195, 16, 18, '#ef233c', 2.5], ['pagoda', 0, 78, 0, 235, 24, 28, '#2b2d42', 3],
+            ['box', 0, 58, 0, 26, 26, 12, '#ffd166', 1]
+        ]},
+        { id: 'burjalarab', name: '迪拜帆船酒店', country: '阿联酋·迪拜', icon: '⛵', desc: '人工岛上的白色单桅帆船奢华建筑', parts: [
+            ['box', 0, -140, 0, 150, 24, 130, '#00b4d8', 2],
+            ['dome', -15, -10, 0, 115, 235, 85, '#ffffff', 6], ['cyl', 28, 15, 0, 14, 275, 14, '#ffd166', 2],
+            ['box', -45, 78, 0, 42, 10, 42, '#90e0ef', 1]
+        ]},
+        { id: 'londoneye', name: '伦敦眼', country: '英国·伦敦', icon: '🎡', desc: '泰晤士河畔135米巨型观景摩天轮', parts: [
+            ['ring', 0, 25, 0, 195, 195, 18, '#4cc9f0', 7], ['ring', 0, 25, 0, 145, 145, 10, '#f72585', 3],
+            ['cyl', -45, -75, -35, 12, 195, 12, '#adb5bd', 1.5], ['cyl', 45, -75, -35, 12, 195, 12, '#adb5bd', 1.5]
+        ]},
+        { id: 'towerbridge', name: '伦敦塔桥', country: '英国·伦敦', icon: '🌉', desc: '维多利亚哥特双塔开启式悬索桥', parts: [
+            ['box', 0, -68, 0, 340, 16, 44, '#457b9d', 3.5],
+            ['box', -75, 0, 0, 46, 165, 46, '#d4a373', 3], ['box', 75, 0, 0, 46, 165, 46, '#d4a373', 3],
+            ['pyr', -75, 105, 0, 46, 52, 46, '#1d3557', 1.5], ['pyr', 75, 105, 0, 46, 52, 46, '#1d3557', 1.5],
+            ['box', 0, 58, 0, 145, 14, 24, '#a8dadc', 2]
+        ]},
+        { id: 'arc', name: '凯旋门', country: '法国·巴黎', icon: '🏛️', desc: '香榭丽舍尽头的宏伟新古典拱门', parts: [
+            ['box', -65, -45, 0, 62, 175, 88, '#f5ebe0', 4], ['box', 65, -45, 0, 62, 175, 88, '#f5ebe0', 4],
+            ['arch', 0, -15, 0, 82, 105, 86, '#e3d5ca', 3], ['box', 0, 65, 0, 205, 52, 92, '#edede9', 4]
+        ]},
+        { id: 'louvre', name: '卢浮宫金字塔', country: '法国·巴黎', icon: '💎', desc: '贝聿铭玻璃钢架金字塔与古典宫殿', parts: [
+            ['pyr', 0, -35, 15, 175, 130, 175, '#90e0ef', 6],
+            ['box', 0, -65, -110, 260, 75, 45, '#e9c46a', 3], ['box', -145, -65, 0, 45, 75, 180, '#f4a261', 2], ['box', 145, -65, 0, 45, 75, 180, '#f4a261', 2]
+        ]},
+        { id: 'notredame', name: '巴黎圣母院', country: '法国·巴黎', icon: '⛪', desc: '塞纳河西堤岛哥特双钟楼圣殿', parts: [
+            ['box', 0, -65, 0, 150, 95, 165, '#ede0d4', 4], ['box', -52, 25, 58, 42, 125, 42, '#ddb892', 2.5],
+            ['box', 52, 25, 58, 42, 125, 42, '#ddb892', 2.5], ['ring', 0, -25, 82, 48, 48, 8, '#f72585', 2],
+            ['cone', 0, 55, -20, 16, 130, 16, '#ffd166', 2]
+        ]},
+        { id: 'basil', name: '圣瓦西里大教堂', country: '俄罗斯·莫斯科', icon: '🏰', desc: '红场之上色彩绚烂的糖果洋葱头穹顶', parts: [
+            ['box', 0, -90, 0, 165, 85, 165, '#e63946', 4],
+            ['dome', 0, 15, 0, 58, 65, 58, '#ffd166', 2.5], ['cone', 0, 85, 0, 32, 75, 32, '#f77f00', 2],
+            ['dome', -58, -10, 45, 44, 52, 44, '#06d6a0', 2], ['dome', 58, -10, 45, 44, 52, 44, '#118ab2', 2],
+            ['dome', -58, -10, -45, 44, 52, 44, '#ef476f', 2], ['dome', 58, -10, -45, 44, 52, 44, '#9b5de5', 2]
+        ]},
+        { id: 'moai', name: '复活节岛摩艾像', country: '智利·拉帕努伊', icon: '🗿', desc: '凝望太平洋的神秘巨石人面雕像', parts: [
+            ['box', 0, -75, 0, 82, 110, 68, '#8d99ae', 4], ['box', 0, 35, 6, 76, 125, 66, '#adb5bd', 5],
+            ['box', 0, 45, 44, 22, 58, 22, '#ced4da', 1.5], ['box', 0, 102, 4, 84, 20, 74, '#6c757d', 2]
+        ]},
+        { id: 'stonehenge', name: '巨石阵', country: '英国·威尔特郡', icon: '🪨', desc: '史前天文巨石圆环阵列', parts: [
+            ['ring', 0, -45, 0, 210, 85, 210, '#8d99ae', 5], ['box', 0, 2, 102, 90, 18, 28, '#adb5bd', 1.5],
+            ['box', -88, 2, -48, 86, 18, 28, '#adb5bd', 1.5], ['box', 88, 2, -48, 86, 18, 28, '#adb5bd', 1.5],
+            ['box', 0, -55, 0, 32, 70, 22, '#ffd166', 1.5]
+        ]},
+        { id: 'whitehouse', name: '白宫', country: '美国·华盛顿', icon: '🏛️', desc: '纯白新古典柱廊总统府邸', parts: [
+            ['box', 0, -65, 0, 240, 85, 95, '#ffffff', 5], ['box', 0, -48, 56, 75, 82, 26, '#f8f9fa', 2.5],
+            ['pagoda', 0, 6, 56, 82, 26, 30, '#e9ecef', 2], ['cyl', 0, -50, -52, 54, 78, 54, '#f1faee', 2]
+        ]},
+        { id: 'spaceneedle', name: '太空针塔', country: '美国·西雅图', icon: '🛸', desc: '未来主义飞碟观景台高塔', parts: [
+            ['pyr', 0, -55, 0, 85, 190, 85, '#adb5bd', 4], ['dome', 0, 58, 0, 138, 34, 138, '#ff9f1c', 4],
+            ['cyl', 0, 125, 0, 8, 95, 8, '#ffffff', 2]
+        ]},
+        { id: 'cntower', name: '多伦多CN塔', country: '加拿大·多伦多', icon: '🗼', desc: '安大略湖畔553米针形通讯巨塔', parts: [
+            ['cone', 0, -25, 0, 58, 245, 58, '#ced4da', 5], ['dome', 0, 52, 0, 76, 32, 76, '#4cc9f0', 3],
+            ['cyl', 0, 145, 0, 8, 110, 8, '#ff4d6d', 2]
+        ]},
+        { id: 'petronas', name: '吉隆坡双子塔', country: '马来西亚·吉隆坡', icon: '🏙️', desc: '伊斯兰八角星几何双塔与空中天桥', parts: [
+            ['cyl', -62, -20, 0, 54, 245, 54, '#e0fbfc', 4], ['cyl', 62, -20, 0, 54, 245, 54, '#e0fbfc', 4],
+            ['cone', -62, 135, 0, 32, 72, 32, '#98c1d9', 1.5], ['cone', 62, 135, 0, 32, 72, 32, '#98c1d9', 1.5],
+            ['box', 0, 8, 0, 115, 14, 22, '#ffd166', 2]
+        ]},
+        { id: 'marinabay', name: '滨海湾金沙', country: '新加坡', icon: '🚢', desc: '三座摩天塔顶托起巨型空中船型花园', parts: [
+            ['box', -88, -35, 0, 42, 175, 52, '#a8dadc', 3], ['box', 0, -35, 0, 42, 175, 52, '#a8dadc', 3],
+            ['box', 88, -35, 0, 42, 175, 52, '#a8dadc', 3], ['box', 0, 68, 0, 275, 22, 68, '#ffd166', 5]
+        ]},
+        { id: 'templeheaven', name: '天坛祈年殿', country: '中国·北京', icon: '🏯', desc: '三重蓝色琉璃瓦攒尖顶祭天圣殿', parts: [
+            ['cyl', 0, -118, 0, 175, 26, 175, '#f8f9fa', 3], ['cyl', 0, -90, 0, 145, 22, 145, '#e9ecef', 2.5],
+            ['cyl', 0, -45, 0, 95, 55, 95, '#d90429', 3], ['cone', 0, 2, 0, 128, 36, 128, '#0077b6', 3],
+            ['cone', 0, 42, 0, 102, 36, 102, '#0096c7', 3], ['cone', 0, 82, 0, 76, 42, 76, '#00b4d8', 3],
+            ['dome', 0, 115, 0, 18, 22, 18, '#ffd700', 1]
+        ]},
+        { id: 'leifeng', name: '杭州雷峰塔', country: '中国·杭州', icon: '🗼', desc: '西湖夕照下的八角五层古刹宝塔', parts: [
+            ['cyl', 0, -120, 0, 115, 32, 115, '#adb5bd', 2],
+            ['pagoda', 0, -80, 0, 110, 30, 110, '#e76f51', 2], ['pagoda', 0, -38, 0, 96, 30, 96, '#f4a261', 2],
+            ['pagoda', 0, 4, 0, 84, 30, 84, '#e76f51', 2], ['pagoda', 0, 46, 0, 72, 30, 72, '#f4a261', 2],
+            ['pagoda', 0, 88, 0, 60, 32, 60, '#e76f51', 2], ['cyl', 0, 132, 0, 6, 45, 6, '#ffd166', 1.5]
+        ]},
+        { id: 'potala', name: '布达拉宫', country: '中国·拉萨', icon: '🏯', desc: '雪域高原红白宫殿依山叠砌而上', parts: [
+            ['cone', 0, -110, 0, 290, 85, 175, '#8d99ae', 3], ['box', 0, -48, 0, 240, 56, 120, '#ffffff', 4],
+            ['box', 0, 12, 0, 175, 58, 95, '#ffffff', 3.5], ['box', 0, 65, 0, 110, 52, 75, '#c1121f', 3.5],
+            ['box', 0, 102, 0, 88, 16, 58, '#ffd166', 2]
+        ]},
+        { id: 'harbourbridge', name: '悉尼海港大桥', country: '澳大利亚·悉尼', icon: '🌉', desc: '钢铁巨弧“大衣架”跨越杰克逊港', parts: [
+            ['box', 0, -45, 0, 350, 14, 48, '#adb5bd', 3.5], ['arch', 0, 20, 0, 260, 135, 44, '#6c757d', 5],
+            ['box', -135, -15, -26, 22, 135, 22, '#e9ecef', 2], ['box', -135, -15, 26, 22, 135, 22, '#e9ecef', 2],
+            ['box', 135, -15, -26, 22, 135, 22, '#e9ecef', 2], ['box', 135, -15, 26, 22, 135, 22, '#e9ecef', 2]
+        ]},
+        { id: 'cologne', name: '科隆大教堂', country: '德国·科隆', icon: '⛪', desc: '莱茵河畔157米哥特双尖塔大教堂', parts: [
+            ['box', 0, -75, 0, 135, 95, 165, '#adb5bd', 4],
+            ['box', -45, 10, 48, 36, 105, 36, '#ced4da', 2], ['box', 45, 10, 48, 36, 105, 36, '#ced4da', 2],
+            ['cone', -45, 110, 48, 38, 115, 38, '#dee2e6', 3], ['cone', 45, 110, 48, 38, 115, 38, '#dee2e6', 3]
+        ]},
+        { id: 'brandenburg', name: '勃兰登堡门', country: '德国·柏林', icon: '🏛️', desc: '胜利女神四马战车加冕的柏林之门', parts: [
+            ['box', 0, 42, 0, 240, 34, 65, '#e9d8a6', 4], ['box', 0, 76, 0, 56, 36, 36, '#ffd166', 2],
+            ['cyl', -100, -40, 0, 16, 135, 16, '#f5ebe0', 1.5], ['cyl', -60, -40, 0, 16, 135, 16, '#f5ebe0', 1.5],
+            ['cyl', -20, -40, 0, 16, 135, 16, '#f5ebe0', 1.5], ['cyl', 20, -40, 0, 16, 135, 16, '#f5ebe0', 1.5],
+            ['cyl', 60, -40, 0, 16, 135, 16, '#f5ebe0', 1.5], ['cyl', 100, -40, 0, 16, 135, 16, '#f5ebe0', 1.5]
+        ]},
+        { id: 'edinburgh', name: '爱丁堡城堡', country: '英国·苏格兰', icon: '🏰', desc: '雄踞死火山玄武岩之上的千年古堡', parts: [
+            ['cone', 0, -105, 0, 260, 95, 190, '#495057', 4], ['box', 0, -25, 0, 175, 65, 115, '#adb5bd', 4],
+            ['box', -55, 25, 20, 44, 65, 44, '#ced4da', 2], ['cone', -55, 72, 20, 48, 36, 48, '#e63946', 1.5],
+            ['box', 55, 32, -15, 52, 75, 52, '#dee2e6', 2]
+        ]},
+        { id: 'sheikhzayed', name: '谢赫扎耶德清真寺', country: '阿联酋·阿布扎比', icon: '🕌', desc: '82座雪白穹顶与黄金尖塔的纯净圣殿', parts: [
+            ['box', 0, -95, 0, 240, 62, 165, '#ffffff', 4],
+            ['dome', 0, -32, 0, 92, 72, 92, '#ffffff', 3], ['dome', -68, -42, 35, 56, 48, 56, '#f8f9fa', 2], ['dome', 68, -42, 35, 56, 48, 56, '#f8f9fa', 2],
+            ['cyl', -112, -10, 75, 12, 165, 12, '#ffd166', 1.5], ['cyl', 112, -10, 75, 12, 165, 12, '#ffd166', 1.5],
+            ['cyl', -112, -10, -75, 12, 165, 12, '#ffd166', 1.5], ['cyl', 112, -10, -75, 12, 165, 12, '#ffd166', 1.5]
+        ]},
+        { id: 'machupicchu', name: '马丘比丘', country: '秘鲁·库斯科', icon: '🏔️', desc: '安第斯云端之上的印加帝国梯田古城', parts: [
+            ['cone', -75, -25, -45, 165, 195, 155, '#2d6a4f', 4], ['cone', 95, -55, -25, 145, 145, 145, '#40916c', 3],
+            ['box', 0, -95, 35, 210, 24, 95, '#d4a373', 2.5], ['box', -10, -68, 25, 165, 22, 75, '#e9c46a', 2],
+            ['box', 15, -42, 15, 115, 24, 55, '#f4a261', 2]
+        ]},
+        { id: 'angkorwat', name: '吴哥窟', country: '柬埔寨·暹粒', icon: '🛕', desc: '高棉五座莲花蓓蕾石塔寺庙群', parts: [
+            ['box', 0, -105, 0, 230, 32, 190, '#b08968', 3], ['box', 0, -65, 0, 155, 36, 135, '#ddb892', 3],
+            ['cone', 0, 25, 0, 52, 145, 52, '#e6ccb2', 4], ['cone', -68, -5, 58, 36, 105, 36, '#ede0d4', 2],
+            ['cone', 68, -5, 58, 36, 105, 36, '#ede0d4', 2], ['cone', -68, -5, -58, 36, 105, 36, '#ede0d4', 2], ['cone', 68, -5, -58, 36, 105, 36, '#ede0d4', 2]
+        ]},
+        { id: 'skytree', name: '东京晴空塔', country: '日本·东京', icon: '🗼', desc: '634米世界第一高自立式电波塔', parts: [
+            ['pyr', 0, -85, 0, 88, 125, 88, '#90e0ef', 4], ['cone', 0, 35, 0, 56, 165, 56, '#caf0f8', 4],
+            ['ring', 0, 28, 0, 62, 18, 62, '#00b4d8', 2], ['cyl', 0, 165, 0, 8, 105, 8, '#ffffff', 2]
+        ]},
+        { id: 'birdsnest', name: '国家体育场鸟巢', country: '中国·北京', icon: '🏟️', desc: '奥林匹克公园交错编织钢结构碗状体育场', parts: [
+            ['ring', 0, -55, 0, 235, 78, 185, '#ff4d6d', 6], ['ring', 0, -32, 0, 215, 52, 168, '#ff758f', 4],
+            ['ring', 0, -78, 0, 195, 24, 150, '#ffd166', 2]
+        ]},
+        { id: 'fast', name: '中国天眼FAST', country: '中国·贵州', icon: '📡', desc: '500米口径世界最大单口径射电望远镜', parts: [
+            ['dish', 0, -45, 0, 235, 88, 235, '#4cc9f0', 8],
+            ['cyl', -118, 5, 0, 8, 95, 8, '#ffd166', 1], ['cyl', 118, 5, 0, 8, 95, 8, '#ffd166', 1],
+            ['cyl', 0, 5, -118, 8, 95, 8, '#ffd166', 1], ['cyl', 0, 5, 118, 8, 95, 8, '#ffd166', 1],
+            ['dome', 0, 28, 0, 24, 18, 24, '#ff4d6d', 1.5]
+        ]}
+    ];
+
+    let currentLandmarkIdx = 0;
+    let landmarkTargets = null, landmarkColors = null;
+    let landmarkAutoTour = false, landmarkAutoTourTimer = null, landmarkRainbow = false;
+    let landmarkParticleSize = 0.95, landmarkFocus = 0.95;
+    let prevDensityBeforeLandmark = null;
+
+    function sr(seed) {
+        const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+        return x - Math.floor(x);
+    }
+
+    function hexToRgb01(hex) {
+        const c = new THREE.Color(hex);
+        return [c.r, c.g, c.b];
+    }
+
+    function buildLandmarkTargets(idx) {
+        const lm = LANDMARKS[idx];
+        const count = params.particleCount;
+        landmarkTargets = new Float32Array(count * 3);
+        landmarkColors = new Float32Array(count * 3);
+
+        // 88% 建筑主体（边缘+骨架+窗格高度集中），12% 水面/广场倒影与星环底座（营造“一眼万年”全息博物馆感）
+        const mainCount = Math.floor(count * 0.88);
+        const totalWeight = lm.parts.reduce((s, pt) => s + (pt[8] || 1), 0);
+        const jitter = (1.0 - landmarkFocus) * 5.0;
+        let pIdx = 0;
+
+        lm.parts.forEach((pt, partIdx) => {
+            const [type, cx, cy, cz, w, h, d, hex, weight = 1] = pt;
+            const share = partIdx === lm.parts.length - 1 ? (mainCount - pIdx) : Math.max(1, Math.round((weight / totalWeight) * mainCount));
+            const [cr, cg, cb] = hexToRgb01(hex);
+            for (let k = 0; k < share && pIdx < mainCount; k++, pIdx++) {
+                const i3 = pIdx * 3;
+                const u = sr(pIdx * 5 + 1), v = sr(pIdx * 5 + 2), s = sr(pIdx * 5 + 3), m = sr(pIdx * 5 + 4);
+                let px = 0, py = 0, pz = 0, lum = 1.0;
+
+                if (type === 'box') {
+                    // 65% 集中于12条棱线与窗格肋线，35% 立体墙面微光点缀
+                    if (m < 0.35) {
+                        const edge = Math.floor(u * 12);
+                        const t = v - 0.5;
+                        const sx = (edge & 1) ? 0.5 : -0.5, sz = (edge & 2) ? 0.5 : -0.5;
+                        if (edge < 4) { px = sx * w; pz = sz * d; py = t * h; }
+                        else if (edge < 8) { py = sx * h; pz = sz * d; px = t * w; }
+                        else { py = sx * h; px = sz * w; pz = t * d; }
+                        lum = 1.25;
+                    } else if (m < 0.68) {
+                        // 建筑立面窗格/柱廊网格
+                        const cols = Math.max(3, Math.round(w / 24));
+                        const rows = Math.max(2, Math.round(h / 22));
+                        const face = Math.floor(u * 4);
+                        const gx = (Math.floor(v * cols) / (cols - 1) - 0.5);
+                        const gy = (Math.floor(s * rows) / (rows - 1) - 0.5);
+                        if (face === 0) { px = gx * w * 0.92; py = gy * h * 0.88; pz = 0.5 * d; }
+                        else if (face === 1) { px = gx * w * 0.92; py = gy * h * 0.88; pz = -0.5 * d; }
+                        else if (face === 2) { pz = gx * d * 0.92; py = gy * h * 0.88; px = 0.5 * w; }
+                        else { pz = gx * d * 0.92; py = gy * h * 0.88; px = -0.5 * w; }
+                        lum = 1.15;
+                    } else {
+                        const face = Math.floor(u * 6);
+                        const a = (v - 0.5), b = (s - 0.5);
+                        if (face < 2) { px = (face === 0 ? -0.5 : 0.5) * w; py = a * h; pz = b * d; }
+                        else if (face < 4) { py = (face === 2 ? -0.5 : 0.5) * h; px = a * w; pz = b * d; }
+                        else { pz = (face === 4 ? -0.5 : 0.5) * d; px = a * w; py = b * h; }
+                        lum = 0.72;
+                    }
+                } else if (type === 'cyl') {
+                    // 集中于纵柱棱线与水平环箍
+                    const ribs = 16;
+                    const ang = (m < 0.55) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
+                    const yT = (m >= 0.55 && m < 0.78) ? (Math.floor(v * 8) / 7 - 0.5) : (v - 0.5);
+                    px = Math.cos(ang) * w * 0.5; pz = Math.sin(ang) * d * 0.5; py = yT * h;
+                    lum = m < 0.78 ? 1.15 : 0.78;
+                } else if (type === 'cone') {
+                    // 斜向钢骨肋线 + 水平层圈
+                    const ribs = 12;
+                    const ang = (m < 0.6) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
+                    const t = (m >= 0.6 && m < 0.8) ? Math.floor(v * 10) / 9 : v;
+                    const rad = 0.5 * (1 - t);
+                    px = Math.cos(ang) * w * rad; pz = Math.sin(ang) * d * rad; py = (t - 0.5) * h;
+                    lum = m < 0.8 ? 1.18 : 0.76;
+                } else if (type === 'pyr') {
+                    // 四条斜棱与水平阶梯线高度集中
+                    const t = (m < 0.35) ? Math.floor(v * 14) / 13 : v;
+                    const half = 0.5 * (1 - t);
+                    if (m < 0.3) {
+                        const corner = Math.floor(u * 4);
+                        px = ((corner & 1) ? 1 : -1) * half * w;
+                        pz = ((corner & 2) ? 1 : -1) * half * d;
+                        lum = 1.3;
+                    } else {
+                        const side = Math.floor(u * 4);
+                        const pos = (s - 0.5) * 2 * half;
+                        if (side === 0) { px = pos * w; pz = half * d; }
+                        else if (side === 1) { px = pos * w; pz = -half * d; }
+                        else if (side === 2) { pz = pos * d; px = half * w; }
+                        else { pz = pos * d; px = -half * w; }
+                        lum = 0.85;
+                    }
+                    py = (t - 0.5) * h;
+                } else if (type === 'pagoda') {
+                    // 东方飞檐翘角 + 瓦垄脊线
+                    const t = v;
+                    const flare = 0.5 * (1 - t * 0.74 + Math.pow(1 - t, 3) * 0.28);
+                    const side = Math.floor(u * 4);
+                    const pos = (m < 0.4) ? (((s < 0.5 ? -1 : 1)) * flare) : ((s - 0.5) * 2 * flare);
+                    if (side === 0) { px = pos * w; pz = flare * d; }
+                    else if (side === 1) { px = pos * w; pz = -flare * d; }
+                    else if (side === 2) { pz = pos * d; px = flare * w; }
+                    else { pz = pos * d; px = -flare * w; }
+                    const eaveLift = Math.pow(Math.abs(pos / Math.max(0.1, flare)), 2.2) * 14 * (1 - t);
+                    py = (t - 0.5) * h + eaveLift;
+                    lum = m < 0.4 ? 1.28 : 0.9;
+                } else if (type === 'dome') {
+                    // 经纬肋线交织穹顶
+                    const ribs = 18;
+                    const ang = (m < 0.55) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
+                    const phi = (m >= 0.55 && m < 0.8) ? (Math.floor(v * 8) / 8) * Math.PI * 0.52 : v * Math.PI * 0.52;
+                    const bulge = 1.0 + 0.14 * Math.sin(phi * 2.2);
+                    px = Math.cos(ang) * Math.cos(phi) * w * 0.5 * bulge;
+                    pz = Math.sin(ang) * Math.cos(phi) * d * 0.5 * bulge;
+                    py = Math.sin(phi) * h - h * 0.35;
+                    lum = m < 0.8 ? 1.18 : 0.8;
+                } else if (type === 'ring') {
+                    // 拱券柱廊环（如斗兽场/伦敦眼）
+                    const arches = 28;
+                    const seg = Math.floor(u * arches);
+                    const localU = (u * arches) - seg;
+                    const ang = (seg + localU) / arches * Math.PI * 2;
+                    const rx = (w * 0.5) * (0.96 + s * 0.04), rz = (d * 0.5) * (0.96 + s * 0.04);
+                    const archCut = Math.sin(localU * Math.PI);
+                    const yVal = (m < 0.5) ? (v - 0.5) * h : (archCut * 0.65 - 0.15) * h;
+                    px = Math.cos(ang) * rx; pz = Math.sin(ang) * rz; py = yVal;
+                    lum = m < 0.5 ? 0.92 : 1.2;
+                } else if (type === 'arch') {
+                    const ang = u * Math.PI;
+                    const rim = m < 0.55 ? 1.0 : (0.85 + 0.15 * s);
+                    px = Math.cos(ang) * w * 0.5 * rim;
+                    py = Math.sin(ang) * h * rim - h * 0.5;
+                    pz = (v - 0.5) * d;
+                    lum = 1.15;
+                } else if (type === 'cable') {
+                    // 悬索抛物线主缆 + 垂直吊索
+                    const nx = (u - 0.5) * 2;
+                    px = nx * w * 0.5;
+                    const mainY = (nx * nx - 0.5) * h;
+                    if (m < 0.65) {
+                        py = mainY;
+                        lum = 1.25;
+                    } else {
+                        const colX = (Math.floor(u * 24) / 24 - 0.5) * 2;
+                        px = colX * w * 0.5;
+                        const topY = (colX * colX - 0.5) * h;
+                        py = -0.5 * h + v * (topY + 0.5 * h);
+                        lum = 0.95;
+                    }
+                    pz = (s - 0.5) * d;
+                } else if (type === 'spiral') {
+                    // 双曲斜交钢肋（如广州塔/上海中心）
+                    const ribs = 20;
+                    const t = v;
+                    const dir = (s < 0.5) ? 1 : -1;
+                    const ang = (Math.floor(u * ribs) / ribs) * Math.PI * 2 + t * Math.PI * 1.8 * dir;
+                    const waist = 1.0 - 0.42 * Math.sin(t * Math.PI);
+                    const rad = 0.5 * waist * (1 - t * 0.25);
+                    px = Math.cos(ang) * w * rad; pz = Math.sin(ang) * d * rad; py = (t - 0.5) * h;
+                    lum = 1.2;
+                } else if (type === 'dish') {
+                    const rings = 14;
+                    const r = (m < 0.5) ? (Math.floor(v * rings) / rings) * 0.5 : Math.sqrt(v) * 0.5;
+                    const ang = (m >= 0.5 && m < 0.8) ? (Math.floor(u * 24) / 24) * Math.PI * 2 : u * Math.PI * 2;
+                    px = Math.cos(ang) * w * r; pz = Math.sin(ang) * d * r;
+                    py = (r * r * 4 - 0.5) * h;
+                    lum = m < 0.8 ? 1.18 : 0.8;
+                }
+
+                landmarkTargets[i3] = cx + px + (s - 0.5) * jitter;
+                landmarkTargets[i3 + 1] = cy + py + (u - 0.5) * jitter;
+                landmarkTargets[i3 + 2] = cz + pz + (v - 0.5) * jitter;
+
+                const shade = Math.min(1.25, lum * (0.85 + 0.2 * s));
+                landmarkColors[i3] = Math.min(1, cr * shade);
+                landmarkColors[i3 + 1] = Math.min(1, cg * shade);
+                landmarkColors[i3 + 2] = Math.min(1, cb * shade);
+            }
+        });
+
+        // 12% 镜面水影倒影 + 广场星环光晕
+        const baseY = -155;
+        for (let i = mainCount; i < count; i++) {
+            const i3 = i * 3;
+            if (i < mainCount + Math.floor((count - mainCount) * 0.72)) {
+                const src = Math.floor(sr(i * 7 + 1) * mainCount) * 3;
+                const sx = landmarkTargets[src], sy = landmarkTargets[src + 1], sz = landmarkTargets[src + 2];
+                const distFromBase = Math.max(0, sy - baseY);
+                landmarkTargets[i3] = sx + Math.sin(sy * 0.15 + i) * 2.5;
+                landmarkTargets[i3 + 1] = baseY - distFromBase * 0.38;
+                landmarkTargets[i3 + 2] = sz;
+                landmarkColors[i3] = landmarkColors[src] * 0.42;
+                landmarkColors[i3 + 1] = Math.min(1, landmarkColors[src + 1] * 0.48 + 0.08);
+                landmarkColors[i3 + 2] = Math.min(1, landmarkColors[src + 2] * 0.58 + 0.15);
+            } else {
+                const ang = sr(i * 3 + 1) * Math.PI * 2;
+                const rad = 145 + sr(i * 3 + 2) * 55;
+                landmarkTargets[i3] = Math.cos(ang) * rad;
+                landmarkTargets[i3 + 1] = baseY - 2;
+                landmarkTargets[i3 + 2] = Math.sin(ang) * rad;
+                landmarkColors[i3] = 0.25;
+                landmarkColors[i3 + 1] = 0.65;
+                landmarkColors[i3 + 2] = 0.95;
+            }
+        }
+    }
+
+    function renderLandmarkDock() {
+        const dock = document.getElementById('landmarkDock');
+        if (!dock || dock.children.length > 0) return;
+        LANDMARKS.forEach((lm, idx) => {
+            const chip = document.createElement('button');
+            chip.className = 'landmark-chip' + (idx === currentLandmarkIdx ? ' active' : '');
+            chip.innerHTML = `${lm.icon} ${lm.name}`;
+            chip.addEventListener('click', () => selectLandmark(idx));
+            dock.appendChild(chip);
+        });
+    }
+
+    function selectLandmark(idx) {
+        currentLandmarkIdx = ((idx % LANDMARKS.length) + LANDMARKS.length) % LANDMARKS.length;
+        buildLandmarkTargets(currentLandmarkIdx);
+        const lm = LANDMARKS[currentLandmarkIdx];
+        document.getElementById('caption-title').innerText = `${lm.icon} ${lm.name} (${currentLandmarkIdx + 1}/${LANDMARKS.length})`;
+        document.getElementById('caption-desc').innerText = `${lm.country} · ${lm.desc}`;
+        dom.holographicCaption.classList.add('active');
+        const dock = document.getElementById('landmarkDock');
+        if (dock) {
+            Array.from(dock.children).forEach((el, i) => el.classList.toggle('active', i === currentLandmarkIdx));
+            const activeChip = dock.children[currentLandmarkIdx];
+            if (activeChip && activeChip.scrollIntoView) activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+    }
+
+    function enterLandmarkMode() {
+        if (params.mode === 'landmark') return;
+        if (params.mode === 'album') exitAlbumMode();
+        if (params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+        prevDensityBeforeLandmark = params.densityIndex;
+        // 默认开启 5.0W 高密集中粒子以呈现极致的建筑细节
+        if (params.densityIndex < 5) {
+            params.densityIndex = 5;
+            const opt = DENSITY_OPTIONS[5];
+            params.particleCount = opt.count;
+            params.gridSize = opt.grid;
+            const dBtn = document.getElementById('landmarkDensityBtn');
+            if (dBtn) dBtn.innerText = `🔢 密度:${opt.label}`;
+            const mainDSpan = document.querySelector('#densityBtn span');
+            if (mainDSpan) mainDSpan.innerText = `密度:${opt.label}`;
+            createParticles();
+        }
+        params.mode = 'landmark';
+        document.body.classList.add('landmark-mode-active');
+        particles.visible = true;
+        material.size = landmarkParticleSize * 1.45;
+        renderLandmarkDock();
+        selectLandmark(currentLandmarkIdx);
+        showNotification(`🏛️ 已开启 ${DENSITY_OPTIONS[params.densityIndex].label} 精度世界著名建筑全息馆`);
+    }
+
+    function exitLandmarkMode(silent = false) {
+        if (landmarkAutoTour) {
+            landmarkAutoTour = false;
+            clearInterval(landmarkAutoTourTimer);
+            const btn = document.getElementById('landmarkAutoTourBtn');
+            if (btn) btn.classList.remove('active-toggle');
+        }
+        document.body.classList.remove('landmark-mode-active');
+        dom.holographicCaption.classList.remove('active');
+        landmarkTargets = null;
+        landmarkColors = null;
+        params.mode = params.lastBaseMode || 'photo';
+        if (prevDensityBeforeLandmark !== null && prevDensityBeforeLandmark !== params.densityIndex) {
+            params.densityIndex = prevDensityBeforeLandmark;
+            const opt = DENSITY_OPTIONS[params.densityIndex];
+            params.particleCount = opt.count;
+            params.gridSize = opt.grid;
+            const mainDSpan = document.querySelector('#densityBtn span');
+            if (mainDSpan) mainDSpan.innerText = `密度:${opt.label}`;
+        }
+        prevDensityBeforeLandmark = null;
+        createParticles();
+        if (particles) {
+            particles.rotation.set(0, 0, 0);
+            particles.scale.set(1, 1, 1);
+            particles.position.set(0, 0, 0);
+        }
+        if (material) material.size = params.size * 2.2;
+        if (!params.isCustomColor) restoreColors();
+        if (!silent) showNotification('已退出建筑馆，恢复主舞台');
     }
 
     let audioDest = null;
@@ -2960,6 +3642,58 @@ function startApp() {
         document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
         document.getElementById('skyModeBtn').addEventListener('click', toggleSkyMode);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
+        document.getElementById('landmarkModeBtn').addEventListener('click', enterLandmarkMode);
+        document.getElementById('landmarkPrevBtn').addEventListener('click', () => {
+            selectLandmark(currentLandmarkIdx - 1);
+            showNotification(`⏮️ ${LANDMARKS[currentLandmarkIdx].icon} ${LANDMARKS[currentLandmarkIdx].name}`);
+        });
+        document.getElementById('landmarkNextBtn').addEventListener('click', () => {
+            selectLandmark(currentLandmarkIdx + 1);
+            showNotification(`⏭️ ${LANDMARKS[currentLandmarkIdx].icon} ${LANDMARKS[currentLandmarkIdx].name}`);
+        });
+        document.getElementById('landmarkAutoTourBtn').addEventListener('click', e => {
+            landmarkAutoTour = !landmarkAutoTour;
+            e.currentTarget.classList.toggle('active-toggle', landmarkAutoTour);
+            if (landmarkAutoTour) {
+                landmarkAutoTourTimer = setInterval(() => {
+                    if (params.mode === 'landmark') selectLandmark(currentLandmarkIdx + 1);
+                }, 6000);
+                showNotification('✨ 世界地标自动巡游已开启（每6秒切换）');
+            } else {
+                clearInterval(landmarkAutoTourTimer);
+                showNotification('已暂停地标自动巡游');
+            }
+        });
+        document.getElementById('landmarkColorBtn').addEventListener('click', e => {
+            landmarkRainbow = !landmarkRainbow;
+            e.currentTarget.classList.toggle('active-toggle', landmarkRainbow);
+            e.currentTarget.innerText = landmarkRainbow ? '🏛️ 还原建筑色' : '🌈 炫彩流光';
+            showNotification(landmarkRainbow ? '🌈 已开启地标炫彩流光模式' : '🏛️ 已还原建筑本色');
+        });
+        document.getElementById('landmarkDensityBtn').addEventListener('click', e => {
+            const lmDensities = [4, 5, 6, 2, 3]; // 3.2W, 5.0W, 6.0W, 1.6W, 2.2W
+            const nextPos = (lmDensities.indexOf(params.densityIndex) + 1) % lmDensities.length;
+            params.densityIndex = lmDensities[nextPos];
+            const opt = DENSITY_OPTIONS[params.densityIndex];
+            params.particleCount = opt.count;
+            params.gridSize = opt.grid;
+            e.currentTarget.innerText = `🔢 密度:${opt.label}`;
+            const mainDSpan = document.querySelector('#densityBtn span');
+            if (mainDSpan) mainDSpan.innerText = `密度:${opt.label}`;
+            createParticles();
+            showNotification(`🏛️ 建筑粒子密度已切换至 ${opt.count} 点 (${opt.label})`);
+        });
+        document.getElementById('landmarkSizeSlider').addEventListener('input', e => {
+            landmarkParticleSize = parseFloat(e.target.value);
+            document.getElementById('landmarkSizeVal').innerText = landmarkParticleSize.toFixed(2);
+            if (material && params.mode === 'landmark') material.size = landmarkParticleSize * 1.45;
+        });
+        document.getElementById('landmarkFocusSlider').addEventListener('input', e => {
+            landmarkFocus = parseFloat(e.target.value);
+            document.getElementById('landmarkFocusVal').innerText = `${Math.round(landmarkFocus * 100)}%`;
+            if (params.mode === 'landmark') buildLandmarkTargets(currentLandmarkIdx);
+        });
+        document.getElementById('closeLandmarkBtn').addEventListener('click', () => exitLandmarkMode(false));
         document.getElementById('gestureToggleBtn').addEventListener('click', toggleGestureControl);
         document.getElementById('toggleUiBtn').addEventListener('click', toggleUI);
         dom.restoreUiBtn.addEventListener('click', toggleUI);
@@ -3191,7 +3925,12 @@ function startApp() {
             const highNorm = highSum / 48 / 255;
             audioBassIntensity = 1.0 + Math.pow(bassNorm, 0.85) * 2.6;
             audioHighIntensity = 1.0 + Math.pow(highNorm, 0.85) * 3.0;
-            if (params.mode !== 'album') {
+            if (params.mode === 'landmark') {
+                material.size = landmarkParticleSize * 1.45 * (0.85 + bassNorm * 0.55);
+                const beatScale = 1.0 + bassNorm * 0.14;
+                particles.scale.set(beatScale, beatScale, beatScale);
+                particles.position.z = bassNorm * 25;
+            } else if (params.mode !== 'album') {
                 material.size = params.size * 2.2 * (0.75 + bassNorm * 1.85);
                 const beatScale = 1.0 + bassNorm * 0.38;
                 particles.scale.set(beatScale, beatScale, 1.0 + highNorm * 0.65);
@@ -3223,7 +3962,38 @@ function startApp() {
             if (params.mode === 'video' && videoTexture && !colorOverrideModules.includes(params.currentModule) && !params.isCustomColor) {
                 if ((now % 45) < 18) updateParticleTexture(videoTexture);
             }
-            if (params.mode !== 'album') {
+            if (params.mode === 'landmark' && landmarkTargets) {
+                const positions = geometry.attributes.position.array;
+                const colors = geometry.attributes.color.array;
+                const count = params.particleCount;
+                const beat = 1.0 + (audioBassIntensity - 1.0) * 0.09;
+                const shimmer = (audioHighIntensity - 1.0) * 4.5;
+                for (let i = 0; i < count; i++) {
+                    const i3 = i * 3;
+                    const tx = landmarkTargets[i3] * beat;
+                    const ty = landmarkTargets[i3 + 1] * beat + Math.sin(t * 2.5 + i * 0.01) * shimmer;
+                    const tz = landmarkTargets[i3 + 2] * beat;
+                    positions[i3] += (tx - positions[i3]) * 0.09;
+                    positions[i3 + 1] += (ty - positions[i3 + 1]) * 0.09;
+                    positions[i3 + 2] += (tz - positions[i3 + 2]) * 0.09;
+                    if (landmarkRainbow) {
+                        const hue = (t * 0.25 + (landmarkTargets[i3 + 1] + 180) / 360) % 1;
+                        const r = 0.55 + 0.45 * Math.sin(hue * 6.283);
+                        const g = 0.55 + 0.45 * Math.sin(hue * 6.283 + 2.094);
+                        const b = 0.55 + 0.45 * Math.sin(hue * 6.283 + 4.188);
+                        colors[i3] += (r - colors[i3]) * 0.12;
+                        colors[i3 + 1] += (g - colors[i3 + 1]) * 0.12;
+                        colors[i3 + 2] += (b - colors[i3 + 2]) * 0.12;
+                    } else if (landmarkColors) {
+                        colors[i3] += (landmarkColors[i3] - colors[i3]) * 0.12;
+                        colors[i3 + 1] += (landmarkColors[i3 + 1] - colors[i3 + 1]) * 0.12;
+                        colors[i3 + 2] += (landmarkColors[i3 + 2] - colors[i3 + 2]) * 0.12;
+                    }
+                }
+                applyTouchForce(positions);
+                geometry.attributes.position.needsUpdate = true;
+                geometry.attributes.color.needsUpdate = true;
+            } else if (params.mode !== 'album') {
                 const positions = geometry.attributes.position.array;
                 (moduleUpdates[params.currentModule] || moduleUpdates.aggregate)(positions, params.particleCount, t, params.speed);
                 applyTouchForce(positions); geometry.attributes.position.needsUpdate = true;

@@ -1055,7 +1055,47 @@ function startApp() {
         { id: 'dream', name: '梦幻柔焦粒子', icon: '✨' },
         { id: 'sketch', name: '像素边缘抖动', icon: '✏️' },
         { id: 'matrix', name: '原图数字雨流', icon: '🔢' },
-        { id: 'underwater', name: '深海折射水波', icon: '🌊' }
+        { id: 'underwater', name: '深海折射水波', icon: '🌊' },
+        { id: 'tesseract4d', name: '四维超立方体', icon: '🧊' },
+        { id: 'hyperFold', name: '四维时空折叠', icon: '🌀' },
+        { id: 'parallax4d', name: '4D裸眼视差', icon: '👁️' },
+        { id: 'klein4d', name: '克莱因瓶幻象', icon: '🏺' },
+        { id: 'depthRelief', name: '4D全息深景雕', icon: '🗿' },
+        { id: 'timeSlice', name: '时空切片投影', icon: '🎞️' },
+        { id: 'wormhole4d', name: '虫洞超距穿越', icon: '🕳️' },
+        { id: 'mobius4d', name: '四维莫比乌斯', icon: '♾️' },
+        { id: 'stereo3d', name: '立体双层视界', icon: '🥽' },
+        { id: 'prism4d', name: '四维棱镜折射', icon: '💎' },
+        { id: 'ripple4d', name: '超维时空涟漪', icon: '💫' },
+        { id: 'helix4d', name: '四维超弦波动', icon: '🧬' },
+        { id: 'lens4d', name: '引力透镜画幅', icon: '🔭' },
+        { id: 'echo4d', name: '时空残影叠层', icon: '👻' },
+        { id: 'dome4d', name: '4D苍穹曲率', icon: '🌐' },
+        { id: 'origami4d', name: '四维空间折纸', icon: '🦢' },
+        { id: 'breathing4d', name: '四维呼吸矩阵', icon: '🫁' },
+        { id: 'twist4d', name: '超维螺旋扭曲', icon: '🌪️' },
+        { id: 'cascade4d', name: '四维光瀑层叠', icon: '🌠' },
+        { id: 'infinity4d', name: '无界超维视场', icon: '🌌' },
+        { id: 'penteract5d', name: '五维超正方体', icon: '💠' },
+        { id: 'calabiYau5d', name: '卡拉比-丘流形', icon: '🕸️' },
+        { id: 'multiverse5d', name: '5D平行宇宙叠影', icon: '🪐' },
+        { id: 'quantum5d', name: '五维量子叠加态', icon: '⚛️' },
+        { id: 'spectral5d', name: '五维光谱色散场', icon: '🌈' },
+        { id: 'holoInterfere5d', name: '五维全息干涉纹', icon: '📡' },
+        { id: 'spacetimeVortex5d', name: '五维时空漩涡井', icon: '🌀' },
+        { id: 'kaleido5d', name: '五维万花筒镜像', icon: '🔮' },
+        { id: 'auroraCurtain5d', name: '5D极光立体帷幕', icon: '✨' },
+        { id: 'crystalLattice5d', name: '五维晶体点阵', icon: '💎' },
+        { id: 'doppler5d', name: '相对论多普勒跃迁', icon: '🚀' },
+        { id: 'tesseractEcho5d', name: '五维超维回响', icon: '🔔' },
+        { id: 'butterfly5d', name: '五维混沌吸引子', icon: '🦋' },
+        { id: 'lotus5d', name: '五维圣莲绽放', icon: '🪷' },
+        { id: 'hyperRibbon5d', name: '五维超维丝带', icon: '🎀' },
+        { id: 'neuralWeb5d', name: '五维星网脉冲', icon: '🧠' },
+        { id: 'mirrorRealm5d', name: '五维镜像幻境', icon: '🪞' },
+        { id: 'starGate5d', name: '五维星门穿梭', icon: '🛸' },
+        { id: 'phoenix5d', name: '五维涅槃光翼', icon: '🔥' },
+        { id: 'omniverse5d', name: '五维终极全息场', icon: '👑' }
     ];
 
     let scene, camera, renderer, clock, particles, geometry, material, starField;
@@ -1363,6 +1403,733 @@ function startApp() {
                 p[i3] += (ox + Math.sin(t * 3 + oy * 0.025) * wave - p[i3]) * 0.1;
                 p[i3 + 1] += (oy + Math.cos(t * 2.5 + ox * 0.025) * wave - p[i3 + 1]) * 0.1;
                 p[i3 + 2] += (Math.sin(t * 3.5 + (ox + oy) * 0.015) * 18 * audioHighIntensity - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 1. 四维超立方体：将照片按4D(X-W, Y-Z)双平面旋转并透视投影到3D空间，呈现超立方体穿行感
+        tesseract4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const cXW = Math.cos(t * 0.7), sXW = Math.sin(t * 0.7);
+            const cZW = Math.cos(t * 0.45), sZW = Math.sin(t * 0.45);
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const x = ox / 256, y = oy / 256;
+                const z = (br - 0.5) * 0.9 * bass;
+                const w = Math.sin(x * 2.2 + y * 2.2 + t * 0.9) * 0.55;
+                const x1 = x * cXW - w * sXW;
+                const w1 = x * sXW + w * cXW;
+                const z1 = z * cZW - w1 * sZW;
+                const w2 = z * sZW + w1 * cZW;
+                const proj = 1.65 / Math.max(0.45, 2.2 - w2 * 0.85);
+                p[i3] += (x1 * 235 * proj - p[i3]) * 0.1;
+                p[i3 + 1] += (y * 235 * proj - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (z1 * 185 * proj * high - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 2. 四维时空折叠：照片沿时间维度双曲波浪折叠，亮暗层次撕开空间景深
+        hyperFold: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const fold = Math.sin(ox * 0.014 + t * 1.4) * Math.cos(oy * 0.014 - t * 1.1);
+                const w = 1.0 + 0.28 * fold * bass;
+                const tx = ox * (1 + 0.12 * Math.sin(oy * 0.01 + t));
+                const ty = oy * (1 + 0.12 * Math.cos(ox * 0.01 - t));
+                const tz = fold * 95 * bass + (br - 0.4) * 140 * high;
+                p[i3] += (tx / w - p[i3]) * 0.1;
+                p[i3 + 1] += (ty / w - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 3. 4D裸眼视差：基于亮度自动分层+自动摆动视差，无需眼镜即可感受强烈立体纵深
+        parallax4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const camX = Math.sin(t * 1.15) * 42 * audioBassIntensity;
+            const camY = Math.cos(t * 0.85) * 28 * audioBassIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const depth = (br - 0.35) * 2.1;
+                const tx = ox + camX * depth;
+                const ty = oy + camY * depth;
+                const tz = depth * 125 * audioHighIntensity;
+                p[i3] += (tx - p[i3]) * 0.11;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.11;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.11;
+            }
+        },
+        // 4. 克莱因瓶幻象：将画面卷入四维克莱因拓扑曲面，正反画面在空间中无缝穿梭
+        klein4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const u = (ox / 256) * Math.PI * 0.85;
+                const v = (oy / 256) * Math.PI * 0.85 + t * 0.5;
+                const r = 1.45 + Math.cos(u * 0.5) * Math.sin(v) * 0.38 - Math.sin(u * 0.5) * Math.sin(2 * v) * 0.18;
+                const tx = ox * 0.82 * (0.85 + 0.32 * Math.cos(v)) + Math.sin(u) * 28 * bass;
+                const ty = oy * 0.85 + Math.sin(u * 0.5) * Math.sin(v) * 45;
+                const tz = (r - 1.45) * 190 * bass + (br - 0.5) * 130 * high;
+                p[i3] += (tx - p[i3]) * 0.09;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.09;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.09;
+            }
+        },
+        // 5. 4D全息深景雕：高对比度全息浮雕+动态光波扫描，人脸与主体轮廓极具立体感
+        depthRelief: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const relief = Math.pow(br, 1.35) * 240 * bass;
+                const pulse = Math.sin(Math.sqrt(ox * ox + oy * oy) * 0.03 - t * 3.5) * 22 * high;
+                const scale = 1.0 + br * 0.14;
+                p[i3] += (ox * scale - p[i3]) * 0.11;
+                p[i3 + 1] += (oy * scale - p[i3 + 1]) * 0.11;
+                p[i3 + 2] += (relief - 75 + pulse - p[i3 + 2]) * 0.11;
+            }
+        },
+        // 6. 时空切片投影：照片沿4D时间轴切分为多层悬浮透明全息片，层层呼吸交错
+        timeSlice: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const layer = Math.floor(br * 5.99);
+                const phase = t * 1.6 + layer * 0.7;
+                const shiftX = Math.sin(phase) * 18 * bass;
+                const shiftY = Math.cos(phase * 0.8) * 14 * bass;
+                const tz = (layer - 2.5) * 58 * high + Math.sin(phase) * 26;
+                p[i3] += (ox + shiftX - p[i3]) * 0.1;
+                p[i3 + 1] += (oy + shiftY - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 7. 虫洞超距穿越：照片四周向四维虫洞深处弯曲延展，中心主体迎面悬浮
+        wormhole4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const r = Math.sqrt(ox * ox + oy * oy) / 260;
+                const angle = Math.atan2(oy, ox) + (r * 0.65 * Math.sin(t * 0.8));
+                const radius = Math.sqrt(ox * ox + oy * oy) * (1.0 + 0.15 * Math.sin(t * 2 - r * 4) * bass);
+                const tz = -Math.pow(r, 1.8) * 210 * bass + br * 95 * high + Math.sin(r * 8 - t * 4) * 18;
+                p[i3] += (Math.cos(angle) * radius - p[i3]) * 0.1;
+                p[i3 + 1] += (Math.sin(angle) * radius - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 8. 四维莫比乌斯：画面在四维空间做单侧莫比乌斯扭转，空间连绵不断
+        mobius4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const u = ox / 256;
+                const twist = u * 1.15 + t * 0.65;
+                const cosT = Math.cos(twist), sinT = Math.sin(twist);
+                const tx = ox + Math.sin(u * Math.PI + t) * 20 * bass;
+                const ty = oy * cosT;
+                const tz = oy * sinT * 0.85 * bass + (br - 0.5) * 90 * high;
+                p[i3] += (tx - p[i3]) * 0.09;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.09;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.09;
+            }
+        },
+        // 9. 立体双层视界：暗部背景沉降+亮部前景浮出，形成强烈的前后双视界景深
+        stereo3d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const sway = Math.sin(t * 1.2) * 24;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const isFront = br > 0.42 ? 1 : -1;
+                const scale = br > 0.42 ? (1.06 + 0.05 * Math.sin(t * 2)) : 0.92;
+                const tx = ox * scale + isFront * sway * 0.6;
+                const ty = oy * scale + Math.cos(t * 1.4 + ox * 0.01) * 10 * isFront;
+                const tz = (br - 0.42) * 260 * bass + isFront * 45 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 10. 四维棱镜折射：RGB三通道在4D空间各自折射偏移，如水晶棱镜般璀璨立体
+        prism4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const chromaShift = (r - b) * 32 * bass;
+                const angle = t * 1.1 + (r + g + b) * 0.8;
+                const tx = ox + Math.cos(angle) * chromaShift;
+                const ty = oy + Math.sin(angle) * chromaShift;
+                const tz = (r * 95 + g * 40 - b * 95) * high + Math.sin(ox * 0.02 + t * 2) * 25;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 11. 超维时空涟漪：以画面中心向外扩散的4D引力波涟漪，波形随音乐节拍起伏
+        ripple4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const dist = Math.sqrt(ox * ox + oy * oy) + 1e-4;
+                const wave = Math.sin(dist * 0.045 - t * 4.2);
+                const disp = wave * 18 * bass;
+                const tx = ox + (ox / dist) * disp;
+                const ty = oy + (oy / dist) * disp;
+                const tz = wave * 65 * bass + (br - 0.35) * 145 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 12. 四维超弦波动：像素化作纵横交织的4D超弦，随高频音频产生立体驻波振动
+        helix4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const s1 = Math.sin(oy * 0.028 + t * 2.6);
+                const s2 = Math.cos(ox * 0.028 - t * 2.2);
+                const tx = ox + s1 * 16 * bass;
+                const ty = oy + s2 * 16 * bass;
+                const tz = (s1 * s2) * 85 * high + (br - 0.45) * 135 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 13. 引力透镜画幅：四维黑洞引力场在画幅中游走，局部放大凸起形成震撼4D透镜
+        lens4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const lx = Math.cos(t * 0.9) * 120, ly = Math.sin(t * 1.15) * 100;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const dx = ox - lx, dy = oy - ly;
+                const d2 = dx * dx + dy * dy;
+                const pull = Math.exp(-d2 / 22000) * 0.55 * bass;
+                const tx = ox + dx * pull;
+                const ty = oy + dy * pull;
+                const tz = Math.exp(-d2 / 24000) * 150 * bass + (br - 0.4) * 125 * high;
+                p[i3] += (tx - p[i3]) * 0.11;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.11;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.11;
+            }
+        },
+        // 14. 时空残影叠层：奇偶粒子分别处于当前帧与延迟时空切片，产生4D重影纵深
+        echo4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const slot = i % 3;
+                const lag = slot * 0.45;
+                const tx = ox * (1 + slot * 0.04) + Math.sin(t * 1.7 - lag) * 22 * slot * bass;
+                const ty = oy * (1 + slot * 0.04) + Math.cos(t * 1.4 - lag) * 18 * slot * bass;
+                const tz = (slot - 1) * 70 * high + (br - 0.5) * 130 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 15. 4D苍穹曲率：画面包裹成IMAX级球幕苍穹，随呼吸节奏改变时空曲率
+        dome4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const R = 360;
+            const breath = 0.85 + 0.25 * Math.sin(t * 1.1) * bass;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const ax = (ox / 256) * 0.85 * breath;
+                const ay = (oy / 256) * 0.85 * breath;
+                const rCur = R + br * 95 * high;
+                const tx = rCur * Math.sin(ax) * Math.cos(ay * 0.6);
+                const ty = rCur * Math.sin(ay);
+                const tz = rCur * (Math.cos(ax) * Math.cos(ay) - 0.65) * 1.15;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 16. 四维空间折纸：照片按几何折痕在3D/4D空间周期性开合，展现机械立体美感
+        origami4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const foldAmt = (0.5 + 0.5 * Math.sin(t * 1.25)) * bass;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const cellX = Math.abs(((ox + 256) % 128) - 64) - 32;
+                const cellY = Math.abs(((oy + 256) % 128) - 64) - 32;
+                const tz = (cellX + cellY) * 1.35 * foldAmt + (br - 0.4) * 120 * high;
+                p[i3] += (ox * (1 - 0.08 * foldAmt) - p[i3]) * 0.1;
+                p[i3 + 1] += (oy * (1 - 0.08 * foldAmt) - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 17. 四维呼吸矩阵：粒子按4D矩阵格律同时在X/Y/Z/W四轴律动呼吸，整体感极强
+        breathing4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const phase = t * 2.2 + (Math.abs(ox) + Math.abs(oy)) * 0.008;
+                const scale = 1.0 + Math.sin(phase) * 0.16 * bass;
+                const tz = Math.cos(phase) * 70 * bass + (br - 0.45) * 155 * high;
+                p[i3] += (ox * scale - p[i3]) * 0.1;
+                p[i3 + 1] += (oy * scale - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 18. 超维螺旋扭曲：以画面中心为轴做可逆4D螺旋扭转，在清晰与超维漩涡间流转
+        twist4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const twistAmp = Math.sin(t * 0.9) * 1.15 * bass;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const r = Math.sqrt(ox * ox + oy * oy) / 256;
+                const theta = r * twistAmp;
+                const c = Math.cos(theta), s = Math.sin(theta);
+                const tx = ox * c - oy * s;
+                const ty = ox * s + oy * c;
+                const tz = Math.sin(r * 5 - t * 2.5) * 65 * bass + (br - 0.45) * 140 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 19. 四维光瀑层叠：纵深层次化作倾泻而下的4D立体光瀑，越亮的部分越接近镜头
+        cascade4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const flow = Math.sin(oy * 0.02 - t * 3.0 + br * 4.0);
+                const tx = ox + flow * 16 * bass;
+                const ty = oy + Math.cos(ox * 0.015 + t * 2.0) * 10 * bass;
+                const tz = Math.pow(br, 1.2) * 230 * high - 70 + flow * 36 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 20. 无界超维视场：融合双曲透视、亮部浮雕与时间相位摆动，打造沉浸式4D终极视场
+        infinity4d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const tiltX = Math.sin(t * 0.75) * 0.35;
+            const tiltY = Math.cos(t * 0.65) * 0.35;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const z0 = (br - 0.42) * 220 * bass + Math.sin(ox * 0.015 + oy * 0.015 + t * 2.2) * 32 * high;
+                const w = Math.max(0.55, 1.35 - (z0 / 420) * 0.5);
+                const tx = (ox + z0 * tiltX) / w;
+                const ty = (oy + z0 * tiltY) / w;
+                const tz = z0 + Math.cos(t * 1.8 - Math.sqrt(ox * ox + oy * oy) * 0.02) * 28 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // === 五维 (5D) 照片特效 ===
+        // 1. 五维超正方体：真实5D(x,y,z,w,v)双平面旋转并经5D->4D->3D两级透视投影
+        penteract5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const cXW = Math.cos(t * 0.65), sXW = Math.sin(t * 0.65);
+            const cYV = Math.cos(t * 0.52), sYV = Math.sin(t * 0.52);
+            const cWV = Math.cos(t * 0.8), sWV = Math.sin(t * 0.8);
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const x = ox / 256, y = oy / 256;
+                const z = (br - 0.45) * 0.95 * bass;
+                const w = Math.sin(x * 2.4 + t * 0.9) * 0.45;
+                const v = ((r - b) * 0.6 + Math.cos(y * 2.4 - t * 0.8) * 0.35);
+                const x1 = x * cXW - w * sXW, w1 = x * sXW + w * cXW;
+                const y1 = y * cYV - v * sYV, v1 = y * sYV + v * cYV;
+                const w2 = w1 * cWV - v1 * sWV, v2 = w1 * sWV + v1 * cWV;
+                const p4 = 1.85 / Math.max(0.55, 2.35 - v2 * 0.65);
+                const p3 = 1.75 / Math.max(0.55, 2.35 - w2 * p4 * 0.65);
+                p[i3] += (x1 * p4 * p3 * 215 - p[i3]) * 0.1;
+                p[i3 + 1] += (y1 * p4 * p3 * 215 - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (z * p4 * p3 * 195 * high - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 2. 卡拉比-丘流形：弦论五维紧致空间流形，亮暗与色温卷曲成优雅多瓣空间谐波
+        calabiYau5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const u = (ox / 256) * Math.PI * 0.9;
+                const v = (oy / 256) * Math.PI * 0.9;
+                const k = 3;
+                const lobe = Math.cos(k * u + t * 0.9) * Math.sin(k * v - t * 0.7);
+                const chroma = (r - g + b) * 0.5;
+                const tx = ox * (0.94 + 0.14 * lobe * bass) + Math.sin(u * 2 + t) * 14 * chroma;
+                const ty = oy * (0.94 + 0.14 * Math.sin(k * u - t) * bass) + Math.cos(v * 2 - t) * 14 * chroma;
+                const tz = lobe * 78 * bass + (br - 0.42) * 165 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 3. 5D平行宇宙叠影：粒子按5维量子态分入5个平行宇宙平面，在时空中交错呼吸汇聚
+        multiverse5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const uni = i % 5;
+                const phase = t * 1.35 + uni * 1.256;
+                const converge = 0.55 + 0.45 * Math.sin(t * 0.65);
+                const spread = (uni - 2) * (1.0 - converge * 0.45);
+                const tx = ox * (1 + spread * 0.045) + Math.sin(phase) * 16 * bass * (uni === 2 ? 0.2 : 1);
+                const ty = oy * (1 + spread * 0.045) + Math.cos(phase * 0.9) * 14 * bass * (uni === 2 ? 0.2 : 1);
+                const tz = spread * 62 * high + (br - 0.45) * 155 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 4. 五维量子叠加态：高饱和与高光粒子沿5D轨道跃迁，形成梦幻量子全息云
+        quantum5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                const orb = t * 2.4 + (i % 7) * 0.9 + br * 3.0;
+                const jump = Math.pow(sat, 1.2) * 28 * bass;
+                const tx = ox + Math.cos(orb) * jump;
+                const ty = oy + Math.sin(orb * 1.1) * jump;
+                const tz = (br - 0.4) * 190 * high + Math.sin(orb * 1.5) * 42 * sat * bass;
+                p[i3] += (tx - p[i3]) * 0.11;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.11;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.11;
+            }
+        },
+        // 5. 五维光谱色散场：以RGB色温差作为第5维坐标，色彩冷暖自然分层悬浮
+        spectral5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const rot = t * 0.85;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const v5 = (r - b) * 1.2 + (g - br) * 0.6;
+                const tx = ox + Math.sin(rot + v5 * 2.5) * 22 * bass;
+                const ty = oy + Math.cos(rot + v5 * 2.5) * 18 * bass;
+                const tz = v5 * 115 * high + (br - 0.45) * 135 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 6. 五维全息干涉纹：双束激光全息干涉波纹在5D空间雕刻出立体浮雕纹理
+        holoInterfere5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const d1 = Math.sqrt((ox - 90) * (ox - 90) + (oy - 60) * (oy - 60));
+                const d2 = Math.sqrt((ox + 90) * (ox + 90) + (oy + 60) * (oy + 60));
+                const interf = Math.sin(d1 * 0.055 - t * 3.2) + Math.sin(d2 * 0.055 + t * 2.8);
+                const tx = ox + interf * 7 * bass;
+                const ty = oy + Math.cos((d1 - d2) * 0.03 + t) * 7 * bass;
+                const tz = interf * 38 * bass + (br - 0.42) * 175 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 7. 五维时空漩涡井：外围沿5D螺旋公转下沉，中心主体高光逆向浮出镜头
+        spacetimeVortex5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const r = Math.sqrt(ox * ox + oy * oy);
+                const rn = r / 260;
+                const swirl = Math.sin(t * 0.75) * 0.85 * rn * (1.1 - br * 0.5);
+                const c = Math.cos(swirl), s = Math.sin(swirl);
+                const tx = ox * c - oy * s;
+                const ty = ox * s + oy * c;
+                const tz = -rn * rn * 150 * bass + br * 165 * high + Math.sin(rn * 9 - t * 3.5) * 18;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 8. 五维万花筒镜像：沿五重对称轴产生可逆5D折射折叠，兼具艺术感与清晰主体
+        kaleido5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const pulse = 0.5 + 0.5 * Math.sin(t * 0.85);
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const ang = Math.atan2(oy, ox);
+                const sector = Math.sin(ang * 5 + t * 1.4);
+                const scale = 1.0 + sector * 0.1 * pulse * bass;
+                const tx = ox * scale;
+                const ty = oy * scale;
+                const tz = sector * 58 * bass + (br - 0.45) * 165 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 9. 5D极光立体帷幕：画面如北极光立体帷幕般在五维风场中飘逸起伏
+        auroraCurtain5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const w1 = Math.sin(ox * 0.018 + t * 1.7 + br * 2.2);
+                const w2 = Math.cos(oy * 0.014 - t * 1.3 + (g - r) * 2.0);
+                const tx = ox + w1 * 18 * bass;
+                const ty = oy + w2 * 14 * bass + br * 24;
+                const tz = (w1 * 62 + w2 * 42) * bass + (br - 0.4) * 145 * high;
+                p[i3] += (tx - p[i3]) * 0.095;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.095;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.095;
+            }
+        },
+        // 10. 五维晶体点阵：5重准晶平面波调制，让照片呈钻石切面般的5D晶格立体感
+        crystalLattice5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                let sum = 0;
+                for (let k = 0; k < 5; k++) {
+                    const a = k * 1.256637 + t * 0.25;
+                    sum += Math.cos((ox * Math.cos(a) + oy * Math.sin(a)) * 0.032);
+                }
+                const q = sum / 5;
+                const tx = ox * (1 + q * 0.09 * bass);
+                const ty = oy * (1 + q * 0.09 * bass);
+                const tz = q * 95 * bass + (br - 0.42) * 165 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 11. 相对论多普勒跃迁：亮度与节奏驱动5D洛伦兹透视跃迁，产生超光速冲刺景深
+        doppler5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const surge = 0.5 + 0.5 * Math.sin(t * 1.4);
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const boost = 1.0 + br * 0.35 * surge * bass;
+                const shiftZ = (br - 0.35) * 230 * high + (b - r) * 65 * surge;
+                p[i3] += (ox * boost - p[i3]) * 0.11;
+                p[i3 + 1] += (oy * boost - p[i3 + 1]) * 0.11;
+                p[i3 + 2] += (shiftZ - p[i3 + 2]) * 0.11;
+            }
+        },
+        // 12. 五维超维回响：5层同心时空回响波由内向外传递，随低频音乐产生强力纵深冲击
+        tesseractEcho5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const r = Math.sqrt(ox * ox + oy * oy);
+                const echo = Math.sin(r * 0.035 - t * 3.8) * Math.cos(r * 0.015 + t * 1.9);
+                const s = 1.0 + echo * 0.08 * bass;
+                const tz = echo * 78 * bass + (br - 0.45) * 160 * high;
+                p[i3] += (ox * s - p[i3]) * 0.1;
+                p[i3 + 1] += (oy * s - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 13. 五维混沌吸引子：基于双翼吸引子的5D柔和扰动，让照片边缘如蝶翼般灵动立起
+        butterfly5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const nx = ox / 256, ny = oy / 256;
+                const wing = Math.abs(nx) * Math.sin(ny * 2.5 + t * 1.8);
+                const tx = ox + Math.sin(ny * 3.1 + t * 1.5) * 14 * bass;
+                const ty = oy + wing * 16 * bass;
+                const tz = Math.abs(nx) * 120 * Math.sin(t * 1.2 + Math.abs(ny)) * bass + (br - 0.42) * 155 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 14. 五维圣莲绽放：五瓣极坐标5D谐波如莲花般层层绽放，中心人物/主体清晰托起
+        lotus5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const r = Math.sqrt(ox * ox + oy * oy) / 256;
+                const ang = Math.atan2(oy, ox);
+                const petal = Math.pow(Math.abs(Math.cos(ang * 2.5 + t * 0.4)), 1.4);
+                const lift = r * petal * 135 * bass;
+                const tx = ox * (1.0 - r * 0.08 * petal);
+                const ty = oy * (1.0 - r * 0.08 * petal);
+                const tz = lift - 45 + (br - 0.4) * 155 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 15. 五维超维丝带：图像化作交错穿行的5D立体丝带，展现极致的丝滑空间层次
+        hyperRibbon5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const band = Math.floor((oy + 256) / 32);
+                const dir = band % 2 === 0 ? 1 : -1;
+                const wave = Math.sin(ox * 0.015 + t * 2.0 * dir + band * 0.6);
+                const tx = ox + dir * Math.sin(t * 1.2 + band) * 14 * bass;
+                const ty = oy + wave * 8 * bass;
+                const tz = wave * 55 * dir * bass + (br - 0.42) * 150 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 16. 五维星网脉冲：5D神经网络脉冲波沿对角与径向扫过，逐层激活立体浮雕
+        neuralWeb5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const pulseX = Math.sin(t * 1.1) * 220;
+            const pulseY = Math.cos(t * 0.9) * 220;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const d = Math.sqrt((ox - pulseX) * (ox - pulseX) + (oy - pulseY) * (oy - pulseY));
+                const ring = Math.exp(-Math.pow((d - ((t * 160) % 380)) / 48, 2));
+                const tx = ox + (ox - pulseX) * ring * 0.12 * bass;
+                const ty = oy + (oy - pulseY) * ring * 0.12 * bass;
+                const tz = ring * 110 * bass + (br - 0.42) * 160 * high;
+                p[i3] += (tx - p[i3]) * 0.11;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.11;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.11;
+            }
+        },
+        // 17. 五维镜像幻境：前景高光与暗部背景在5D镜像空间反向滑行，景深对比极其强烈
+        mirrorRealm5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const glide = Math.sin(t * 1.05) * 32 * bass;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const sign = br >= 0.45 ? 1 : -1;
+                const tx = ox + sign * glide * 0.65;
+                const ty = oy + sign * Math.cos(t * 1.2 + ox * 0.01) * 14 * bass;
+                const tz = (br - 0.45) * 260 * high + sign * 48 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 18. 五维星门穿梭：同心5D星门光环随节拍前后吞吐，营造穿越星际之门的震撼感
+        starGate5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const r = Math.sqrt(ox * ox + oy * oy);
+                const gate = Math.sin(r * 0.05 - t * 4.5);
+                const scale = 1.0 + gate * 0.09 * bass * (r / 256);
+                const tz = gate * 65 * bass + (1.0 - r / 360) * 85 * bass + (br - 0.42) * 155 * high;
+                p[i3] += (ox * scale - p[i3]) * 0.1;
+                p[i3 + 1] += (oy * scale - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 19. 五维涅槃光翼：左右两翼随音频高潮展开5D弧形双翼，画面宛如振翅欲飞
+        phoenix5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const flap = Math.sin(t * 2.1) * bass;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const br = cols[i3] * 0.299 + cols[i3 + 1] * 0.587 + cols[i3 + 2] * 0.114;
+                const nx = Math.abs(ox) / 256;
+                const wingZ = Math.pow(nx, 1.35) * 160 * flap;
+                const feather = Math.sin(oy * 0.03 + nx * 5 - t * 2.5) * 18 * nx;
+                const tx = ox * (1.0 + 0.08 * nx * Math.abs(flap));
+                const ty = oy + Math.pow(nx, 1.5) * 32 * flap;
+                const tz = wingZ + feather + (br - 0.42) * 165 * high;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
+            }
+        },
+        // 20. 五维终极全息场：集5D双级透视、色温5维分层、谐波呼吸于一体的终极视觉盛宴
+        omniverse5d: (p, count, t) => {
+            const cols = geometry.attributes.color.array;
+            const bass = audioBassIntensity, high = audioHighIntensity;
+            const tiltX = Math.sin(t * 0.7) * 0.28, tiltY = Math.cos(t * 0.6) * 0.28;
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3; const { ox, oy } = getGridXY(i);
+                const r = cols[i3], g = cols[i3 + 1], b = cols[i3 + 2];
+                const br = r * 0.299 + g * 0.587 + b * 0.114;
+                const v5 = (r - b) * 70 + (g - br) * 45;
+                const wave5 = Math.sin(ox * 0.016 + t * 2.1) * Math.cos(oy * 0.016 - t * 1.8) * 36 * bass;
+                const z0 = (br - 0.42) * 235 * high + v5 + wave5;
+                const w = Math.max(0.58, 1.35 - (z0 / 480) * 0.45);
+                const tx = (ox + z0 * tiltX) / w;
+                const ty = (oy + z0 * tiltY) / w;
+                const tz = z0 + Math.sin(Math.sqrt(ox * ox + oy * oy) * 0.02 - t * 2.5) * 24 * bass;
+                p[i3] += (tx - p[i3]) * 0.1;
+                p[i3 + 1] += (ty - p[i3 + 1]) * 0.1;
+                p[i3 + 2] += (tz - p[i3 + 2]) * 0.1;
             }
         }
     };

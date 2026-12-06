@@ -689,6 +689,43 @@ button:active, .ui-btn:active {
 }
 
 input[type=file] { position: fixed; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0.001; overflow: hidden; }
+
+/* 方案一：电脑版 / 手机版 双模式自适应样式 */
+body.mode-pc .top-bar {
+    justify-content: center;
+    flex-wrap: wrap;
+}
+body.mode-pc .module-card {
+    min-width: 88px;
+    height: 82px;
+}
+body.mode-pc .playback-controls {
+    gap: 10px;
+}
+body.mode-pc .settings-panel {
+    max-width: 480px;
+}
+
+body.mode-mobile .top-bar {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 6px 4px;
+}
+body.mode-mobile button,
+body.mode-mobile .ui-btn {
+    min-height: 38px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+}
+body.mode-mobile .mini-btn {
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 11px;
+}
+body.mode-mobile .module-card {
+    min-width: 78px;
+    height: 74px;
+}
 </style>
 </head>
 <body>
@@ -748,6 +785,7 @@ input[type=file] { position: fixed; top: -100px; left: -100px; width: 1px; heigh
         <button id="skyModeBtn">✨ 星空</button>
         <button id="albumModeBtn" class="breath" style="background: linear-gradient(135deg, #ff2d55, #5856d6); border: none; font-weight: 600;">🌌 3D相册</button>
         <button id="gestureToggleBtn">👋 手势控</button>
+        <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
         <button id="toggleUiBtn">👁️ 隐藏UI</button>
     </div>
 
@@ -813,6 +851,7 @@ input[type=file] { position: fixed; top: -100px; left: -100px; width: 1px; heigh
             <button class="feature-btn" data-subpanel="colorPanel"><i>🎨</i><span>粒子调色</span></button>
             <button class="feature-btn" data-subpanel="favPanel"><i>⭐</i><span>我的收藏</span></button>
             <button class="feature-btn" id="fpsToggleBtn"><i>📊</i><span>帧率监控</span></button>
+            <button class="feature-btn" id="deviceModeMenuBtn"><i>💻</i><span>版本:自动</span></button>
         </div>
     </div>
 
@@ -1017,11 +1056,14 @@ function startApp() {
         { count: 6400, grid: 80, label: '0.6W' },
         { count: 10000, grid: 100, label: '1.0W' },
         { count: 16384, grid: 128, label: '1.6W' },
-        { count: 22500, grid: 150, label: '2.2W' }
+        { count: 22500, grid: 150, label: '2.2W' },
+        { count: 32400, grid: 180, label: '3.2W' }
     ];
 
     const params = {
         densityIndex: 2, particleCount: 16384, gridSize: 128,
+        devicePreference: (function () { try { return localStorage.getItem('liming_device_mode') || 'auto'; } catch (e) { return 'auto'; } })(),
+        activeDeviceMode: 'pc',
         size: 1.8, speed: 1.0, glow: 1.0, rotationSpeed: 1.0,
         mode: 'photo', lastBaseMode: 'photo', currentModule: 'aggregate',
         isPaused: false, isTouching: false, touchNDCX: 0, touchNDCY: 0,
@@ -2180,16 +2222,69 @@ function startApp() {
         }
     }
 
+    function detectDeviceMode() {
+        const isMobileUA = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent);
+        const isNarrow = window.innerWidth < 768;
+        const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        return (isMobileUA || (isNarrow && isTouch)) ? 'mobile' : 'pc';
+    }
+
+    function updateDeviceModeUI() {
+        const mode = params.activeDeviceMode;
+        const topBtn = document.getElementById('deviceModeBtn');
+        const menuBtn = document.getElementById('deviceModeMenuBtn');
+        const statusBar = document.getElementById('status-bar');
+        if (topBtn) topBtn.innerHTML = mode === 'mobile' ? '📱 手机版' : '💻 电脑版';
+        if (menuBtn) {
+            const prefLabel = params.devicePreference === 'auto' ? '自动' : (params.devicePreference === 'mobile' ? '手机' : '电脑');
+            menuBtn.querySelector('i').innerText = mode === 'mobile' ? '📱' : '💻';
+            menuBtn.querySelector('span').innerText = `版本:${prefLabel}`;
+        }
+        if (statusBar) {
+            statusBar.innerText = `2026 ZHANG ❤️ MING | ${mode === 'mobile' ? '📱 手机极速版' : '💻 电脑高清版'} v6.0 Pro`;
+        }
+    }
+
+    function applyDeviceMode(mode, rebuild = true) {
+        const resolved = (mode === 'mobile' || mode === 'pc') ? mode : detectDeviceMode();
+        params.activeDeviceMode = resolved;
+        document.body.classList.remove('mode-pc', 'mode-mobile');
+        document.body.classList.add(resolved === 'mobile' ? 'mode-mobile' : 'mode-pc');
+
+        if (renderer) {
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, resolved === 'mobile' ? 1.5 : 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        const targetDensityIdx = resolved === 'mobile' ? 1 : 4;
+        params.densityIndex = targetDensityIdx;
+        const opt = DENSITY_OPTIONS[targetDensityIdx];
+        params.particleCount = opt.count;
+        params.gridSize = opt.grid;
+        const densitySpan = document.querySelector('#densityBtn span');
+        if (densitySpan) densitySpan.innerText = `密度:${opt.label}`;
+
+        if (camera && rebuild) {
+            camera.position.z = resolved === 'mobile' ? 700 : 580;
+        }
+        if (rebuild && particles) {
+            createParticles();
+            restoreColors();
+        }
+        updateDeviceModeUI();
+    }
+
     function initScene() {
         renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setClearColor(0x000000, 1);
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 1, 4500);
-        camera.position.z = window.innerWidth < 600 ? 700 : 600;
+        const initMode = params.devicePreference === 'auto' ? detectDeviceMode() : params.devicePreference;
+        camera.position.z = initMode === 'mobile' ? 700 : 580;
         clock = new THREE.Clock();
+
+        applyDeviceMode(initMode, false);
 
         trailScene = new THREE.Scene();
         trailCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -2835,7 +2930,32 @@ function startApp() {
     }
 
     function bindEvents() {
-        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            if (params.devicePreference === 'auto') {
+                const nextMode = detectDeviceMode();
+                if (nextMode !== params.activeDeviceMode) applyDeviceMode(nextMode, true);
+            }
+        });
+        document.getElementById('deviceModeBtn').addEventListener('click', () => {
+            const next = params.activeDeviceMode === 'mobile' ? 'pc' : 'mobile';
+            params.devicePreference = next;
+            try { localStorage.setItem('liming_device_mode', next); } catch (e) {}
+            applyDeviceMode(next, true);
+            showNotification(next === 'mobile' ? '📱 已切换至手机极速版（1.0W粒子・触控优化）' : '💻 已切换至电脑高清版（3.2W粒子・宽屏排布）');
+        });
+        document.getElementById('deviceModeMenuBtn').addEventListener('click', () => {
+            const order = ['auto', 'pc', 'mobile'];
+            const nextPref = order[(order.indexOf(params.devicePreference) + 1) % order.length];
+            params.devicePreference = nextPref;
+            try { localStorage.setItem('liming_device_mode', nextPref); } catch (e) {}
+            const resolved = nextPref === 'auto' ? detectDeviceMode() : nextPref;
+            applyDeviceMode(resolved, true);
+            const msg = nextPref === 'auto' ? `🔄 已开启自动识别（当前：${resolved === 'mobile' ? '手机版' : '电脑版'}）` : (nextPref === 'mobile' ? '📱 已锁定手机极速版' : '💻 已锁定电脑高清版');
+            showNotification(msg);
+        });
         document.getElementById('synthMusicBtn').addEventListener('click', toggleSynthBeat);
         document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
         document.getElementById('skyModeBtn').addEventListener('click', toggleSkyMode);
@@ -2916,6 +3036,9 @@ function startApp() {
                 const nextIdx = (curIdx + 1) % modules.length;
                 switchModule(modules[nextIdx].id);
                 showNotification(`⏭️ [D键] 下一特效：${modules[nextIdx].name}`);
+            } else if (e.code === 'Space' && e.target === document.body) {
+                e.preventDefault();
+                document.getElementById('playPauseBtn').click();
             }
         });
 

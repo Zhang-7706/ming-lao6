@@ -129,7 +129,7 @@ html, body {
     to { opacity: 1; transform: translateY(0); }
 }
 
-button {
+button, .ui-btn {
     padding: 10px 16px;
     font-size: 13px;
     font-weight: 500;
@@ -145,8 +145,16 @@ button {
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
     outline: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    flex-shrink: 0;
 }
-button:active {
+button:active, .ui-btn:active {
     transform: scale(0.92);
     background: rgba(255, 255, 255, 0.24);
 }
@@ -680,7 +688,7 @@ button:active {
     color: rgba(255, 255, 255, 0.75);
 }
 
-input[type=file] { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+input[type=file] { position: fixed; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0.001; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -704,7 +712,7 @@ input[type=file] { position: fixed; left: -9999px; width: 1px; height: 1px; opac
     <div class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></div>
     <span id="musicTitle">赛博合成律动</span>
     <button class="mini-btn" id="musicToggleBtn">⏸️</button>
-    <button class="mini-btn" id="musicUploadMoreBtn">📂 换歌</button>
+    <label for="audioInput" class="ui-btn mini-btn" id="musicUploadMoreBtn">📂 换歌</label>
 </div>
 
 <div id="holographic-caption">
@@ -717,7 +725,7 @@ input[type=file] { position: fixed; left: -9999px; width: 1px; height: 1px; opac
 <!-- 3D 相册专属沉浸顶栏 -->
 <div class="album-controls" id="albumControls">
     <div class="album-ctrl-group">
-        <button id="albumAddPhotosBtn" style="background: rgba(0,122,255,0.38); border-color: rgba(0,122,255,0.7);">📂 导入照片</button>
+        <label for="albumInput" class="ui-btn" id="albumAddPhotosBtn" style="background: rgba(0,122,255,0.38); border-color: rgba(0,122,255,0.7);">📂 导入照片</label>
         <button id="layoutToggleBtn">🔄 布局：圆柱</button>
         <button id="albumAutoTourBtn">✨ 自动巡焦</button>
         <button id="albumBeatBurstBtn" class="active-toggle">💥 音乐爆裂</button>
@@ -733,10 +741,10 @@ input[type=file] { position: fixed; left: -9999px; width: 1px; height: 1px; opac
 <div class="ui-layer" id="ui">
     <div class="top-bar">
         <button id="backLifeBtn" onclick="window.location.href='life-lines.html'">← 返回星轨</button>
-        <button class="breath" id="uploadImgBtn">📸 传图</button>
-        <button class="breath" id="uploadVidBtn">🎥 视频</button>
+        <label for="imageInput" class="ui-btn breath" id="uploadImgBtn">📸 传图</label>
+        <label for="videoInput" class="ui-btn breath" id="uploadVidBtn">🎥 视频</label>
         <button class="breath" id="synthMusicBtn" style="background: rgba(0,255,102,0.16); border-color: var(--success);">🎹 电音律动</button>
-        <button class="breath" id="uploadAudioBtn">🎵 本地音乐</button>
+        <label for="audioInput" class="ui-btn breath" id="uploadAudioBtn">🎵 本地音乐</label>
         <button id="skyModeBtn">✨ 星空</button>
         <button id="albumModeBtn" class="breath" style="background: linear-gradient(135deg, #ff2d55, #5856d6); border: none; font-weight: 600;">🌌 3D相册</button>
         <button id="gestureToggleBtn">👋 手势控</button>
@@ -846,10 +854,10 @@ input[type=file] { position: fixed; left: -9999px; width: 1px; height: 1px; opac
     <button id="closePreviewBtn">关闭预览</button>
 </div>
 
-<input type="file" id="imageInput" multiple accept="image/*">
-<input type="file" id="videoInput" multiple accept="video/*">
-<input type="file" id="audioInput" accept="audio/*">
-<input type="file" id="albumInput" multiple accept="image/*">
+<input type="file" id="imageInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
+<input type="file" id="videoInput" multiple accept="video/*,.mp4,.mov,.webm,.m4v">
+<input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac">
+<input type="file" id="albumInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
 
 <script>
 const MicroTween = (() => {
@@ -2549,12 +2557,16 @@ function startApp() {
     function handleAudioUpload(e) {
         const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
         stopAllAudio(); ensureAudioContext();
-        currentAudioUrl = URL.createObjectURL(file); currentAudioEl = new Audio(); currentAudioEl.src = currentAudioUrl; currentAudioEl.loop = true;
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        currentAudioUrl = URL.createObjectURL(file); currentAudioEl = new Audio();
+        currentAudioEl.playsInline = true; currentAudioEl.setAttribute('playsinline', ''); currentAudioEl.preload = 'auto';
+        currentAudioEl.src = currentAudioUrl; currentAudioEl.loop = true;
         try { mediaElementSource = audioCtx.createMediaElementSource(currentAudioEl); mediaElementSource.connect(audioAnalyser); } catch (err) {}
+        dom.musicTitle.innerText = file.name.replace(/\.[^/.]+$/, ''); dom.musicPill.classList.add('active');
         currentAudioEl.play().then(() => {
-            dom.musicTitle.innerText = file.name.replace(/\.[^/.]+$/, ''); dom.musicToggleBtn.innerText = '⏸️'; dom.musicPill.classList.add('active');
+            dom.musicToggleBtn.innerText = '⏸️';
             showNotification(`🎵 正在播放：${dom.musicTitle.innerText}`);
-        }).catch(() => { showNotification('请点击右上角音乐胶囊播放键启动音频'); dom.musicPill.classList.add('active'); dom.musicToggleBtn.innerText = '▶️'; });
+        }).catch(() => { showNotification('请点击右上角音乐胶囊播放键启动音频'); dom.musicToggleBtn.innerText = '▶️'; });
     }
 
     function toggleMusicPlayback() {
@@ -2568,18 +2580,30 @@ function startApp() {
     function handleImageUpload(e) {
         const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length === 0) return;
         textures.slice(4).forEach(t => t && t.dispose()); textures = textures.slice(0, 4); params.isCustomColor = false; let loaded = 0;
+        const applyLoadedTex = tex => {
+            textures.push(tex); loaded++;
+            if (loaded === 1) {
+                currentTextureIndex = textures.length - 1;
+                if (params.mode === 'album') exitAlbumMode();
+                params.mode = 'photo'; params.lastBaseMode = 'photo'; updateParticleTexture(tex);
+                showNotification(`📸 成功载入 ${files.length} 张粒子底图`);
+            }
+        };
         files.forEach(file => {
             const url = URL.createObjectURL(file);
             new THREE.TextureLoader().load(url, tex => {
-                URL.revokeObjectURL(url); textures.push(tex); loaded++;
-                if (loaded === 1) {
-                    currentTextureIndex = textures.length - 1;
-                    if (params.mode === 'album') exitAlbumMode();
-                    params.mode = 'photo'; params.lastBaseMode = 'photo'; updateParticleTexture(tex);
-                }
+                URL.revokeObjectURL(url); applyLoadedTex(tex);
+            }, undefined, () => {
+                URL.revokeObjectURL(url);
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    new THREE.TextureLoader().load(ev.target.result, tex => applyLoadedTex(tex), undefined, () => {
+                        showNotification('⚠️ 部分图片格式暂不支持，请尝试 JPG/PNG');
+                    });
+                };
+                reader.readAsDataURL(file);
             });
         });
-        showNotification(`📸 成功载入 ${files.length} 张粒子底图`);
     }
 
     let uploadedVideoUrls = [], currentVideoIdx = 0, photoCarouselTimer = 0;
@@ -2812,18 +2836,13 @@ function startApp() {
 
     function bindEvents() {
         window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
-        document.getElementById('uploadImgBtn').addEventListener('click', () => dom.imageInput.click());
-        document.getElementById('uploadVidBtn').addEventListener('click', () => dom.videoInput.click());
         document.getElementById('synthMusicBtn').addEventListener('click', toggleSynthBeat);
-        document.getElementById('uploadAudioBtn').addEventListener('click', () => dom.audioInput.click());
         document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
-        document.getElementById('musicUploadMoreBtn').addEventListener('click', () => dom.audioInput.click());
         document.getElementById('skyModeBtn').addEventListener('click', toggleSkyMode);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
         document.getElementById('gestureToggleBtn').addEventListener('click', toggleGestureControl);
         document.getElementById('toggleUiBtn').addEventListener('click', toggleUI);
         dom.restoreUiBtn.addEventListener('click', toggleUI);
-        document.getElementById('albumAddPhotosBtn').addEventListener('click', () => dom.albumInput.click());
         document.getElementById('layoutToggleBtn').addEventListener('click', switchAlbumLayout);
         document.getElementById('albumAutoTourBtn').addEventListener('click', e => {
             albumFX.autoTour = !albumFX.autoTour;

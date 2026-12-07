@@ -682,44 +682,6 @@ button:active, .ui-btn:active {
 }
 
 /* 监控与通知浮层 */
-#fps-monitor {
-    position: fixed;
-    top: calc(70px + var(--safe-top));
-    left: 14px;
-    color: var(--success);
-    font-family: monospace;
-    font-size: 11px;
-    background: rgba(0, 0, 0, 0.65);
-    border: 1px solid rgba(0, 255, 102, 0.3);
-    padding: 4px 8px;
-    border-radius: 6px;
-    z-index: 200;
-    display: none;
-    pointer-events: none;
-}
-#recording-indicator {
-    position: fixed;
-    top: calc(70px + var(--safe-top));
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(255, 45, 85, 0.92);
-    color: #fff;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 12px;
-    display: none;
-    align-items: center;
-    gap: 6px;
-    z-index: 250;
-    pointer-events: none;
-}
-.rec-dot {
-    width: 8px;
-    height: 8px;
-    background: #fff;
-    border-radius: 50%;
-    animation: pulse 0.7s infinite alternate;
-}
 #notification {
     position: fixed;
     top: calc(76px + var(--safe-top));
@@ -823,8 +785,6 @@ body.mode-mobile .module-card {
 <div id="brand">LIMING</div>
 <canvas id="mainCanvas"></canvas>
 
-<div id="fps-monitor">FPS: 60</div>
-<div id="recording-indicator"><div class="rec-dot"></div>录制中</div>
 <div id="notification"></div>
 
 <!-- 悬浮音乐状态与快捷控制胶囊 -->
@@ -922,8 +882,8 @@ body.mode-mobile .module-card {
         <div class="slider-group">
             <div class="slider-item">
                 <label>大小</label>
-                <input type="range" id="sizeSlider" min="0.6" max="5" step="0.1" value="1.8">
-                <span class="val" id="sizeVal">1.8</span>
+                <input type="range" id="sizeSlider" min="0.6" max="5" step="0.1" value="0.9">
+                <span class="val" id="sizeVal">0.9</span>
             </div>
             <div class="slider-item">
                 <label>速度</label>
@@ -932,13 +892,13 @@ body.mode-mobile .module-card {
             </div>
             <div class="slider-item">
                 <label>光感</label>
-                <input type="range" id="glowSlider" min="0.1" max="2" step="0.1" value="1.0">
-                <span class="val" id="glowVal">1.0</span>
+                <input type="range" id="glowSlider" min="0.1" max="2" step="0.1" value="2.0">
+                <span class="val" id="glowVal">2.0</span>
             </div>
             <div class="slider-item">
                 <label>旋转</label>
-                <input type="range" id="rotSlider" min="0" max="4" step="0.1" value="1.0">
-                <span class="val" id="rotVal">1.0</span>
+                <input type="range" id="rotSlider" min="0" max="4" step="0.1" value="1.9">
+                <span class="val" id="rotVal">1.9</span>
             </div>
         </div>
     </div>
@@ -947,9 +907,8 @@ body.mode-mobile .module-card {
         <div class="settings-section-title">快捷工具箱</div>
         <div class="feature-grid">
             <button class="feature-btn" id="screenshotBtn"><i>📷</i><span>高清截图</span></button>
-            <button class="feature-btn" id="recordBtn"><i>🎬</i><span>录制视频</span></button>
             <button class="feature-btn" id="autoPlayBtn"><i>🎭</i><span>自动巡演</span></button>
-            <button class="feature-btn" id="densityBtn"><i>🔢</i><span>密度:1.6W</span></button>
+            <button class="feature-btn" id="densityBtn"><i>🔢</i><span>密度:6.0W</span></button>
             <button class="feature-btn" id="timeControlBtn"><i>⏱️</i><span>时速:1x</span></button>
             <button class="feature-btn" id="shakeBtn"><i>📳</i><span>摇一摇</span></button>
             <button class="feature-btn" id="trailBtn"><i>✨</i><span>霓虹轨迹</span></button>
@@ -957,7 +916,6 @@ body.mode-mobile .module-card {
             <button class="feature-btn" data-subpanel="presetPanel"><i>📋</i><span>主题预设</span></button>
             <button class="feature-btn" data-subpanel="colorPanel"><i>🎨</i><span>粒子调色</span></button>
             <button class="feature-btn" data-subpanel="favPanel"><i>⭐</i><span>我的收藏</span></button>
-            <button class="feature-btn" id="fpsToggleBtn"><i>📊</i><span>帧率监控</span></button>
             <button class="feature-btn" id="deviceModeMenuBtn"><i>💻</i><span>版本:自动</span></button>
         </div>
     </div>
@@ -1138,8 +1096,6 @@ function startApp() {
         intro: document.getElementById('intro'),
         ui: document.getElementById('ui'),
         restoreUiBtn: document.getElementById('restoreUiBtn'),
-        fpsMonitor: document.getElementById('fps-monitor'),
-        recIndicator: document.getElementById('recording-indicator'),
         notification: document.getElementById('notification'),
         caption: document.getElementById('holographic-caption'),
         captionTitle: document.getElementById('caption-title'),
@@ -1171,10 +1127,10 @@ function startApp() {
     ];
 
     const params = {
-        densityIndex: 2, particleCount: 16384, gridSize: 128,
+        densityIndex: 6, particleCount: 60025, gridSize: 245,
         devicePreference: (function () { try { return localStorage.getItem('liming_device_mode') || 'auto'; } catch (e) { return 'auto'; } })(),
         activeDeviceMode: 'pc',
-        size: 1.8, speed: 1.0, glow: 1.0, rotationSpeed: 1.0,
+        size: 0.9, speed: 1.0, glow: 2.0, rotationSpeed: 1.9,
         mode: 'photo', lastBaseMode: 'photo', currentModule: 'aggregate',
         isPaused: false, isTouching: false, touchNDCX: 0, touchNDCY: 0,
         timeScale: 1, showTrail: false, autoPlay: false, autoPlayInterval: null,
@@ -1279,9 +1235,7 @@ function startApp() {
     let synthActive = false, synthTimer = null, synthMasterGain = null;
     let audioBassIntensity = 1.0, audioHighIntensity = 1.0;
 
-    let mediaRecorder = null, recordedChunks = [];
     let shakeListenerBound = false, notifyTimer = null;
-    let fpsFrames = 0, fpsLastCheck = performance.now();
 
     function getGridXY(i) {
         const g = params.gridSize;
@@ -2366,7 +2320,7 @@ function startApp() {
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
 
-        const targetDensityIdx = resolved === 'mobile' ? 1 : 4;
+        const targetDensityIdx = 6;
         params.densityIndex = targetDensityIdx;
         const opt = DENSITY_OPTIONS[targetDensityIdx];
         params.particleCount = opt.count;
@@ -4091,38 +4045,6 @@ function startApp() {
         dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active');
     }
 
-    function getSupportedRecorderMime() {
-        if (typeof MediaRecorder === 'undefined') return null;
-        for (const mime of ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
-            if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(mime)) return mime;
-        }
-        return '';
-    }
-
-    function toggleRecording() {
-        const btn = document.getElementById('recordBtn');
-        if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); btn.classList.remove('active-toggle'); dom.recIndicator.style.display = 'none'; return; }
-        if (!dom.canvas.captureStream || typeof MediaRecorder === 'undefined') { showNotification('当前移动端 WebView 内核暂不支持画布直录，请使用系统录屏'); return; }
-        try {
-            recordedChunks = []; const stream = dom.canvas.captureStream(30), mimeType = getSupportedRecorderMime();
-            if (audioDest && (synthActive || (currentAudioEl && !currentAudioEl.paused))) {
-                audioDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
-            }
-            mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-            mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
-            mediaRecorder.onstop = () => {
-                const ext = (mimeType && mimeType.includes('mp4')) ? 'mp4' : 'webm';
-                const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' }), url = URL.createObjectURL(blob);
-                const a = document.createElement('a'); a.href = url; a.download = `LIMING_${Date.now()}.${ext}`;
-                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-                showNotification('🎬 视频录制已完成并导出');
-            };
-            mediaRecorder.start(); btn.classList.add('active-toggle'); dom.recIndicator.style.display = 'flex';
-            dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active');
-            showNotification('🎬 开始录制！再次点击菜单中的「录制视频」结束保存');
-        } catch (err) { showNotification('当前环境录屏受限，建议使用手机系统录屏'); }
-    }
-
     let gestureActive = false, handsDetector = null, webcamStream = null, lastHandState = 'unknown';
     function toggleGestureControl() {
         const btn = document.getElementById('gestureToggleBtn');
@@ -4511,7 +4433,6 @@ function startApp() {
         document.getElementById('rotSlider').addEventListener('input', e => { params.rotationSpeed = parseFloat(e.target.value); document.getElementById('rotVal').innerText = params.rotationSpeed.toFixed(1); });
 
         document.getElementById('screenshotBtn').addEventListener('click', takeScreenshot);
-        document.getElementById('recordBtn').addEventListener('click', toggleRecording);
         document.getElementById('autoPlayBtn').addEventListener('click', e => {
             params.autoPlay = !params.autoPlay; e.currentTarget.classList.toggle('active-toggle', params.autoPlay);
             if (params.autoPlay) {
@@ -4533,10 +4454,6 @@ function startApp() {
         document.getElementById('trailBtn').addEventListener('click', e => {
             params.showTrail = !params.showTrail; e.currentTarget.classList.toggle('active-toggle', params.showTrail);
             renderer.autoClearColor = !params.showTrail; showNotification(params.showTrail ? '✨ 真实霓虹拖尾已开启' : '霓虹拖尾已关闭');
-        });
-        document.getElementById('fpsToggleBtn').addEventListener('click', e => {
-            const visible = dom.fpsMonitor.style.display === 'block'; dom.fpsMonitor.style.display = visible ? 'none' : 'block';
-            e.currentTarget.classList.toggle('active-toggle', !visible);
         });
         document.getElementById('fullscreenBtn').addEventListener('click', () => {
             const docEl = document.documentElement;
@@ -4620,39 +4537,33 @@ function startApp() {
 
     function animate(now = performance.now()) {
         requestAnimationFrame(animate); MicroTween.update(now);
-        fpsFrames++;
-        if (now - fpsLastCheck >= 500) {
-            const fps = Math.round((fpsFrames * 1000) / (now - fpsLastCheck));
-            if (dom.fpsMonitor.style.display === 'block') dom.fpsMonitor.innerText = `FPS: ${fps}`;
-            fpsFrames = 0; fpsLastCheck = now;
-        }
         const musicPlaying = synthActive || (currentAudioEl && !currentAudioEl.paused);
         if (audioAnalyser && musicPlaying) {
             audioAnalyser.getByteFrequencyData(audioDataArray);
-            let bassSum = 0, highSum = 0;
-            for (let i = 0; i < 16; i++) bassSum += audioDataArray[i];
-            for (let i = 16; i < 64; i++) highSum += audioDataArray[i];
-            const bassNorm = bassSum / 16 / 255;
-            const highNorm = highSum / 48 / 255;
-            audioBassIntensity = 1.0 + Math.pow(bassNorm, 0.85) * 2.6;
-            audioHighIntensity = 1.0 + Math.pow(highNorm, 0.85) * 3.0;
-            if (params.mode === 'landmark') {
-                material.size = landmarkParticleSize * 1.15 * (0.85 + bassNorm * 0.45);
-                material.opacity = 0.92;
-                const beatScale = 1.0 + bassNorm * 0.14;
-                particles.scale.set(beatScale, beatScale, beatScale);
-                particles.position.z = bassNorm * 25;
-            } else if (params.mode !== 'album') {
-                material.size = params.size * 2.2 * (0.75 + bassNorm * 1.85);
-                material.opacity = Math.min(1, 0.65 + params.glow * 0.2);
-                const beatScale = 1.0 + bassNorm * 0.38;
-                particles.scale.set(beatScale, beatScale, 1.0 + highNorm * 0.65);
-                particles.position.z = bassNorm * 65;
+            if (params.mode === 'album') {
+                let bassSum = 0, highSum = 0;
+                for (let i = 0; i < 16; i++) bassSum += audioDataArray[i];
+                for (let i = 16; i < 64; i++) highSum += audioDataArray[i];
+                const bassNorm = bassSum / 16 / 255;
+                const highNorm = highSum / 48 / 255;
+                audioBassIntensity = 1.0 + Math.pow(bassNorm, 0.85) * 2.6;
+                audioHighIntensity = 1.0 + Math.pow(highNorm, 0.85) * 3.0;
+            } else {
+                audioBassIntensity = 1.0;
+                audioHighIntensity = 1.0;
+                if (particles) {
+                    particles.scale.set(1, 1, 1);
+                    particles.position.z = 0;
+                }
+                if (material) {
+                    material.size = params.mode === 'landmark' ? landmarkParticleSize * 1.15 : params.size * 2.2;
+                    material.opacity = params.mode === 'landmark' ? 0.92 : Math.min(1, 0.55 + params.glow * 0.22);
+                }
             }
             for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;
         } else {
-            audioBassIntensity += (1.0 - audioBassIntensity) * 0.1;
-            audioHighIntensity += (1.0 - audioHighIntensity) * 0.1;
+            audioBassIntensity = 1.0;
+            audioHighIntensity = 1.0;
             if (particles) {
                 particles.scale.lerp({ x: 1, y: 1, z: 1 }, 0.15);
                 particles.position.z += (0 - particles.position.z) * 0.15;

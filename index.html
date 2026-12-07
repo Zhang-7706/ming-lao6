@@ -865,6 +865,7 @@ body.mode-mobile .module-card {
         <button id="landmarkAutoTourBtn">✨ 自动巡游</button>
         <button id="landmarkColorBtn">🌈 炫彩流光</button>
         <button id="landmarkDensityBtn" style="background: rgba(255, 193, 7, 0.25); border-color: rgba(255, 215, 0, 0.6);">🔢 密度:5.0W</button>
+        <label for="landmarkPhotoInput" class="ui-btn" id="landmarkPhotoBtn" style="background: rgba(0, 200, 150, 0.28); border-color: rgba(0, 255, 180, 0.6);">📸 真图1:1复刻</label>
         <div class="landmark-tune-pill">
             <span>大小</span>
             <input type="range" id="landmarkSizeSlider" min="0.3" max="3.0" step="0.05" value="0.95">
@@ -1003,6 +1004,7 @@ body.mode-mobile .module-card {
 <input type="file" id="videoInput" multiple accept="video/*,.mp4,.mov,.webm,.m4v">
 <input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac">
 <input type="file" id="albumInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
+<input type="file" id="landmarkPhotoInput" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
 
 <script>
 const MicroTween = (() => {
@@ -2999,177 +3001,839 @@ function startApp() {
         return [c.r, c.g, c.b];
     }
 
+    const CUSTOM_LANDMARK_BUILDERS = {
+        eiffel: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 1.0, g = 0.78, b = 0.35;
+            if (m < 0.08) {
+                // 底部四大拱门
+                const side = Math.floor(u * 4);
+                const ang = v * Math.PI;
+                const R = 58;
+                const ax = Math.cos(ang) * R, ay = -145 + Math.sin(ang) * 48;
+                if (side === 0) { x = ax; z = 62; } else if (side === 1) { x = ax; z = -62; }
+                else if (side === 2) { z = ax; x = 62; } else { z = ax; x = -62; }
+                y = ay; r = 1.0; g = 0.85; b = 0.45;
+            } else if (m < 0.18) {
+                // 三层观景平台护栏
+                const tier = u < 0.45 ? 0 : (u < 0.8 ? 1 : 2);
+                const ty = tier === 0 ? -78 : (tier === 1 ? -4 : 112);
+                const tw = tier === 0 ? 116 : (tier === 1 ? 68 : 26);
+                const side = Math.floor(v * 4);
+                const pos = (s - 0.5) * tw;
+                if (side === 0) { x = pos; z = tw * 0.5; } else if (side === 1) { x = pos; z = -tw * 0.5; }
+                else if (side === 2) { z = pos; x = tw * 0.5; } else { z = pos; x = -tw * 0.5; }
+                y = ty + (sr(i * 7) - 0.5) * 8; r = 1.0; g = 0.92; b = 0.65;
+            } else {
+                // 指数曲线四棱钢架 + X形斜撑
+                const hNorm = u;
+                y = -150 + hNorm * 350;
+                const rad = hNorm > 0.88 ? 4 : (8 + 82 * Math.exp(-3.35 * hNorm));
+                const leg = Math.floor(v * 4);
+                const sx = (leg & 1) ? 1 : -1, sz = (leg & 2) ? 1 : -1;
+                if (s < 0.48) {
+                    x = sx * rad; z = sz * rad;
+                } else {
+                    const face = Math.floor(v * 4);
+                    const cross = (sr(i * 11) < 0.5 ? 1 : -1) * ((hNorm * 22) % 1 - 0.5) * 2 * rad;
+                    if (face === 0) { x = cross; z = rad; } else if (face === 1) { x = cross; z = -rad; }
+                    else if (face === 2) { z = cross; x = rad; } else { z = cross; x = -rad; }
+                }
+                const glow = 0.8 + 0.25 * Math.sin(hNorm * 12);
+                r = Math.min(1, 1.0 * glow); g = Math.min(1, 0.76 * glow); b = Math.min(1, 0.34 * glow);
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        tajmahal: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.98, g = 0.98, b = 1.0;
+            if (m < 0.16) {
+                // 大理石基座与栏杆
+                const edge = Math.floor(u * 4);
+                const p = (v - 0.5) * 230;
+                if (edge === 0) { x = p; z = 115; } else if (edge === 1) { x = p; z = -115; }
+                else if (edge === 2) { z = p; x = 115; } else { z = p; x = -115; }
+                y = -142 + s * 22; r = 0.92; g = 0.93; b = 0.96;
+            } else if (m < 0.34) {
+                // 四角三层宣礼塔
+                const tower = Math.floor(u * 4);
+                const tx = (tower & 1) ? 98 : -98, tz = (tower & 2) ? 98 : -98;
+                const t = v;
+                const rad = 11 * (1 - t * 0.42);
+                const ang = s * Math.PI * 2;
+                x = tx + Math.cos(ang) * rad; z = tz + Math.sin(ang) * rad; y = -120 + t * 145;
+                if (Math.abs((t * 3) % 1 - 0.5) < 0.06) { x = tx + Math.cos(ang) * (rad + 4); z = tz + Math.sin(ang) * (rad + 4); r = 1; g = 0.85; b = 0.5; }
+            } else if (m < 0.65) {
+                // 中心主体 + 伊万巨型拱门
+                const side = Math.floor(u * 4);
+                const w = 128, h = 88;
+                const px = (v - 0.5) * w, py = -120 + s * h;
+                if (side === 0) { x = px; z = 64; } else if (side === 1) { x = px; z = -64; }
+                else if (side === 2) { z = px; x = 64; } else { z = px; x = -64; }
+                y = py;
+                if (Math.abs(px) < 26 && py < -48 && (px * px + (py + 75) * (py + 75) < 680)) {
+                    r = 1.0; g = 0.82; b = 0.55;
+                }
+            } else {
+                // 经典洋葱头主穹顶 + 莲花宝顶
+                if (u > 0.92) {
+                    x = (v - 0.5) * 4; z = (s - 0.5) * 4; y = 42 + u * 38; r = 1.0; g = 0.84; b = 0.25;
+                } else {
+                    const ang = (s < 0.5) ? (Math.floor(u * 20) / 20) * Math.PI * 2 : u * Math.PI * 2;
+                    const phi = v * Math.PI * 0.72;
+                    const rad = 48 * Math.sin(phi * 1.12 + 0.25);
+                    x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; y = -32 + (1 - Math.cos(phi)) * 58;
+                }
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        sydney: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.98, g = 0.99, b = 1.0;
+            if (m < 0.16) {
+                // 海港基座平台
+                x = (u - 0.5) * 260; z = (v - 0.5) * 140; y = -125 + s * 16;
+                r = 0.65; g = 0.72; b = 0.8;
+            } else {
+                // 6组球面切片白帆贝壳（带竖向肋线 + 内部暖金玻璃幕墙）
+                const shells = [
+                    [-85, -10, 15, 72, 95, 1], [-45, -10, -10, 88, 125, 1], [-5, -10, 18, 76, 105, 1],
+                    [40, -10, -15, 82, 118, -1], [82, -10, 10, 68, 92, -1], [115, -10, -5, 52, 72, -1]
+                ];
+                const sh = shells[Math.floor(u * shells.length)];
+                const [cx, cy, cz, sw, shH, dir] = sh;
+                const rib = (s < 0.55) ? (Math.floor(v * 14) / 14) : v;
+                const ang = rib * Math.PI * 0.52;
+                const arc = sr(i * 7) * Math.PI;
+                x = cx + Math.sin(ang) * sw * 0.55 * dir;
+                y = -110 + Math.sin(arc) * Math.cos(ang * 0.6) * shH;
+                z = cz + Math.cos(arc) * sw * 0.45;
+                if (ang < 0.08) { r = 1.0; g = 0.78; b = 0.35; }
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        colosseum: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.92, g = 0.82, b = 0.68;
+            if (m < 0.75) {
+                // 4层36孔椭圆拱券外墙
+                const arches = 36;
+                const seg = Math.floor(u * arches);
+                const loc = u * arches - seg;
+                const ang = ((seg + loc) / arches) * Math.PI * 2;
+                const tier = Math.floor(v * 4);
+                const rx = 132, rz = 104;
+                // 经典残缺轮廓：后半部分保留4层，前侧保留2-3层
+                const maxTier = Math.sin(ang) > -0.2 ? 4 : 2;
+                if (tier >= maxTier) {
+                    x = Math.cos(ang) * (rx - 18); z = Math.sin(ang) * (rz - 18); y = -110 + s * 22;
+                } else {
+                    const archH = tier < 3 ? Math.sin(loc * Math.PI) * 24 : 20;
+                    y = -115 + tier * 36 + (s < 0.35 ? 34 : archH);
+                    x = Math.cos(ang) * rx; z = Math.sin(ang) * rz;
+                }
+            } else {
+                // 内部阶梯看台碗状结构
+                const ang = u * Math.PI * 2;
+                const step = Math.floor(v * 10) / 10;
+                const rx = 62 + step * 58, rz = 46 + step * 48;
+                x = Math.cos(ang) * rx; z = Math.sin(ang) * rz; y = -115 + step * 75;
+                r = 0.82; g = 0.7; b = 0.56;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        goldengate: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.92, g = 0.25, b = 0.2;
+            if (m < 0.28) {
+                // 桥面钢桁架
+                x = (u - 0.5) * 380; y = -58 + (v - 0.5) * 10; z = (s - 0.5) * 34;
+                r = 0.95; g = 0.32; b = 0.22;
+            } else if (m < 0.62) {
+                // 双Art-Deco阶梯主塔
+                const tx = u < 0.5 ? -95 : 95;
+                const col = v < 0.5 ? -15 : 15;
+                const h = s;
+                const w = 14 * (1 - h * 0.42);
+                y = -125 + h * 220;
+                if (sr(i * 9) < 0.25 && (Math.abs(h - 0.45) < 0.04 || Math.abs(h - 0.72) < 0.04 || h > 0.95)) {
+                    x = tx + (sr(i * 11) - 0.5) * 10; z = (sr(i * 13) - 0.5) * 30;
+                } else {
+                    x = tx + (sr(i * 11) - 0.5) * w; z = col + (sr(i * 13) - 0.5) * w;
+                }
+            } else {
+                // 抛物线主缆 + 垂直吊索
+                const sideZ = v < 0.5 ? -15 : 15;
+                if (s < 0.55) {
+                    x = (u - 0.5) * 380;
+                    const d = Math.abs(x) < 95 ? (x / 95) : ((Math.abs(x) - 95) / 95 - 1);
+                    y = -52 + (d * d) * 145;
+                    z = sideZ; r = 1.0; g = 0.55; b = 0.22;
+                } else {
+                    const colX = (Math.floor(u * 28) / 28 - 0.5) * 380;
+                    const d = Math.abs(colX) < 95 ? (colX / 95) : ((Math.abs(colX) - 95) / 95 - 1);
+                    const topY = -52 + (d * d) * 145;
+                    x = colX; z = sideZ; y = -58 + sr(i * 7) * (topY + 58);
+                    r = 1.0; g = 0.72; b = 0.45;
+                }
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        cantontower: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3);
+            const t = v;
+            const y = -150 + t * 300;
+            const waist = 1.0 - 0.48 * Math.sin(t * Math.PI);
+            const rad = 46 * waist * (1 - t * 0.25);
+            const dir = s < 0.5 ? 1 : -1;
+            const ang = (Math.floor(u * 24) / 24) * Math.PI * 2 + t * Math.PI * 1.9 * dir;
+            const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+            const hue = (t * 0.85) % 1;
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = 0.55 + 0.45 * Math.sin(hue * 6.28);
+            cArr[i * 3 + 1] = 0.55 + 0.45 * Math.sin(hue * 6.28 + 2.09);
+            cArr[i * 3 + 2] = 0.55 + 0.45 * Math.sin(hue * 6.28 + 4.18);
+        },
+        birdsnest: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3);
+            const rib = Math.floor(u * 28);
+            const dir = (rib % 2 === 0) ? 1 : -1;
+            const t = v;
+            const ang = (rib / 28) * Math.PI * 2 + t * 1.35 * dir;
+            const bowl = Math.sin(t * Math.PI * 0.85);
+            const rx = 128 * (0.72 + 0.28 * bowl), rz = 98 * (0.72 + 0.28 * bowl);
+            const x = Math.cos(ang) * rx, z = Math.sin(ang) * rz, y = -95 + t * 88;
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            const inner = s < 0.35;
+            cArr[i * 3] = inner ? 1.0 : 0.92;
+            cArr[i * 3 + 1] = inner ? 0.32 : 0.78;
+            cArr[i * 3 + 2] = inner ? 0.38 : 0.82;
+        },
+        greatwall: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            const x = (u - 0.5) * 380;
+            const ridgeZ = Math.sin(x * 0.016) * 58;
+            const ridgeY = -65 + Math.cos(x * 0.013) * 42;
+            let px = x, py = ridgeY, pz = ridgeZ, r = 0.82, g = 0.75, b = 0.68;
+            if (m < 0.25 && (Math.abs(x + 120) < 18 || Math.abs(x) < 20 || Math.abs(x - 120) < 18)) {
+                // 烽火台敌楼
+                const cx = Math.abs(x + 120) < 18 ? -120 : (Math.abs(x) < 20 ? 0 : 120);
+                const cz = Math.sin(cx * 0.016) * 58;
+                const cy = -65 + Math.cos(cx * 0.013) * 42;
+                px = cx + (v - 0.5) * 38; pz = cz + (s - 0.5) * 38; py = cy + sr(i * 7) * 52;
+                r = 0.98; g = 0.86; b = 0.65;
+            } else {
+                pz = ridgeZ + (v < 0.5 ? -10 : 10);
+                py = ridgeY + s * 28 + (s > 0.82 && Math.floor(x / 10) % 2 === 0 ? 7 : 0);
+            }
+            tArr[i * 3] = px; tArr[i * 3 + 1] = py; tArr[i * 3 + 2] = pz;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        forbidden: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 1.0, g = 0.8, b = 0.2;
+            if (m < 0.28) {
+                // 三层汉白玉须弥座 + 望柱栏杆
+                const tier = Math.floor(u * 3);
+                const w = 245 - tier * 24, d = 135 - tier * 16;
+                const side = Math.floor(v * 4);
+                const p = (s - 0.5) * 2;
+                if (side < 2) { x = p * w * 0.5; z = (side === 0 ? 0.5 : -0.5) * d; }
+                else { z = p * d * 0.5; x = (side === 2 ? 0.5 : -0.5) * w; }
+                y = -135 + tier * 15 + sr(i * 7) * 12;
+                r = 0.96; g = 0.96; b = 0.98;
+            } else if (m < 0.52) {
+                // 朱红宫殿立柱与宫墙
+                const col = Math.floor(u * 10);
+                const side = v < 0.5 ? 1 : -1;
+                x = -85 + col * 19; z = side * 44; y = -90 + s * 58;
+                r = 0.85; g = 0.12; b = 0.16;
+            } else {
+                // 双层琉璃瓦飞檐翘角屋顶
+                const upper = m > 0.76;
+                const w = upper ? 185 : 225, d = upper ? 95 : 120;
+                const baseY = upper ? -2 : -32;
+                const t = v;
+                const rx = (1 - t * 0.75) * w * 0.5, rz = (1 - t * 0.75) * d * 0.5;
+                const side = Math.floor(u * 4);
+                const pos = (s - 0.5) * 2;
+                if (side === 0) { x = pos * rx; z = rz; } else if (side === 1) { x = pos * rx; z = -rz; }
+                else if (side === 2) { z = pos * rz; x = rx; } else { z = pos * rz; x = -rx; }
+                const eaveLift = Math.pow(Math.abs(pos), 2.5) * 18 * (1 - t);
+                y = baseY + t * 44 + eaveLift;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        burj: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3);
+            const hNorm = v;
+            const y = -150 + hNorm * 355;
+            if (hNorm > 0.85) {
+                tArr[i * 3] = (u - 0.5) * 4; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = (s - 0.5) * 4;
+                cArr[i * 3] = 0.9; cArr[i * 3 + 1] = 0.98; cArr[i * 3 + 2] = 1.0;
+                return;
+            }
+            const wing = Math.floor(u * 3);
+            const wingLen = (wing === 0 ? 58 : (wing === 1 ? 48 : 38)) * Math.max(0.08, 1 - hNorm * 1.05);
+            const angle = wing * 2.0944 + Math.floor(hNorm * 24) * 0.04;
+            const dist = s * wingLen;
+            const width = (1 - s * 0.5) * 14 * (1 - hNorm * 0.6);
+            const nx = Math.cos(angle) * dist - Math.sin(angle) * ((sr(i * 7) - 0.5) * width);
+            const nz = Math.sin(angle) * dist + Math.cos(angle) * ((sr(i * 7) - 0.5) * width);
+            tArr[i * 3] = nx; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = nz;
+            const lit = (Math.floor(hNorm * 45) % 3 === 0);
+            cArr[i * 3] = lit ? 0.75 : 0.25; cArr[i * 3 + 1] = lit ? 0.95 : 0.75; cArr[i * 3 + 2] = 1.0;
+        },
+        londoneye: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.35, g = 0.85, b = 1.0;
+            if (m < 0.14) {
+                // A形支撑巨柱
+                const leg = u < 0.5 ? -1 : 1;
+                x = leg * (1 - v) * 48; y = -140 + v * 155; z = -22 - (1 - v) * 45;
+                r = 0.85; g = 0.88; b = 0.92;
+            } else if (m < 0.36) {
+                // 32条辐条钢索
+                const spoke = Math.floor(u * 32);
+                const ang = (spoke / 32) * Math.PI * 2;
+                const rad = v * 105;
+                x = Math.cos(ang) * rad; y = 15 + Math.sin(ang) * rad; z = (s - 0.5) * 8;
+                r = 0.7; g = 0.9; b = 1.0;
+            } else if (m < 0.65) {
+                // 32个发光观景太空舱
+                const cap = Math.floor(u * 32);
+                const ang = (cap / 32) * Math.PI * 2;
+                const cx = Math.cos(ang) * 112, cy = 15 + Math.sin(ang) * 112;
+                x = cx + (v - 0.5) * 12; y = cy + (s - 0.5) * 10; z = (sr(i * 7) - 0.5) * 14;
+                r = 1.0; g = 0.35; b = 0.65;
+            } else {
+                const ang = u * Math.PI * 2;
+                const rad = v < 0.5 ? 105 : 96;
+                x = Math.cos(ang) * rad; y = 15 + Math.sin(ang) * rad; z = (s - 0.5) * 12;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        templeheaven: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.15, g = 0.65, b = 1.0;
+            if (m < 0.28) {
+                // 三层圆形汉白玉祈谷坛
+                const tier = Math.floor(u * 3);
+                const rad = 98 - tier * 16;
+                const ang = v * Math.PI * 2;
+                x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; y = -132 + tier * 16 + s * 12;
+                r = 0.96; g = 0.97; b = 1.0;
+            } else if (m < 0.48) {
+                // 朱红圆柱殿身
+                const ang = (Math.floor(u * 18) / 18) * Math.PI * 2;
+                x = Math.cos(ang) * 52; z = Math.sin(ang) * 52; y = -82 + v * 52;
+                r = 0.88; g = 0.15; b = 0.2;
+            } else {
+                // 三重蓝色琉璃瓦攒尖顶 + 黄金宝顶
+                if (u > 0.94) {
+                    x = Math.cos(v * 6.28) * 6; z = Math.sin(v * 6.28) * 6; y = 102 + s * 22;
+                    r = 1.0; g = 0.84; b = 0.2;
+                } else {
+                    const tier = Math.floor(u * 3);
+                    const baseY = -30 + tier * 38;
+                    const maxR = 72 - tier * 16;
+                    const t = v;
+                    const rad = maxR * (1 - t * 0.72);
+                    const ang = (s < 0.5 ? (Math.floor(sr(i * 7) * 24) / 24) : sr(i * 7)) * Math.PI * 2;
+                    x = Math.cos(ang) * rad; z = Math.sin(ang) * rad;
+                    y = baseY + t * 38 + Math.pow(1 - t, 3) * 8;
+                }
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        liberty: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.28, g = 0.85, b = 0.78;
+            if (m < 0.22) {
+                // 十一角星形要塞底座 + 花岗岩基座
+                const ang = u * Math.PI * 2;
+                const star = 1.0 + 0.22 * Math.cos(ang * 11);
+                const rad = (v < 0.5 ? 62 * star : 36);
+                x = Math.cos(ang) * rad; z = Math.sin(ang) * rad;
+                y = v < 0.5 ? (-150 + s * 28) : (-122 + s * 68);
+                r = 0.62; g = 0.66; b = 0.72;
+            } else if (m < 0.72) {
+                // 长袍垂坠褶皱女神像
+                const t = v;
+                const fold = 1.0 + 0.14 * Math.sin(u * Math.PI * 16 + t * 4);
+                const rad = (24 * (1 - t * 0.42)) * fold;
+                const ang = u * Math.PI * 2;
+                x = Math.cos(ang) * rad; z = Math.sin(ang) * rad * 0.82; y = -54 + t * 128;
+            } else if (m < 0.86) {
+                // 高举火炬的右臂与熊熊金焰
+                const t = v;
+                if (t < 0.78) {
+                    const ang = u * Math.PI * 2;
+                    x = 18 + t * 22 + Math.cos(ang) * 6; z = 6 + Math.sin(ang) * 6; y = 55 + t * 78;
+                } else {
+                    const ft = (t - 0.78) / 0.22;
+                    const ang = u * Math.PI * 2;
+                    const fr = 11 * Math.sin(ft * Math.PI);
+                    x = 36 + Math.cos(ang) * fr; z = 6 + Math.sin(ang) * fr; y = 122 + ft * 28;
+                    r = 1.0; g = 0.72 + ft * 0.25; b = 0.15;
+                }
+            } else {
+                // 头部与七道光芒王冠
+                if (u < 0.45) {
+                    const ray = Math.floor(v * 7);
+                    const ang = -1.2 + ray * 0.4;
+                    const len = s * 26;
+                    x = Math.sin(ang) * (12 + len); y = 88 + Math.cos(ang) * (12 + len); z = 4;
+                    r = 0.65; g = 1.0; b = 0.92;
+                } else {
+                    const ang = u * Math.PI * 2, phi = v * Math.PI;
+                    x = Math.cos(ang) * Math.sin(phi) * 11; z = Math.sin(ang) * Math.sin(phi) * 11; y = 84 + Math.cos(phi) * 13;
+                }
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        pearl: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.9, g = 0.55, b = 1.0;
+            if (m < 0.24) {
+                // 三根斜向巨型空间桁架立柱
+                const leg = Math.floor(u * 3);
+                const ang = leg * 2.0944;
+                const t = v;
+                const rad = 64 * (1 - t * 0.68);
+                x = Math.cos(ang) * rad + (s - 0.5) * 6; z = Math.sin(ang) * rad + (sr(i * 7) - 0.5) * 6;
+                y = -150 + t * 92; r = 0.8; g = 0.72; b = 1.0;
+            } else if (m < 0.52) {
+                // 下球体（50米直径玫红明珠，带经纬格线）
+                const ang = (s < 0.5 ? (Math.floor(u * 18) / 18) : u) * Math.PI * 2;
+                const phi = (s >= 0.5 ? (Math.floor(v * 10) / 10) : v) * Math.PI;
+                x = Math.cos(ang) * Math.sin(phi) * 38; z = Math.sin(ang) * Math.sin(phi) * 38; y = -58 + Math.cos(phi) * 38;
+                r = 1.0; g = 0.25; b = 0.55;
+            } else if (m < 0.72) {
+                // 三根垂直中柱
+                const col = Math.floor(u * 3);
+                const ang = col * 2.0944;
+                x = Math.cos(ang) * 16 + (s - 0.5) * 4; z = Math.sin(ang) * 16 + (sr(i * 7) - 0.5) * 4;
+                y = -20 + v * 115;
+            } else if (m < 0.88) {
+                // 上球体与太空舱
+                const upper = u < 0.72;
+                const cy = upper ? 72 : 138, rad = upper ? 24 : 11;
+                const ang = v * Math.PI * 2, phi = s * Math.PI;
+                x = Math.cos(ang) * Math.sin(phi) * rad; z = Math.sin(ang) * Math.sin(phi) * rad; y = cy + Math.cos(phi) * rad;
+                r = 1.0; g = upper ? 0.4 : 0.85; b = upper ? 0.65 : 0.3;
+            } else {
+                x = (u - 0.5) * 3; z = (s - 0.5) * 3; y = 148 + v * 65; r = 1.0; g = 0.95; b = 1.0;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        taipei101: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3);
+            const hNorm = v;
+            const y = -150 + hNorm * 340;
+            if (hNorm > 0.84) {
+                tArr[i * 3] = (u - 0.5) * 4; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = (s - 0.5) * 4;
+                cArr[i * 3] = 0.9; cArr[i * 3 + 1] = 1.0; cArr[i * 3 + 2] = 0.98;
+                return;
+            }
+            let hw = 32;
+            if (hNorm < 0.22) {
+                hw = 54 * (1 - hNorm * 1.45);
+            } else {
+                const seg = ((hNorm - 0.22) / 0.62) * 8;
+                const local = seg - Math.floor(seg);
+                hw = 26 + local * 11;
+            }
+            const side = Math.floor(u * 4);
+            const pos = (s - 0.5) * 2 * hw;
+            let x = 0, z = 0;
+            if (side === 0) { x = pos; z = hw; } else if (side === 1) { x = pos; z = -hw; }
+            else if (side === 2) { z = pos; x = hw; } else { z = pos; x = -hw; }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            const rim = Math.abs(pos) > hw * 0.85 ? 1.2 : 0.85;
+            cArr[i * 3] = Math.min(1, 0.22 * rim); cArr[i * 3 + 1] = Math.min(1, 0.85 * rim); cArr[i * 3 + 2] = Math.min(1, 0.78 * rim);
+        },
+        shanghaitower: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3);
+            const t = v;
+            const y = -150 + t * 335;
+            const twist = t * 2.1; // 120度螺旋扭转
+            const baseR = 54 * (1 - t * 0.45);
+            const ang = (s < 0.45 ? (Math.floor(u * 15) / 15) : u) * Math.PI * 2;
+            const tri = 1.0 + 0.16 * Math.cos(ang * 3);
+            const rx = Math.cos(ang + twist) * baseR * tri, rz = Math.sin(ang + twist) * baseR * tri;
+            tArr[i * 3] = rx; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = rz;
+            const skyLobby = Math.abs((t * 8) % 1 - 0.5) < 0.04;
+            cArr[i * 3] = skyLobby ? 1.0 : 0.35; cArr[i * 3 + 1] = skyLobby ? 0.95 : 0.82; cArr[i * 3 + 2] = 1.0;
+        },
+        petronas: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.82, g = 0.96, b = 1.0;
+            if (m < 0.1) {
+                // 41-42层双塔空中天桥
+                x = (u - 0.5) * 116; y = 12 + (v < 0.5 ? 0 : 8); z = (s - 0.5) * 14;
+                r = 1.0; g = 0.88; b = 0.45;
+            } else {
+                const tx = u < 0.5 ? -58 : 58;
+                const t = v;
+                y = -150 + t * 330;
+                const rad = t > 0.84 ? (1 - (t - 0.84) / 0.16) * 8 : 34 * (1 - Math.floor(t * 5) * 0.13);
+                const ang = (s < 0.5 ? (Math.floor(sr(i * 7) * 16) / 16) : sr(i * 7)) * Math.PI * 2;
+                const star = 1.0 + 0.14 * Math.cos(ang * 8);
+                x = tx + Math.cos(ang) * rad * star; z = Math.sin(ang) * rad * star;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        marinabay: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.55, g = 0.88, b = 1.0;
+            if (m < 0.34) {
+                // 顶部巨型空中花园船体
+                const nx = (u - 0.5) * 2;
+                x = nx * 148;
+                const hullW = 36 * Math.sqrt(Math.max(0.05, 1 - nx * nx * 0.85));
+                z = (v - 0.5) * hullW;
+                y = 66 + s * 16 + (nx > 0.6 ? (nx - 0.6) * 25 : 0);
+                r = 1.0; g = 0.85; b = 0.38;
+            } else {
+                // 三座标志性斜倾双腿塔楼
+                const tower = Math.floor(u * 3);
+                const cx = (tower - 1) * 86;
+                const t = v;
+                const leg = s < 0.5 ? -1 : 1;
+                const curve = leg * (1 - t) * 14;
+                x = cx + (sr(i * 7) - 0.5) * 26;
+                z = curve + (sr(i * 11) - 0.5) * 10;
+                y = -140 + t * 206;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        sagrada: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.98, g = 0.78, b = 0.45;
+            if (m < 0.25) {
+                // 诞生立面三重门廊
+                x = (u - 0.5) * 160; y = -140 + v * 85; z = 36 + (s - 0.5) * 32;
+                r = 0.92; g = 0.68; b = 0.42;
+            } else {
+                // 5座高迪抛物线镂空尖塔
+                const towers = [[-62, 22, 185], [-22, 26, 210], [22, 26, 210], [62, 22, 185], [0, -24, 265]];
+                const tw = towers[Math.floor(u * towers.length)];
+                const t = v;
+                const rad = 16 * Math.pow(1 - t * 0.85, 0.65);
+                const ang = (s < 0.5 ? (Math.floor(sr(i * 7) * 12) / 12) : sr(i * 7)) * Math.PI * 2;
+                x = tw[0] + Math.cos(ang) * rad; z = tw[1] + Math.sin(ang) * rad; y = -110 + t * tw[2];
+                if (t > 0.92) { r = 1.0; g = 0.92; b = 0.55; }
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        basil: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 1, g = 0.3, b = 0.3;
+            if (m < 0.28) {
+                // 红砖底座与拱门
+                const side = Math.floor(u * 4);
+                const p = (v - 0.5) * 155;
+                if (side < 2) { x = p; z = (side === 0 ? 77 : -77); } else { z = p; x = (side === 2 ? 77 : -77); }
+                y = -140 + s * 78; r = 0.88; g = 0.25; b = 0.25;
+            } else {
+                // 中心尖顶 + 8座糖果螺旋洋葱头穹顶
+                const domes = [
+                    [0, 35, 0, 28, 85, [1.0, 0.82, 0.2]],
+                    [-54, -20, 42, 24, 48, [0.1, 0.88, 0.55]], [54, -20, 42, 24, 48, [0.15, 0.65, 1.0]],
+                    [-54, -20, -42, 24, 48, [1.0, 0.28, 0.55]], [54, -20, -42, 24, 48, [0.68, 0.35, 1.0]],
+                    [0, -25, 68, 20, 42, [1.0, 0.55, 0.15]], [0, -25, -68, 20, 42, [0.2, 0.92, 0.88]]
+                ];
+                const dm = domes[Math.floor(u * domes.length)];
+                const phi = v * Math.PI * 0.85;
+                const ang = s * Math.PI * 2;
+                const rad = dm[3] * Math.sin(phi * 1.1 + 0.2);
+                x = dm[0] + Math.cos(ang) * rad; z = dm[2] + Math.sin(ang) * rad;
+                y = dm[1] + (1 - Math.cos(phi)) * dm[4] * 0.65;
+                const stripe = Math.sin(ang * 6 + phi * 5) > 0 ? 1.15 : 0.75;
+                r = Math.min(1, dm[5][0] * stripe); g = Math.min(1, dm[5][1] * stripe); b = Math.min(1, dm[5][2] * stripe);
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        pisa: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3);
+            const t = v;
+            const y = -140 + t * 280;
+            const tiltX = (y + 140) * 0.085; // 经典倾斜角
+            const tier = Math.floor(t * 7);
+            const rad = tier === 6 ? 26 : 34;
+            const cols = 16;
+            const ang = (s < 0.55 ? (Math.floor(u * cols) / cols) : u) * Math.PI * 2;
+            const x = tiltX + Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+            const isCornice = Math.abs((t * 7) % 1 - 0.5) > 0.42;
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = isCornice ? 1.0 : 0.94; cArr[i * 3 + 1] = isCornice ? 0.92 : 0.93; cArr[i * 3 + 2] = isCornice ? 0.72 : 0.9;
+        },
+        bigben: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.88, g = 0.72, b = 0.48;
+            if (m < 0.55) {
+                // 哥特石砌钟楼塔身竖向窗格线条
+                const side = Math.floor(u * 4);
+                const p = (Math.floor(v * 8) / 7 - 0.5) * 48;
+                if (side < 2) { x = p; z = (side === 0 ? 24 : -24); } else { z = p; x = (side === 2 ? 24 : -24); }
+                y = -150 + s * 205;
+            } else if (m < 0.76) {
+                // 四面发光黄金钟面
+                const face = Math.floor(u * 4);
+                const ang = v * Math.PI * 2, rad = Math.sqrt(s) * 18;
+                const cx = Math.cos(ang) * rad, cy = 76 + Math.sin(ang) * rad;
+                if (face === 0) { x = cx; z = 27; } else if (face === 1) { x = cx; z = -27; }
+                else if (face === 2) { z = cx; x = 27; } else { z = cx; x = -27; }
+                y = cy; r = 1.0; g = 0.94; b = 0.62;
+            } else {
+                // 尖耸哥特锥顶
+                const t = v;
+                const half = 26 * (1 - t);
+                const side = Math.floor(u * 4);
+                const p = (s - 0.5) * 2 * half;
+                if (side === 0) { x = p; z = half; } else if (side === 1) { x = p; z = -half; }
+                else if (side === 2) { z = p; x = half; } else { z = p; x = -half; }
+                y = 98 + t * 102; r = 0.45; g = 0.52; b = 0.68;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        louvre: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.65, g = 0.92, b = 1.0;
+            if (m < 0.65) {
+                // 贝聿铭菱形钢网玻璃金字塔
+                const t = v;
+                const half = 92 * (1 - t);
+                const side = Math.floor(u * 4);
+                const diag = ((Math.floor(s * 14) / 14) - 0.5) * 2 * half;
+                if (side === 0) { x = diag; z = half; } else if (side === 1) { x = diag; z = -half; }
+                else if (side === 2) { z = diag; x = half; } else { z = diag; x = -half; }
+                y = -110 + t * 142;
+                const edge = Math.abs(diag) > half * 0.92;
+                r = edge ? 1.0 : 0.55; g = edge ? 0.95 : 0.9; b = 1.0;
+            } else {
+                // 拿破仑庭院三翼古典宫殿
+                const wing = Math.floor(u * 3);
+                if (wing === 0) { x = (v - 0.5) * 260; z = -125 + (s - 0.5) * 32; }
+                else if (wing === 1) { x = -145 + (s - 0.5) * 32; z = (v - 0.5) * 190 - 20; }
+                else { x = 145 + (s - 0.5) * 32; z = (v - 0.5) * 190 - 20; }
+                y = -110 + sr(i * 7) * 68; r = 0.95; g = 0.82; b = 0.55;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        },
+        fast: (i, n, tArr, cArr) => {
+            const u = sr(i * 5 + 1), v = sr(i * 5 + 2), s = sr(i * 5 + 3), m = sr(i * 5 + 4);
+            let x = 0, y = 0, z = 0, r = 0.3, g = 0.85, b = 1.0;
+            if (m < 0.78) {
+                // 500米口径球面射电望远镜反射面（同心环索 + 径向肋骨）
+                const rad = (s < 0.5 ? (Math.floor(v * 16) / 16) : Math.sqrt(v)) * 135;
+                const ang = (s >= 0.5 ? (Math.floor(u * 30) / 30) : u) * Math.PI * 2;
+                x = Math.cos(ang) * rad; z = Math.sin(ang) * rad;
+                y = -95 + (rad * rad) / 260;
+            } else if (m < 0.92) {
+                // 6座周边馈源支撑塔 + 拉索
+                const tw = Math.floor(u * 6);
+                const ang = (tw / 6) * Math.PI * 2;
+                if (s < 0.5) {
+                    x = Math.cos(ang) * 138; z = Math.sin(ang) * 138; y = -25 + v * 90;
+                } else {
+                    const rad = 138 * (1 - v);
+                    x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; y = 65 - v * 45;
+                }
+                r = 1.0; g = 0.82; b = 0.28;
+            } else {
+                const ang = u * Math.PI * 2, rad = Math.sqrt(v) * 14;
+                x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; y = 18 + s * 12;
+                r = 1.0; g = 0.3; b = 0.5;
+            }
+            tArr[i * 3] = x; tArr[i * 3 + 1] = y; tArr[i * 3 + 2] = z;
+            cArr[i * 3] = r; cArr[i * 3 + 1] = g; cArr[i * 3 + 2] = b;
+        }
+    };
+
     function buildLandmarkTargets(idx) {
         const lm = LANDMARKS[idx];
         const count = params.particleCount;
         landmarkTargets = new Float32Array(count * 3);
         landmarkColors = new Float32Array(count * 3);
 
-        // 88% 建筑主体（边缘+骨架+窗格高度集中），12% 水面/广场倒影与星环底座（营造“一眼万年”全息博物馆感）
+        // 88% 建筑主体（优先使用旗舰精密参数化模型），12% 镜面水影倒影与星环底座
         const mainCount = Math.floor(count * 0.88);
-        const totalWeight = lm.parts.reduce((s, pt) => s + (pt[8] || 1), 0);
-        const jitter = (1.0 - landmarkFocus) * 5.0;
-        let pIdx = 0;
-
-        lm.parts.forEach((pt, partIdx) => {
-            const [type, cx, cy, cz, w, h, d, hex, weight = 1] = pt;
-            const share = partIdx === lm.parts.length - 1 ? (mainCount - pIdx) : Math.max(1, Math.round((weight / totalWeight) * mainCount));
-            const [cr, cg, cb] = hexToRgb01(hex);
-            for (let k = 0; k < share && pIdx < mainCount; k++, pIdx++) {
-                const i3 = pIdx * 3;
-                const u = sr(pIdx * 5 + 1), v = sr(pIdx * 5 + 2), s = sr(pIdx * 5 + 3), m = sr(pIdx * 5 + 4);
-                let px = 0, py = 0, pz = 0, lum = 1.0;
-
-                if (type === 'box') {
-                    // 65% 集中于12条棱线与窗格肋线，35% 立体墙面微光点缀
-                    if (m < 0.35) {
-                        const edge = Math.floor(u * 12);
-                        const t = v - 0.5;
-                        const sx = (edge & 1) ? 0.5 : -0.5, sz = (edge & 2) ? 0.5 : -0.5;
-                        if (edge < 4) { px = sx * w; pz = sz * d; py = t * h; }
-                        else if (edge < 8) { py = sx * h; pz = sz * d; px = t * w; }
-                        else { py = sx * h; px = sz * w; pz = t * d; }
-                        lum = 1.25;
-                    } else if (m < 0.68) {
-                        // 建筑立面窗格/柱廊网格
-                        const cols = Math.max(3, Math.round(w / 24));
-                        const rows = Math.max(2, Math.round(h / 22));
-                        const face = Math.floor(u * 4);
-                        const gx = (Math.floor(v * cols) / (cols - 1) - 0.5);
-                        const gy = (Math.floor(s * rows) / (rows - 1) - 0.5);
-                        if (face === 0) { px = gx * w * 0.92; py = gy * h * 0.88; pz = 0.5 * d; }
-                        else if (face === 1) { px = gx * w * 0.92; py = gy * h * 0.88; pz = -0.5 * d; }
-                        else if (face === 2) { pz = gx * d * 0.92; py = gy * h * 0.88; px = 0.5 * w; }
-                        else { pz = gx * d * 0.92; py = gy * h * 0.88; px = -0.5 * w; }
-                        lum = 1.15;
-                    } else {
-                        const face = Math.floor(u * 6);
-                        const a = (v - 0.5), b = (s - 0.5);
-                        if (face < 2) { px = (face === 0 ? -0.5 : 0.5) * w; py = a * h; pz = b * d; }
-                        else if (face < 4) { py = (face === 2 ? -0.5 : 0.5) * h; px = a * w; pz = b * d; }
-                        else { pz = (face === 4 ? -0.5 : 0.5) * d; px = a * w; py = b * h; }
-                        lum = 0.72;
-                    }
-                } else if (type === 'cyl') {
-                    // 集中于纵柱棱线与水平环箍
-                    const ribs = 16;
-                    const ang = (m < 0.55) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
-                    const yT = (m >= 0.55 && m < 0.78) ? (Math.floor(v * 8) / 7 - 0.5) : (v - 0.5);
-                    px = Math.cos(ang) * w * 0.5; pz = Math.sin(ang) * d * 0.5; py = yT * h;
-                    lum = m < 0.78 ? 1.15 : 0.78;
-                } else if (type === 'cone') {
-                    // 斜向钢骨肋线 + 水平层圈
-                    const ribs = 12;
-                    const ang = (m < 0.6) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
-                    const t = (m >= 0.6 && m < 0.8) ? Math.floor(v * 10) / 9 : v;
-                    const rad = 0.5 * (1 - t);
-                    px = Math.cos(ang) * w * rad; pz = Math.sin(ang) * d * rad; py = (t - 0.5) * h;
-                    lum = m < 0.8 ? 1.18 : 0.76;
-                } else if (type === 'pyr') {
-                    // 四条斜棱与水平阶梯线高度集中
-                    const t = (m < 0.35) ? Math.floor(v * 14) / 13 : v;
-                    const half = 0.5 * (1 - t);
-                    if (m < 0.3) {
-                        const corner = Math.floor(u * 4);
-                        px = ((corner & 1) ? 1 : -1) * half * w;
-                        pz = ((corner & 2) ? 1 : -1) * half * d;
-                        lum = 1.3;
-                    } else {
-                        const side = Math.floor(u * 4);
-                        const pos = (s - 0.5) * 2 * half;
-                        if (side === 0) { px = pos * w; pz = half * d; }
-                        else if (side === 1) { px = pos * w; pz = -half * d; }
-                        else if (side === 2) { pz = pos * d; px = half * w; }
-                        else { pz = pos * d; px = -half * w; }
-                        lum = 0.85;
-                    }
-                    py = (t - 0.5) * h;
-                } else if (type === 'pagoda') {
-                    // 东方飞檐翘角 + 瓦垄脊线
-                    const t = v;
-                    const flare = 0.5 * (1 - t * 0.74 + Math.pow(1 - t, 3) * 0.28);
-                    const side = Math.floor(u * 4);
-                    const pos = (m < 0.4) ? (((s < 0.5 ? -1 : 1)) * flare) : ((s - 0.5) * 2 * flare);
-                    if (side === 0) { px = pos * w; pz = flare * d; }
-                    else if (side === 1) { px = pos * w; pz = -flare * d; }
-                    else if (side === 2) { pz = pos * d; px = flare * w; }
-                    else { pz = pos * d; px = -flare * w; }
-                    const eaveLift = Math.pow(Math.abs(pos / Math.max(0.1, flare)), 2.2) * 14 * (1 - t);
-                    py = (t - 0.5) * h + eaveLift;
-                    lum = m < 0.4 ? 1.28 : 0.9;
-                } else if (type === 'dome') {
-                    // 经纬肋线交织穹顶
-                    const ribs = 18;
-                    const ang = (m < 0.55) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
-                    const phi = (m >= 0.55 && m < 0.8) ? (Math.floor(v * 8) / 8) * Math.PI * 0.52 : v * Math.PI * 0.52;
-                    const bulge = 1.0 + 0.14 * Math.sin(phi * 2.2);
-                    px = Math.cos(ang) * Math.cos(phi) * w * 0.5 * bulge;
-                    pz = Math.sin(ang) * Math.cos(phi) * d * 0.5 * bulge;
-                    py = Math.sin(phi) * h - h * 0.35;
-                    lum = m < 0.8 ? 1.18 : 0.8;
-                } else if (type === 'ring') {
-                    // 拱券柱廊环（如斗兽场/伦敦眼）
-                    const arches = 28;
-                    const seg = Math.floor(u * arches);
-                    const localU = (u * arches) - seg;
-                    const ang = (seg + localU) / arches * Math.PI * 2;
-                    const rx = (w * 0.5) * (0.96 + s * 0.04), rz = (d * 0.5) * (0.96 + s * 0.04);
-                    const archCut = Math.sin(localU * Math.PI);
-                    const yVal = (m < 0.5) ? (v - 0.5) * h : (archCut * 0.65 - 0.15) * h;
-                    px = Math.cos(ang) * rx; pz = Math.sin(ang) * rz; py = yVal;
-                    lum = m < 0.5 ? 0.92 : 1.2;
-                } else if (type === 'arch') {
-                    const ang = u * Math.PI;
-                    const rim = m < 0.55 ? 1.0 : (0.85 + 0.15 * s);
-                    px = Math.cos(ang) * w * 0.5 * rim;
-                    py = Math.sin(ang) * h * rim - h * 0.5;
-                    pz = (v - 0.5) * d;
-                    lum = 1.15;
-                } else if (type === 'cable') {
-                    // 悬索抛物线主缆 + 垂直吊索
-                    const nx = (u - 0.5) * 2;
-                    px = nx * w * 0.5;
-                    const mainY = (nx * nx - 0.5) * h;
-                    if (m < 0.65) {
-                        py = mainY;
-                        lum = 1.25;
-                    } else {
-                        const colX = (Math.floor(u * 24) / 24 - 0.5) * 2;
-                        px = colX * w * 0.5;
-                        const topY = (colX * colX - 0.5) * h;
-                        py = -0.5 * h + v * (topY + 0.5 * h);
-                        lum = 0.95;
-                    }
-                    pz = (s - 0.5) * d;
-                } else if (type === 'spiral') {
-                    // 双曲斜交钢肋（如广州塔/上海中心）
-                    const ribs = 20;
-                    const t = v;
-                    const dir = (s < 0.5) ? 1 : -1;
-                    const ang = (Math.floor(u * ribs) / ribs) * Math.PI * 2 + t * Math.PI * 1.8 * dir;
-                    const waist = 1.0 - 0.42 * Math.sin(t * Math.PI);
-                    const rad = 0.5 * waist * (1 - t * 0.25);
-                    px = Math.cos(ang) * w * rad; pz = Math.sin(ang) * d * rad; py = (t - 0.5) * h;
-                    lum = 1.2;
-                } else if (type === 'dish') {
-                    const rings = 14;
-                    const r = (m < 0.5) ? (Math.floor(v * rings) / rings) * 0.5 : Math.sqrt(v) * 0.5;
-                    const ang = (m >= 0.5 && m < 0.8) ? (Math.floor(u * 24) / 24) * Math.PI * 2 : u * Math.PI * 2;
-                    px = Math.cos(ang) * w * r; pz = Math.sin(ang) * d * r;
-                    py = (r * r * 4 - 0.5) * h;
-                    lum = m < 0.8 ? 1.18 : 0.8;
-                }
-
-                landmarkTargets[i3] = cx + px + (s - 0.5) * jitter;
-                landmarkTargets[i3 + 1] = cy + py + (u - 0.5) * jitter;
-                landmarkTargets[i3 + 2] = cz + pz + (v - 0.5) * jitter;
-
-                const shade = Math.min(1.25, lum * (0.85 + 0.2 * s));
-                landmarkColors[i3] = Math.min(1, cr * shade);
-                landmarkColors[i3 + 1] = Math.min(1, cg * shade);
-                landmarkColors[i3 + 2] = Math.min(1, cb * shade);
+        const customBuilder = CUSTOM_LANDMARK_BUILDERS[lm.id];
+        if (customBuilder) {
+            for (let pIdx = 0; pIdx < mainCount; pIdx++) {
+                customBuilder(pIdx, mainCount, landmarkTargets, landmarkColors);
             }
-        });
+        } else {
+            const totalWeight = lm.parts.reduce((s, pt) => s + (pt[8] || 1), 0);
+            const jitter = (1.0 - landmarkFocus) * 5.0;
+            let pIdx = 0;
+
+            lm.parts.forEach((pt, partIdx) => {
+                const [type, cx, cy, cz, w, h, d, hex, weight = 1] = pt;
+                const share = partIdx === lm.parts.length - 1 ? (mainCount - pIdx) : Math.max(1, Math.round((weight / totalWeight) * mainCount));
+                const [cr, cg, cb] = hexToRgb01(hex);
+                for (let k = 0; k < share && pIdx < mainCount; k++, pIdx++) {
+                    const i3 = pIdx * 3;
+                    const u = sr(pIdx * 5 + 1), v = sr(pIdx * 5 + 2), s = sr(pIdx * 5 + 3), m = sr(pIdx * 5 + 4);
+                    let px = 0, py = 0, pz = 0, lum = 1.0;
+
+                    if (type === 'box') {
+                        if (m < 0.35) {
+                            const edge = Math.floor(u * 12);
+                            const t = v - 0.5;
+                            const sx = (edge & 1) ? 0.5 : -0.5, sz = (edge & 2) ? 0.5 : -0.5;
+                            if (edge < 4) { px = sx * w; pz = sz * d; py = t * h; }
+                            else if (edge < 8) { py = sx * h; pz = sz * d; px = t * w; }
+                            else { py = sx * h; px = sz * w; pz = t * d; }
+                            lum = 1.25;
+                        } else if (m < 0.68) {
+                            const cols = Math.max(3, Math.round(w / 24));
+                            const rows = Math.max(2, Math.round(h / 22));
+                            const face = Math.floor(u * 4);
+                            const gx = (Math.floor(v * cols) / (cols - 1) - 0.5);
+                            const gy = (Math.floor(s * rows) / (rows - 1) - 0.5);
+                            if (face === 0) { px = gx * w * 0.92; py = gy * h * 0.88; pz = 0.5 * d; }
+                            else if (face === 1) { px = gx * w * 0.92; py = gy * h * 0.88; pz = -0.5 * d; }
+                            else if (face === 2) { pz = gx * d * 0.92; py = gy * h * 0.88; px = 0.5 * w; }
+                            else { pz = gx * d * 0.92; py = gy * h * 0.88; px = -0.5 * w; }
+                            lum = 1.15;
+                        } else {
+                            const face = Math.floor(u * 6);
+                            const a = (v - 0.5), b = (s - 0.5);
+                            if (face < 2) { px = (face === 0 ? -0.5 : 0.5) * w; py = a * h; pz = b * d; }
+                            else if (face < 4) { py = (face === 2 ? -0.5 : 0.5) * h; px = a * w; pz = b * d; }
+                            else { pz = (face === 4 ? -0.5 : 0.5) * d; px = a * w; py = b * h; }
+                            lum = 0.72;
+                        }
+                    } else if (type === 'cyl') {
+                        const ribs = 16;
+                        const ang = (m < 0.55) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
+                        const yT = (m >= 0.55 && m < 0.78) ? (Math.floor(v * 8) / 7 - 0.5) : (v - 0.5);
+                        px = Math.cos(ang) * w * 0.5; pz = Math.sin(ang) * d * 0.5; py = yT * h;
+                        lum = m < 0.78 ? 1.15 : 0.78;
+                    } else if (type === 'cone') {
+                        const ribs = 12;
+                        const ang = (m < 0.6) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
+                        const t = (m >= 0.6 && m < 0.8) ? Math.floor(v * 10) / 9 : v;
+                        const rad = 0.5 * (1 - t);
+                        px = Math.cos(ang) * w * rad; pz = Math.sin(ang) * d * rad; py = (t - 0.5) * h;
+                        lum = m < 0.8 ? 1.18 : 0.76;
+                    } else if (type === 'pyr') {
+                        const t = (m < 0.35) ? Math.floor(v * 14) / 13 : v;
+                        const half = 0.5 * (1 - t);
+                        if (m < 0.3) {
+                            const corner = Math.floor(u * 4);
+                            px = ((corner & 1) ? 1 : -1) * half * w;
+                            pz = ((corner & 2) ? 1 : -1) * half * d;
+                            lum = 1.3;
+                        } else {
+                            const side = Math.floor(u * 4);
+                            const pos = (s - 0.5) * 2 * half;
+                            if (side === 0) { px = pos * w; pz = half * d; }
+                            else if (side === 1) { px = pos * w; pz = -half * d; }
+                            else if (side === 2) { pz = pos * d; px = half * w; }
+                            else { pz = pos * d; px = -half * w; }
+                            lum = 0.85;
+                        }
+                        py = (t - 0.5) * h;
+                    } else if (type === 'pagoda') {
+                        const t = v;
+                        const flare = 0.5 * (1 - t * 0.74 + Math.pow(1 - t, 3) * 0.28);
+                        const side = Math.floor(u * 4);
+                        const pos = (m < 0.4) ? (((s < 0.5 ? -1 : 1)) * flare) : ((s - 0.5) * 2 * flare);
+                        if (side === 0) { px = pos * w; pz = flare * d; }
+                        else if (side === 1) { px = pos * w; pz = -flare * d; }
+                        else if (side === 2) { pz = pos * d; px = flare * w; }
+                        else { pz = pos * d; px = -flare * w; }
+                        const eaveLift = Math.pow(Math.abs(pos / Math.max(0.1, flare)), 2.2) * 14 * (1 - t);
+                        py = (t - 0.5) * h + eaveLift;
+                        lum = m < 0.4 ? 1.28 : 0.9;
+                    } else if (type === 'dome') {
+                        const ribs = 18;
+                        const ang = (m < 0.55) ? (Math.floor(u * ribs) / ribs) * Math.PI * 2 : u * Math.PI * 2;
+                        const phi = (m >= 0.55 && m < 0.8) ? (Math.floor(v * 8) / 8) * Math.PI * 0.52 : v * Math.PI * 0.52;
+                        const bulge = 1.0 + 0.14 * Math.sin(phi * 2.2);
+                        px = Math.cos(ang) * Math.cos(phi) * w * 0.5 * bulge;
+                        pz = Math.sin(ang) * Math.cos(phi) * d * 0.5 * bulge;
+                        py = Math.sin(phi) * h - h * 0.35;
+                        lum = m < 0.8 ? 1.18 : 0.8;
+                    } else if (type === 'ring') {
+                        const arches = 28;
+                        const seg = Math.floor(u * arches);
+                        const localU = (u * arches) - seg;
+                        const ang = (seg + localU) / arches * Math.PI * 2;
+                        const rx = (w * 0.5) * (0.96 + s * 0.04), rz = (d * 0.5) * (0.96 + s * 0.04);
+                        const archCut = Math.sin(localU * Math.PI);
+                        const yVal = (m < 0.5) ? (v - 0.5) * h : (archCut * 0.65 - 0.15) * h;
+                        px = Math.cos(ang) * rx; pz = Math.sin(ang) * rz; py = yVal;
+                        lum = m < 0.5 ? 0.92 : 1.2;
+                    } else if (type === 'arch') {
+                        const ang = u * Math.PI;
+                        const rim = m < 0.55 ? 1.0 : (0.85 + 0.15 * s);
+                        px = Math.cos(ang) * w * 0.5 * rim;
+                        py = Math.sin(ang) * h * rim - h * 0.5;
+                        pz = (v - 0.5) * d;
+                        lum = 1.15;
+                    } else if (type === 'cable') {
+                        const nx = (u - 0.5) * 2;
+                        px = nx * w * 0.5;
+                        const mainY = (nx * nx - 0.5) * h;
+                        if (m < 0.65) { py = mainY; lum = 1.25; }
+                        else {
+                            const colX = (Math.floor(u * 24) / 24 - 0.5) * 2;
+                            px = colX * w * 0.5;
+                            const topY = (colX * colX - 0.5) * h;
+                            py = -0.5 * h + v * (topY + 0.5 * h);
+                            lum = 0.95;
+                        }
+                        pz = (s - 0.5) * d;
+                    } else if (type === 'spiral') {
+                        const ribs = 20;
+                        const t = v;
+                        const dir = (s < 0.5) ? 1 : -1;
+                        const ang = (Math.floor(u * ribs) / ribs) * Math.PI * 2 + t * Math.PI * 1.8 * dir;
+                        const waist = 1.0 - 0.42 * Math.sin(t * Math.PI);
+                        const rad = 0.5 * waist * (1 - t * 0.25);
+                        px = Math.cos(ang) * w * rad; pz = Math.sin(ang) * d * rad; py = (t - 0.5) * h;
+                        lum = 1.2;
+                    } else if (type === 'dish') {
+                        const rings = 14;
+                        const r = (m < 0.5) ? (Math.floor(v * rings) / rings) * 0.5 : Math.sqrt(v) * 0.5;
+                        const ang = (m >= 0.5 && m < 0.8) ? (Math.floor(u * 24) / 24) * Math.PI * 2 : u * Math.PI * 2;
+                        px = Math.cos(ang) * w * r; pz = Math.sin(ang) * d * r;
+                        py = (r * r * 4 - 0.5) * h;
+                        lum = m < 0.8 ? 1.18 : 0.8;
+                    }
+
+                    landmarkTargets[i3] = cx + px + (s - 0.5) * jitter;
+                    landmarkTargets[i3 + 1] = cy + py + (u - 0.5) * jitter;
+                    landmarkTargets[i3 + 2] = cz + pz + (v - 0.5) * jitter;
+
+                    const shade = Math.min(1.25, lum * (0.85 + 0.2 * s));
+                    landmarkColors[i3] = Math.min(1, cr * shade);
+                    landmarkColors[i3 + 1] = Math.min(1, cg * shade);
+                    landmarkColors[i3 + 2] = Math.min(1, cb * shade);
+                }
+            });
+        }
 
         // 12% 镜面水影倒影 + 广场星环光晕
         const baseY = -155;
@@ -3216,7 +3880,7 @@ function startApp() {
         const lm = LANDMARKS[currentLandmarkIdx];
         document.getElementById('caption-title').innerText = `${lm.icon} ${lm.name} (${currentLandmarkIdx + 1}/${LANDMARKS.length})`;
         document.getElementById('caption-desc').innerText = `${lm.country} · ${lm.desc}`;
-        dom.holographicCaption.classList.add('active');
+        if (dom.caption) dom.caption.classList.add('visible');
         const dock = document.getElementById('landmarkDock');
         if (dock) {
             Array.from(dock.children).forEach((el, i) => el.classList.toggle('active', i === currentLandmarkIdx));
@@ -3259,7 +3923,7 @@ function startApp() {
             if (btn) btn.classList.remove('active-toggle');
         }
         document.body.classList.remove('landmark-mode-active');
-        dom.holographicCaption.classList.remove('active');
+        if (dom.caption) dom.caption.classList.remove('visible');
         landmarkTargets = null;
         landmarkColors = null;
         params.mode = params.lastBaseMode || 'photo';
@@ -3694,6 +4358,39 @@ function startApp() {
             if (params.mode === 'landmark') buildLandmarkTargets(currentLandmarkIdx);
         });
         document.getElementById('closeLandmarkBtn').addEventListener('click', () => exitLandmarkMode(false));
+        document.getElementById('landmarkPhotoInput').addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const g = params.gridSize, count = params.particleCount;
+                const c = document.createElement('canvas'); c.width = g; c.height = g;
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, g, g);
+                const scale = Math.min(g / img.width, g / img.height);
+                const dw = img.width * scale, dh = img.height * scale;
+                ctx.drawImage(img, (g - dw) * 0.5, (g - dh) * 0.5, dw, dh);
+                const data = ctx.getImageData(0, 0, g, g).data;
+                landmarkTargets = new Float32Array(count * 3);
+                landmarkColors = new Float32Array(count * 3);
+                for (let i = 0; i < count; i++) {
+                    const i3 = i * 3, p4 = i * 4;
+                    const r = data[p4] / 255, gr = data[p4 + 1] / 255, b = data[p4 + 2] / 255, a = data[p4 + 3] / 255;
+                    const br = r * 0.299 + gr * 0.587 + b * 0.114;
+                    const { ox, oy } = getGridXY(i);
+                    landmarkTargets[i3] = ox * 0.85;
+                    landmarkTargets[i3 + 1] = oy * 0.85;
+                    landmarkTargets[i3 + 2] = a > 0.05 ? (br - 0.35) * 140 : -320;
+                    landmarkColors[i3] = r; landmarkColors[i3 + 1] = gr; landmarkColors[i3 + 2] = b;
+                }
+                document.getElementById('caption-title').innerText = `📸 ${file.name.replace(/\.[^/.]+$/, '')} (1:1真图复刻)`;
+                document.getElementById('caption-desc').innerText = `5W-6W 像素级真图立体浮雕点云`;
+                if (dom.caption) dom.caption.classList.add('visible');
+                showNotification('📸 已将真实建筑照片 1:1 复刻为 3D 立体点云！');
+            };
+            img.src = url;
+        });
         document.getElementById('gestureToggleBtn').addEventListener('click', toggleGestureControl);
         document.getElementById('toggleUiBtn').addEventListener('click', toggleUI);
         dom.restoreUiBtn.addEventListener('click', toggleUI);
@@ -3760,6 +4457,20 @@ function startApp() {
         });
 
         window.addEventListener('keydown', e => {
+            if (params.mode === 'landmark') {
+                if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+                    selectLandmark(currentLandmarkIdx - 1);
+                    const lm = LANDMARKS[currentLandmarkIdx];
+                    showNotification(`⏮️ [A键] 上一座建筑：${lm.icon} ${lm.name}`);
+                    return;
+                }
+                if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+                    selectLandmark(currentLandmarkIdx + 1);
+                    const lm = LANDMARKS[currentLandmarkIdx];
+                    showNotification(`⏭️ [D键] 下一座建筑：${lm.icon} ${lm.name}`);
+                    return;
+                }
+            }
             if (e.key === 'a' || e.key === 'A') {
                 const curIdx = modules.findIndex(m => m.id === params.currentModule);
                 const prevIdx = (curIdx - 1 + modules.length) % modules.length;
@@ -3926,12 +4637,14 @@ function startApp() {
             audioBassIntensity = 1.0 + Math.pow(bassNorm, 0.85) * 2.6;
             audioHighIntensity = 1.0 + Math.pow(highNorm, 0.85) * 3.0;
             if (params.mode === 'landmark') {
-                material.size = landmarkParticleSize * 1.45 * (0.85 + bassNorm * 0.55);
+                material.size = landmarkParticleSize * 1.15 * (0.85 + bassNorm * 0.45);
+                material.opacity = 0.92;
                 const beatScale = 1.0 + bassNorm * 0.14;
                 particles.scale.set(beatScale, beatScale, beatScale);
                 particles.position.z = bassNorm * 25;
             } else if (params.mode !== 'album') {
                 material.size = params.size * 2.2 * (0.75 + bassNorm * 1.85);
+                material.opacity = Math.min(1, 0.65 + params.glow * 0.2);
                 const beatScale = 1.0 + bassNorm * 0.38;
                 particles.scale.set(beatScale, beatScale, 1.0 + highNorm * 0.65);
                 particles.position.z = bassNorm * 65;

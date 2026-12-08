@@ -6,13 +6,17 @@
 <title>力铭.曜音镜</title>
 <style>
 :root {
-    --primary: #ff2d55;
-    --secondary: #5856d6;
-    --accent: #007aff;
-    --success: #00ff66;
-    --glass: rgba(20, 20, 26, 0.62);
-    --glass-border: rgba(255, 255, 255, 0.16);
-    --panel-bg: rgba(10, 10, 16, 0.94);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", Roboto, sans-serif;
+    --primary: #0A84FF;
+    --secondary: #5E5CE6;
+    --accent: #0A84FF;
+    --success: #30D158;
+    --danger: #FF453A;
+    --text-primary: #F5F5F7;
+    --text-secondary: rgba(245, 245, 247, 0.68);
+    --glass: rgba(28, 28, 32, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --panel-bg: rgba(20, 20, 24, 0.88);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -30,10 +34,23 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    overflow-x: clip;
     overscroll-behavior: none;
     background: #000;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
-    color: #fff;
+    font-family: var(--font-sans);
+    color: var(--text-primary);
+}
+h2, h3 {
+    overflow-wrap: break-word;
+}
+button:focus-visible,
+.ui-btn:focus-visible,
+input:focus-visible,
+.module-card:focus-visible,
+.landmark-chip:focus-visible,
+.preset-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 #mainCanvas {
@@ -62,18 +79,20 @@ html, body {
     white-space: nowrap;
 }
 
-/* 启动屏与加载容错提示 */
+/* 启动屏与加载容错提示（同步 3782.html 经典风格） */
 #intro {
     position: fixed;
-    inset: 0;
-    background: radial-gradient(circle at center, #10101a 0%, #000 75%);
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     z-index: 1000;
-    transition: opacity 0.9s ease, visibility 0.9s ease;
-    padding: 24px;
+    transition: opacity 1.5s ease, visibility 1.5s ease;
 }
 #intro.hidden {
     opacity: 0;
@@ -81,69 +100,68 @@ html, body {
     pointer-events: none;
 }
 #intro .logo {
-    width: 116px;
-    height: 116px;
-    border: 2px solid rgba(255, 255, 255, 0.85);
+    width: 120px;
+    height: 120px;
+    border: 2px solid #fff;
     border-radius: 50%;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: 2px;
+    font-size: 24px;
+    font-weight: bold;
     color: #fff;
-    text-shadow: 0 0 18px rgba(255, 45, 85, 0.85);
-    box-shadow: 0 0 30px rgba(255, 45, 85, 0.25), inset 0 0 20px rgba(88, 86, 214, 0.35);
-    animation: pulse 1.8s infinite alternate ease-in-out;
-    margin-bottom: 28px;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+    box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+    animation: pulse 2s infinite alternate;
+    margin-bottom: 30px;
 }
 #intro .text {
     color: #fff;
-    font-size: 16px;
-    letter-spacing: 3px;
+    font-size: 18px;
+    letter-spacing: 4px;
     opacity: 0;
-    transform: translateY(14px);
-    animation: fadeInUp 0.8s forwards 0.25s;
+    transform: translateY(20px);
+    animation: fadeInUp 1s forwards 0.5s;
     text-align: center;
-    line-height: 1.6;
 }
 #introStatus {
     margin-top: 18px;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.5);
-    letter-spacing: 1px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.04em;
     text-align: center;
 }
 #retryLoadBtn {
     margin-top: 14px;
     display: none;
-    background: var(--primary);
-    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 @keyframes pulse {
-    from { transform: scale(0.98); box-shadow: 0 0 20px rgba(255, 45, 85, 0.2); }
-    to { transform: scale(1.06); box-shadow: 0 0 42px rgba(0, 122, 255, 0.55); }
+    from { transform: scale(1); box-shadow: 0 0 20px rgba(255, 255, 255, 0.2); }
+    to { transform: scale(1.05); box-shadow: 0 0 40px rgba(255, 255, 255, 0.5); }
 }
 @keyframes fadeInUp {
     to { opacity: 1; transform: translateY(0); }
 }
 
 button, .ui-btn {
-    padding: 10px 16px;
-    font-size: 13px;
+    padding: 7px 14px;
+    font-size: 12px;
     font-weight: 500;
-    color: #fff;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    border-radius: 22px;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+    letter-spacing: 0.01em;
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     cursor: pointer;
     pointer-events: auto;
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px rgba(0, 0, 0, 0.22);
     outline: none;
     display: inline-flex;
     align-items: center;
@@ -154,25 +172,23 @@ button, .ui-btn {
     -webkit-user-select: none;
     flex-shrink: 0;
 }
+button:hover, .ui-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.24);
+}
 button:active, .ui-btn:active {
-    transform: scale(0.92);
-    background: rgba(255, 255, 255, 0.24);
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.2);
 }
 
 .breath {
-    animation: btnBreath 3.6s infinite alternate ease-in-out;
-}
-@keyframes btnBreath {
-    0% { box-shadow: 0 0 6px rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.16); }
-    100% { box-shadow: 0 0 16px rgba(255, 255, 255, 0.34); border-color: rgba(255, 255, 255, 0.42); }
-}
-@keyframes neonFlow {
-    0% { border-color: rgba(255, 45, 85, 0.85); box-shadow: 0 0 14px rgba(255, 45, 85, 0.45); }
-    100% { border-color: rgba(0, 255, 102, 0.85); box-shadow: 0 0 18px rgba(0, 255, 102, 0.5); }
+    animation: none;
 }
 .active-toggle {
-    animation: neonFlow 2.2s infinite alternate ease-in-out !important;
-    background: rgba(255, 255, 255, 0.16) !important;
+    background: rgba(10, 132, 255, 0.32) !important;
+    border-color: rgba(10, 132, 255, 0.78) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 18px rgba(10, 132, 255, 0.35) !important;
+    color: #fff !important;
 }
 
 /* UI 主图层 */
@@ -189,13 +205,21 @@ button:active, .ui-btn:active {
 .top-bar {
     position: absolute;
     top: calc(14px + var(--safe-top));
-    left: 12px;
-    right: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: fit-content;
+    max-width: calc(100vw - 24px);
     display: flex;
-    gap: 8px;
+    gap: 6px;
     overflow-x: auto;
-    padding: 6px 4px;
+    padding: 6px 8px;
     justify-content: flex-start;
+    background: rgba(20, 20, 26, 0.54);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.35);
     scrollbar-width: none;
     touch-action: pan-x;
     pointer-events: auto;
@@ -356,9 +380,9 @@ button:active, .ui-btn:active {
 #status-bar {
     width: 100%;
     text-align: center;
-    color: rgba(255, 255, 255, 0.3);
-    font-size: 10px;
-    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    letter-spacing: 0.02em;
     pointer-events: none;
 }
 
@@ -733,7 +757,7 @@ button:active, .ui-btn:active {
     color: rgba(255, 255, 255, 0.75);
 }
 
-#guideModal {
+#guideModal, .custom-modal {
     position: fixed;
     inset: 0;
     background: rgba(5, 6, 12, 0.88);
@@ -745,7 +769,40 @@ button:active, .ui-btn:active {
     align-items: center;
     padding: 20px;
 }
-#guideModal.active { display: flex; }
+#guideModal.active, .custom-modal.active { display: flex; }
+.modal-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 12px;
+}
+#holoClockOverlay {
+    position: fixed;
+    top: calc(74px + var(--safe-top));
+    left: 14px;
+    z-index: 150;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    pointer-events: auto;
+}
+#holoClockOverlay.active { display: flex; }
+#holoClockTime { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+#holoClockDate { font-size: 11px; color: var(--text-secondary); }
+#holoClockAnniv { font-size: 12px; color: #64D2FF; font-weight: 500; margin-top: 2px; }
 .guide-card {
     width: min(680px, 94vw);
     max-height: 84vh;
@@ -767,29 +824,30 @@ button:active, .ui-btn:active {
 }
 .guide-header h2 {
     margin: 0;
-    font-size: 18px;
-    background: linear-gradient(90deg, #ff2d55, #ffd166, #00e5ff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
 }
 .guide-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, minmax(0, 1fr)));
     gap: 10px;
 }
 .guide-item {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--glass-border);
     border-radius: 14px;
-    padding: 12px;
+    padding: 13px;
     font-size: 12.5px;
     line-height: 1.65;
-    color: rgba(255, 255, 255, 0.86);
+    color: var(--text-secondary);
 }
 .guide-item strong {
     display: block;
-    font-size: 13.5px;
-    color: #ffd166;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
     margin-bottom: 4px;
 }
 
@@ -831,6 +889,13 @@ body.mode-mobile .module-card {
     min-width: 78px;
     height: 74px;
 }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
 </style>
 </head>
 <body>
@@ -838,7 +903,7 @@ body.mode-mobile .module-card {
 <div id="intro">
     <div class="logo">LIMING</div>
     <div class="text">唯有热爱💛 可抵岁月漫长✍️ MING</div>
-    <div id="introStatus">正在初始化 3D 粒子渲染核心...</div>
+    <div id="introStatus">正在载入力铭·曜音镜渲染引擎…</div>
     <button id="retryLoadBtn">🔄 重新加载引擎</button>
 </div>
 
@@ -847,6 +912,13 @@ body.mode-mobile .module-card {
 <canvas id="mainCanvas"></canvas>
 
 <div id="notification"></div>
+
+<!-- 全息纪念日电子时钟浮层 -->
+<div id="holoClockOverlay" title="点击修改纪念日设置">
+    <div id="holoClockTime">00:00:00</div>
+    <div id="holoClockDate">2026.12.09</div>
+    <div id="holoClockAnniv">相伴第 1 天</div>
+</div>
 
 <!-- 悬浮音乐状态与快捷控制胶囊 -->
 <div id="musicPill">
@@ -885,8 +957,8 @@ body.mode-mobile .module-card {
         <button id="landmarkNextBtn">⏭️ 下一座</button>
         <button id="landmarkAutoTourBtn">✨ 自动巡游</button>
         <button id="landmarkColorBtn">🌈 炫彩流光</button>
-        <button id="landmarkDensityBtn" style="background: rgba(255, 193, 7, 0.25); border-color: rgba(255, 215, 0, 0.6);">🔢 密度:5.0W</button>
-        <label for="landmarkPhotoInput" class="ui-btn" id="landmarkPhotoBtn" style="background: rgba(0, 200, 150, 0.28); border-color: rgba(0, 255, 180, 0.6);">📸 真图1:1复刻</label>
+        <button id="landmarkDensityBtn">🔢 密度:5.0W</button>
+        <label for="landmarkPhotoInput" class="ui-btn" id="landmarkPhotoBtn">📸 真图1:1复刻</label>
         <div class="landmark-tune-pill">
             <span>大小</span>
             <input type="range" id="landmarkSizeSlider" min="0.3" max="3.0" step="0.05" value="0.95">
@@ -897,7 +969,7 @@ body.mode-mobile .module-card {
             <span id="landmarkFocusVal">95%</span>
         </div>
     </div>
-    <button id="closeLandmarkBtn" style="pointer-events:auto; background: linear-gradient(135deg, #ff2d55, #a3102c); border-color: rgba(255,255,255,0.35);">❌ 退出建筑</button>
+    <button id="closeLandmarkBtn" style="pointer-events:auto; background: rgba(255, 69, 58, 0.22); border-color: rgba(255, 69, 58, 0.55);">❌ 退出建筑</button>
 </div>
 <div class="landmark-dock" id="landmarkDock"></div>
 
@@ -905,15 +977,17 @@ body.mode-mobile .module-card {
 <div class="ui-layer" id="ui">
     <div class="top-bar">
         <button id="backLifeBtn" onclick="window.location.href='life-lines.html'">← 返回星轨</button>
-        <button id="guideBtn" style="background: rgba(255, 209, 102, 0.2); border-color: rgba(255, 209, 102, 0.55);">📖 游戏简介</button>
-        <label for="imageInput" class="ui-btn breath" id="uploadImgBtn">📸 传图</label>
-        <label for="videoInput" class="ui-btn breath" id="uploadVidBtn">🎥 视频</label>
-        <button class="breath" id="synthMusicBtn" style="background: rgba(0,255,102,0.16); border-color: var(--success);">🎹 电音律动</button>
-        <label for="audioInput" class="ui-btn breath" id="uploadAudioBtn">🎵 本地音乐</label>
+        <button id="guideBtn">📖 游戏简介</button>
+        <label for="imageInput" class="ui-btn" id="uploadImgBtn">📸 传图</label>
+        <label for="videoInput" class="ui-btn" id="uploadVidBtn">🎥 视频</label>
+        <button id="synthMusicBtn">🎹 电音律动</button>
+        <label for="audioInput" class="ui-btn" id="uploadAudioBtn">🎵 本地音乐</label>
         <button id="skyModeBtn">✨ 星空</button>
-        <button id="cosmosSkyBtn" style="background: linear-gradient(135deg, #00c6ff, #0072ff); border: none; font-weight: 600;">🌌 宇宙星空</button>
-        <button id="albumModeBtn" class="breath" style="background: linear-gradient(135deg, #ff2d55, #5856d6); border: none; font-weight: 600;">🌌 3D相册</button>
-        <button id="landmarkModeBtn" class="breath" style="background: linear-gradient(135deg, #ff9500, #ff2d55); border: none; font-weight: 600;">🏛️ 著名建筑</button>
+        <button id="cosmosSkyBtn">🌌 宇宙星空</button>
+        <button id="albumModeBtn">🌌 3D相册</button>
+        <button id="landmarkModeBtn">🏛️ 著名建筑</button>
+        <button id="textParticleBtn">✍️ 3D文字</button>
+        <button id="holoClockBtn">⏱️ 时钟</button>
         <button id="gestureToggleBtn">👋 手势控</button>
         <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
         <button id="toggleUiBtn">👁️ 隐藏UI</button>
@@ -1057,6 +1131,58 @@ body.mode-mobile .module-card {
                 • <b>空格键</b>：暂停 / 恢复；<b>👋 手势控</b>：摄像头隔空手势<br>
                 • <b>⚙️ 菜单</b>：调大小/光感/速度/旋转、霓虹轨迹、调色、截图、💻/📱双端切换
             </div>
+            <div class="guide-item">
+                <strong>✍️ 3D 立体粒子文字（6 种动态玩法）· ⏱️ 全息时钟</strong>
+                • <b>3D文字</b>：输入任意文字，支持悬浮波浪、环绕星环、赛博闪烁、聚散呼吸、螺旋扭转、流星光雨 6 种玩法与多款配色（文字模式内按 A/D 键可直接切换玩法）<br>
+                • <b>全息时钟</b>：实时显示时间与重要纪念日天数（点击时钟可改日期）
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3D 粒子文字设置弹窗 -->
+<div id="textModal" class="custom-modal">
+    <div class="guide-card" style="width:min(460px, 92vw);">
+        <div class="guide-header">
+            <h2>✍️ 3D 立体粒子文字 · 多玩法</h2>
+            <button class="mini-btn" id="closeTextModalBtn">✕ 关闭</button>
+        </div>
+        <input type="text" id="textParticleInput" class="modal-input" maxlength="24" placeholder="输入文字，如：ZHANG ❤️ MING" value="ZHANG ❤️ MING">
+        <div style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;">选择文字动态玩法（生成后按 A / D 键也可切换）：</div>
+        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-bottom:12px;" id="textFxGrid">
+            <button class="text-fx-btn active-toggle" data-fx="wave">🌊 悬浮波浪</button>
+            <button class="text-fx-btn" data-fx="orbit">🌌 环绕星环</button>
+            <button class="text-fx-btn" data-fx="glitch">⚡ 赛博闪烁</button>
+            <button class="text-fx-btn" data-fx="burst">🎆 聚散呼吸</button>
+            <button class="text-fx-btn" data-fx="spiral">🌀 螺旋扭转</button>
+            <button class="text-fx-btn" data-fx="meteor">🌠 流星光雨</button>
+        </div>
+        <div style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;">选择文字配色：</div>
+        <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:14px;" id="textThemeGrid">
+            <button class="text-theme-btn active-toggle" data-theme="ice">极光冰蓝</button>
+            <button class="text-theme-btn" data-theme="gold">鎏金奢华</button>
+            <button class="text-theme-btn" data-theme="rose">玫瑰星云</button>
+            <button class="text-theme-btn" data-theme="white">钛金纯白</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="applyTextParticleBtn" style="flex:1; background:rgba(10,132,255,0.32); border-color:rgba(10,132,255,0.7);">✨ 生成 3D 文字</button>
+            <button id="exitTextParticleBtn" style="flex:1;">↩️ 恢复原画面</button>
+        </div>
+    </div>
+</div>
+
+<!-- 纪念日时钟设置弹窗 -->
+<div id="clockModal" class="custom-modal">
+    <div class="guide-card" style="width:min(400px, 92vw);">
+        <div class="guide-header">
+            <h2>⏱️ 纪念日全息时钟设置</h2>
+            <button class="mini-btn" id="closeClockModalBtn">✕ 关闭</button>
+        </div>
+        <input type="text" id="annivTitleInput" class="modal-input" maxlength="16" placeholder="纪念日名称，如：相伴纪念" value="相伴纪念">
+        <input type="date" id="annivDateInput" class="modal-input" value="2024-05-20">
+        <div style="display:flex; gap:8px;">
+            <button id="saveClockBtn" style="flex:1; background:rgba(10,132,255,0.32); border-color:rgba(10,132,255,0.7);">保存设置</button>
+            <button id="hideClockBtn" style="flex:1;">隐藏时钟</button>
         </div>
     </div>
 </div>
@@ -2406,6 +2532,12 @@ function startApp() {
             }
             skyVideoEl.style.display = 'block';
             skyVideoEl.play().catch(() => {});
+            if (params.showTrail) {
+                params.showTrail = false;
+                renderer.autoClearColor = true;
+                const trailBtn = document.getElementById('trailBtn');
+                if (trailBtn) trailBtn.classList.remove('active-toggle');
+            }
             if (renderer) renderer.setClearColor(0x000000, 0);
             params.mode = 'skyVideo';
             params.isCustomColor = false;
@@ -2513,12 +2645,13 @@ function startApp() {
         createParticleSpriteTexture();
         createParticles();
         createStarField();
+        initHoloClock();
         createProceduralTextures();
         renderModuleGrid();
         loadFavorites();
         bindEvents();
 
-        setTimeout(() => { dom.intro.classList.add('hidden'); dom.ui.classList.add('visible'); }, 700);
+        setTimeout(() => { dom.intro.classList.add('hidden'); dom.ui.classList.add('visible'); }, 5000);
         animate();
     }
 
@@ -2818,6 +2951,109 @@ function startApp() {
     function clearAlbumGroup() {
         while (albumGroup.children.length > 0) { const obj = albumGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); albumGroup.remove(obj); }
         while (ambientGlowGroup.children.length > 0) { const obj = ambientGlowGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); ambientGlowGroup.remove(obj); }
+    }
+
+    // === 1. 3D 粒子文字引擎（6种动态玩法 + 多配色） ===
+    let textParticleTargets = null, textParticleColors = null;
+    let textFxMode = 'wave', textThemeMode = 'ice';
+    const TEXT_FX_ORDER = [
+        { id: 'wave', name: '🌊 悬浮波浪' },
+        { id: 'orbit', name: '🌌 环绕星环' },
+        { id: 'glitch', name: '⚡ 赛博闪烁' },
+        { id: 'burst', name: '🎆 聚散呼吸' },
+        { id: 'spiral', name: '🌀 螺旋扭转' },
+        { id: 'meteor', name: '🌠 流星光雨' }
+    ];
+    function generate3DTextTargets(text) {
+        const cleanText = (text || 'ZHANG ❤️ MING').trim() || 'LIMING';
+        const c = document.createElement('canvas'); c.width = 768; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+        const fontSize = cleanText.length > 10 ? 74 : (cleanText.length > 5 ? 98 : 124);
+        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const grad = ctx.createLinearGradient(120, 40, 640, 210);
+        if (textThemeMode === 'gold') {
+            grad.addColorStop(0, '#fff5cc'); grad.addColorStop(0.5, '#ffd166'); grad.addColorStop(1, '#ff9f1c');
+        } else if (textThemeMode === 'rose') {
+            grad.addColorStop(0, '#ffe0f0'); grad.addColorStop(0.5, '#ff4d6d'); grad.addColorStop(1, '#c77dff');
+        } else if (textThemeMode === 'white') {
+            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#e5e7eb'); grad.addColorStop(1, '#a1a1aa');
+        } else {
+            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#64d2ff'); grad.addColorStop(1, '#ffd166');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillText(cleanText, c.width * 0.5, c.height * 0.5);
+        const imgData = ctx.getImageData(0, 0, c.width, c.height).data;
+        const pts = [];
+        for (let y = 0; y < c.height; y += 2) {
+            for (let x = 0; x < c.width; x += 2) {
+                const idx = (y * c.width + x) * 4;
+                if (imgData[idx] + imgData[idx + 1] + imgData[idx + 2] > 75) {
+                    pts.push([
+                        (x - c.width * 0.5) * 0.72,
+                        -(y - c.height * 0.5) * 0.72,
+                        imgData[idx] / 255, imgData[idx + 1] / 255, imgData[idx + 2] / 255
+                    ]);
+                }
+            }
+        }
+        const count = params.particleCount;
+        textParticleTargets = new Float32Array(count * 3);
+        textParticleColors = new Float32Array(count * 3);
+        if (pts.length === 0) return;
+        for (let i = 0; i < count; i++) {
+            const i3 = i * 3;
+            const pt = pts[i % pts.length];
+            const jitter = (i >= pts.length) ? (Math.sin(i * 1.7) * 2.0) : 0;
+            textParticleTargets[i3] = pt[0] + jitter;
+            textParticleTargets[i3 + 1] = pt[1] + Math.cos(i * 1.3) * 1.5;
+            textParticleTargets[i3 + 2] = ((i % 7) - 3) * 5.5;
+            textParticleColors[i3] = pt[2]; textParticleColors[i3 + 1] = pt[3]; textParticleColors[i3 + 2] = pt[4];
+        }
+    }
+
+    function activate3DText(text) {
+        if (params.mode === 'album') exitAlbumMode();
+        if (params.mode === 'landmark') exitLandmarkMode(true);
+        if (params.mode === 'skyVideo') stopSkyVideo();
+        if (params.mode !== 'text3d' && params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+        generate3DTextTargets(text);
+        params.mode = 'text3d';
+        particles.visible = true;
+        document.getElementById('textParticleBtn').classList.add('active-toggle');
+        const fxName = (TEXT_FX_ORDER.find(f => f.id === textFxMode) || TEXT_FX_ORDER[0]).name;
+        showNotification(`✍️ 已生成 3D 文字「${text}」· ${fxName}`);
+    }
+
+    function exit3DText() {
+        if (params.mode !== 'text3d') return;
+        textParticleTargets = null; textParticleColors = null;
+        params.mode = params.lastBaseMode || 'photo';
+        document.getElementById('textParticleBtn').classList.remove('active-toggle');
+        restoreColors();
+        showNotification('已退出 3D 粒子文字');
+    }
+
+    // === 2. 全息纪念日时钟 ===
+    let holoClockActive = false;
+    function updateHoloClock() {
+        if (!holoClockActive) return;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        document.getElementById('holoClockTime').innerText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        document.getElementById('holoClockDate').innerText = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+        let title = '相伴纪念', dateStr = '2024-05-20';
+        try {
+            title = localStorage.getItem('liming_anniv_title') || title;
+            dateStr = localStorage.getItem('liming_anniv_date') || dateStr;
+        } catch (e) {}
+        const target = new Date(dateStr + 'T00:00:00');
+        const diffDays = Math.floor((now.setHours(0, 0, 0, 0) - target.getTime()) / 86400000);
+        document.getElementById('holoClockAnniv').innerText = diffDays >= 0 ? `${title} · 第 ${diffDays + 1} 天` : `距离 ${title} 还有 ${Math.abs(diffDays)} 天`;
+    }
+    function initHoloClock() {
+        setInterval(updateHoloClock, 1000);
     }
 
     // === 世界著名建筑 3D 粒子引擎（52座经典地标）===
@@ -4049,7 +4285,7 @@ function startApp() {
             particles.position.set(0, 0, 0);
         }
         if (material) material.size = params.size * 2.2;
-        if (!params.isCustomColor) restoreColors();
+        restoreColors();
         if (!silent) showNotification('已退出建筑馆，恢复主舞台');
     }
 
@@ -4131,6 +4367,8 @@ function startApp() {
             textures.push(tex); loaded++;
             if (loaded === 1) {
                 currentTextureIndex = textures.length - 1;
+                if (params.mode === 'skyVideo') stopSkyVideo();
+                if (params.mode === 'landmark') exitLandmarkMode(true);
                 if (params.mode === 'album') exitAlbumMode();
                 params.mode = 'photo'; params.lastBaseMode = 'photo'; updateParticleTexture(tex);
                 showNotification(`📸 成功载入 ${files.length} 张粒子底图`);
@@ -4176,6 +4414,8 @@ function startApp() {
         }
         video.play().catch(() => {});
         videoTexture = new THREE.VideoTexture(video);
+        if (params.mode === 'skyVideo') stopSkyVideo();
+        if (params.mode === 'landmark') exitLandmarkMode(true);
         if (params.mode === 'album') exitAlbumMode();
         params.mode = 'video'; params.lastBaseMode = 'video'; params.isCustomColor = false;
     }
@@ -4382,6 +4622,63 @@ function startApp() {
         document.getElementById('cosmosSkyBtn').addEventListener('click', toggleCosmosSkyMode);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
         document.getElementById('landmarkModeBtn').addEventListener('click', enterLandmarkMode);
+        const textModal = document.getElementById('textModal');
+        document.getElementById('textParticleBtn').addEventListener('click', () => textModal.classList.add('active'));
+        document.getElementById('closeTextModalBtn').addEventListener('click', () => textModal.classList.remove('active'));
+        textModal.addEventListener('click', e => { if (e.target === textModal) textModal.classList.remove('active'); });
+        document.querySelectorAll('.text-fx-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                textFxMode = btn.dataset.fx;
+                document.querySelectorAll('.text-fx-btn').forEach(b => b.classList.toggle('active-toggle', b === btn));
+                if (params.mode === 'text3d') showNotification(`✨ 文字玩法：${btn.innerText}`);
+            });
+        });
+        document.querySelectorAll('.text-theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                textThemeMode = btn.dataset.theme;
+                document.querySelectorAll('.text-theme-btn').forEach(b => b.classList.toggle('active-toggle', b === btn));
+                if (params.mode === 'text3d') generate3DTextTargets(document.getElementById('textParticleInput').value);
+            });
+        });
+        document.getElementById('applyTextParticleBtn').addEventListener('click', () => {
+            activate3DText(document.getElementById('textParticleInput').value);
+            textModal.classList.remove('active');
+        });
+        document.getElementById('exitTextParticleBtn').addEventListener('click', () => {
+            exit3DText();
+            textModal.classList.remove('active');
+        });
+
+        const clockModal = document.getElementById('clockModal');
+        const holoOverlay = document.getElementById('holoClockOverlay');
+        document.getElementById('holoClockBtn').addEventListener('click', e => {
+            holoClockActive = !holoClockActive;
+            e.currentTarget.classList.toggle('active-toggle', holoClockActive);
+            holoOverlay.classList.toggle('active', holoClockActive);
+            if (holoClockActive) { updateHoloClock(); showNotification('⏱️ 全息纪念日时钟已开启（点击时钟可改日期）'); }
+            else showNotification('已隐藏全息时钟');
+        });
+        holoOverlay.addEventListener('click', () => {
+            try {
+                document.getElementById('annivTitleInput').value = localStorage.getItem('liming_anniv_title') || '相伴纪念';
+                document.getElementById('annivDateInput').value = localStorage.getItem('liming_anniv_date') || '2024-05-20';
+            } catch (e) {}
+            clockModal.classList.add('active');
+        });
+        document.getElementById('closeClockModalBtn').addEventListener('click', () => clockModal.classList.remove('active'));
+        clockModal.addEventListener('click', e => { if (e.target === clockModal) clockModal.classList.remove('active'); });
+        document.getElementById('saveClockBtn').addEventListener('click', () => {
+            try {
+                localStorage.setItem('liming_anniv_title', document.getElementById('annivTitleInput').value.trim() || '相伴纪念');
+                localStorage.setItem('liming_anniv_date', document.getElementById('annivDateInput').value || '2024-05-20');
+            } catch (e) {}
+            updateHoloClock(); clockModal.classList.remove('active'); showNotification('✅ 纪念日设置已保存');
+        });
+        document.getElementById('hideClockBtn').addEventListener('click', () => {
+            holoClockActive = false; holoOverlay.classList.remove('active');
+            document.getElementById('holoClockBtn').classList.remove('active-toggle');
+            clockModal.classList.remove('active');
+        });
         document.getElementById('landmarkPrevBtn').addEventListener('click', () => {
             selectLandmark(currentLandmarkIdx - 1);
             showNotification(`⏮️ ${LANDMARKS[currentLandmarkIdx].icon} ${LANDMARKS[currentLandmarkIdx].name}`);
@@ -4532,6 +4829,24 @@ function startApp() {
         });
 
         window.addEventListener('keydown', e => {
+            if (params.mode === 'text3d') {
+                if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+                    const idx = TEXT_FX_ORDER.findIndex(f => f.id === textFxMode);
+                    const next = TEXT_FX_ORDER[(idx - 1 + TEXT_FX_ORDER.length) % TEXT_FX_ORDER.length];
+                    textFxMode = next.id;
+                    document.querySelectorAll('.text-fx-btn').forEach(b => b.classList.toggle('active-toggle', b.dataset.fx === textFxMode));
+                    showNotification(`✍️ [A键] 文字玩法：${next.name}`);
+                    return;
+                }
+                if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+                    const idx = TEXT_FX_ORDER.findIndex(f => f.id === textFxMode);
+                    const next = TEXT_FX_ORDER[(idx + 1) % TEXT_FX_ORDER.length];
+                    textFxMode = next.id;
+                    document.querySelectorAll('.text-fx-btn').forEach(b => b.classList.toggle('active-toggle', b.dataset.fx === textFxMode));
+                    showNotification(`✍️ [D键] 文字玩法：${next.name}`);
+                    return;
+                }
+            }
             if (params.mode === 'landmark') {
                 if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
                     selectLandmark(currentLandmarkIdx - 1);
@@ -4746,7 +5061,58 @@ function startApp() {
             if (params.mode === 'skyVideo' && skyVideoTexture && !colorOverrideModules.includes(params.currentModule) && !params.isCustomColor) {
                 if ((now % 45) < 18) updateParticleTexture(skyVideoTexture);
             }
-            if (params.mode === 'landmark' && landmarkTargets) {
+            if (params.mode === 'text3d' && textParticleTargets) {
+                const positions = geometry.attributes.position.array;
+                const colors = geometry.attributes.color.array;
+                const count = params.particleCount;
+                const burstPhase = Math.max(0, Math.sin(t * 1.15) - 0.35) * 1.54;
+                const scanX = Math.sin(t * 2.2) * 260;
+                for (let i = 0; i < count; i++) {
+                    const i3 = i * 3;
+                    const bx = textParticleTargets[i3], by = textParticleTargets[i3 + 1], bz = textParticleTargets[i3 + 2];
+                    let tx = bx, ty = by, tz = bz;
+                    if (textFxMode === 'orbit') {
+                        const ang = (bx / 260) * 1.4 + t * 0.7;
+                        const R = 210 + bz;
+                        tx = Math.sin(ang) * R;
+                        tz = Math.cos(ang) * R - 110;
+                        ty = by + Math.sin(t * 2 + i * 0.01) * 5;
+                    } else if (textFxMode === 'glitch') {
+                        const near = Math.abs(bx - scanX) < 35;
+                        tx = bx + (near ? Math.sin(t * 45 + i) * 14 : 0);
+                        ty = by;
+                        tz = bz + (near ? 36 : 0);
+                    } else if (textFxMode === 'burst') {
+                        const spread = 1 + burstPhase * 1.8;
+                        tx = bx * spread + Math.sin(i * 1.7 + t) * burstPhase * 65;
+                        ty = by * spread + Math.cos(i * 2.3 + t) * burstPhase * 55;
+                        tz = bz + Math.sin(i * 3.1) * burstPhase * 120;
+                    } else if (textFxMode === 'spiral') {
+                        const twist = (bx / 250) * 1.2 + Math.sin(t * 1.4) * 0.6;
+                        const c = Math.cos(twist), s = Math.sin(twist);
+                        tx = bx;
+                        ty = by * c - bz * s;
+                        tz = by * s + bz * c;
+                    } else if (textFxMode === 'meteor') {
+                        const fall = (i % 5 === 0) ? ((t * 140 + i) % 360) - 180 : 0;
+                        ty = (i % 5 === 0) ? (by - Math.abs(fall) * 0.75) : by;
+                        tz = bz + Math.sin(t * 2 + bx * 0.02) * 10;
+                    } else {
+                        tz = bz + Math.sin(t * 2.2 + bx * 0.025) * 16;
+                    }
+                    positions[i3] += (tx - positions[i3]) * 0.1;
+                    positions[i3 + 1] += (ty - positions[i3 + 1]) * 0.1;
+                    positions[i3 + 2] += (tz - positions[i3 + 2]) * 0.1;
+                    if (textParticleColors) {
+                        colors[i3] += (textParticleColors[i3] - colors[i3]) * 0.12;
+                        colors[i3 + 1] += (textParticleColors[i3 + 1] - colors[i3 + 1]) * 0.12;
+                        colors[i3 + 2] += (textParticleColors[i3 + 2] - colors[i3 + 2]) * 0.12;
+                    }
+                }
+                applyTouchForce(positions);
+                geometry.attributes.position.needsUpdate = true;
+                geometry.attributes.color.needsUpdate = true;
+            } else if (params.mode === 'landmark' && landmarkTargets) {
                 const positions = geometry.attributes.position.array;
                 const colors = geometry.attributes.color.array;
                 const count = params.particleCount;

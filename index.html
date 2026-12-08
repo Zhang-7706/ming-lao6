@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-<title>力铭.幻域音核</title>
+<title>力铭.曜音镜</title>
 <style>
 :root {
     --primary: #ff2d55;
@@ -733,6 +733,66 @@ button:active, .ui-btn:active {
     color: rgba(255, 255, 255, 0.75);
 }
 
+#guideModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 12, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    z-index: 990;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+#guideModal.active { display: flex; }
+.guide-card {
+    width: min(680px, 94vw);
+    max-height: 84vh;
+    overflow-y: auto;
+    background: rgba(18, 20, 32, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 22px;
+    padding: 22px 20px;
+    color: #fff;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+}
+.guide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.guide-header h2 {
+    margin: 0;
+    font-size: 18px;
+    background: linear-gradient(90deg, #ff2d55, #ffd166, #00e5ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 10px;
+}
+.guide-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.86);
+}
+.guide-item strong {
+    display: block;
+    font-size: 13.5px;
+    color: #ffd166;
+    margin-bottom: 4px;
+}
+
 input[type=file] { position: fixed; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0.001; overflow: hidden; }
 
 /* 方案一：电脑版 / 手机版 双模式自适应样式 */
@@ -845,6 +905,7 @@ body.mode-mobile .module-card {
 <div class="ui-layer" id="ui">
     <div class="top-bar">
         <button id="backLifeBtn" onclick="window.location.href='life-lines.html'">← 返回星轨</button>
+        <button id="guideBtn" style="background: rgba(255, 209, 102, 0.2); border-color: rgba(255, 209, 102, 0.55);">📖 游戏简介</button>
         <label for="imageInput" class="ui-btn breath" id="uploadImgBtn">📸 传图</label>
         <label for="videoInput" class="ui-btn breath" id="uploadVidBtn">🎥 视频</label>
         <button class="breath" id="synthMusicBtn" style="background: rgba(0,255,102,0.16); border-color: var(--success);">🎹 电音律动</button>
@@ -958,6 +1019,46 @@ body.mode-mobile .module-card {
     <img id="previewImage" alt="Screenshot Preview">
     <p>已尝试自动下载；若编辑器拦截下载，可长按上方图片保存</p>
     <button id="closePreviewBtn">关闭预览</button>
+</div>
+
+<!-- 游戏简介与操作指南弹窗 -->
+<div id="guideModal">
+    <div class="guide-card">
+        <div class="guide-header">
+            <h2>✨ 力铭.曜音镜 · 玩法与操作指南</h2>
+            <button class="mini-btn" id="closeGuideBtn">✕ 关闭</button>
+        </div>
+        <div class="guide-grid">
+            <div class="guide-item">
+                <strong>📸 全息粒子照片 / 视频舞台</strong>
+                支持「📸 传图」（多图自动每 5 秒轮换）与「🎥 视频」（多视频播完自动切下一段），内置 70+ 经典、4D 与 5D 立体粒子特效，最高支持 6.0W 超清粒子密度。
+            </div>
+            <div class="guide-item">
+                <strong>✨ 星空 &amp; 🌌 宇宙星空</strong>
+                点击「✨ 星空」可在深空播放全景星空视频背景；点击「🌌 宇宙星空」进入 3D 深空星海漫游视角。
+            </div>
+            <div class="guide-item">
+                <strong>🌌 3D 全息相册</strong>
+                导入手机相册照片，支持圆柱/球形/螺旋布局、自动巡焦、音乐爆裂、反向风暴、星环粒子与镜像翻转，卡片会随音乐节拍律动。
+            </div>
+            <div class="guide-item">
+                <strong>🏛️ 世界著名建筑馆（52 座地标）</strong>
+                内置埃菲尔铁塔、泰姬陵、故宫太和殿等 52 座世界建筑 3D 点云，支持自动巡游、炫彩流光、粒子大小/集中度/5-6W 密度调节，以及「📸 真图1:1复刻」。
+            </div>
+            <div class="guide-item">
+                <strong>🎵 本地音乐 &amp; 🎹 电音律动</strong>
+                支持上传本地歌曲或一键启动内置赛博电音，右上角悬浮音乐胶囊可随时暂停或换歌。
+            </div>
+            <div class="guide-item">
+                <strong>⌨️ 快捷操作 &amp; 🖐️ 触控交互</strong>
+                • <b>拖拽</b>：旋转视角 / 拨动粒子；<b>滚轮/双指</b>：缩放远近<br>
+                • <b>双击画布</b>：随机切换粒子特效<br>
+                • <b>A / D 键</b>：主舞台切特效；建筑馆内左右切建筑<br>
+                • <b>空格键</b>：暂停 / 恢复；<b>👋 手势控</b>：摄像头隔空手势<br>
+                • <b>⚙️ 菜单</b>：调大小/光感/速度/旋转、霓虹轨迹、调色、截图、💻/📱双端切换
+            </div>
+        </div>
+    </div>
 </div>
 
 <input type="file" id="imageInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
@@ -4466,6 +4567,10 @@ function startApp() {
         dom.modalOverlay.addEventListener('click', closeModal);
         document.getElementById('closeSettingsBtn').addEventListener('click', closeModal);
         document.getElementById('closePreviewBtn').addEventListener('click', () => dom.previewModal.classList.remove('active'));
+        const guideModal = document.getElementById('guideModal');
+        document.getElementById('guideBtn').addEventListener('click', () => guideModal.classList.add('active'));
+        document.getElementById('closeGuideBtn').addEventListener('click', () => guideModal.classList.remove('active'));
+        guideModal.addEventListener('click', e => { if (e.target === guideModal) guideModal.classList.remove('active'); });
 
         document.querySelectorAll('[data-subpanel]').forEach(btn => {
             btn.addEventListener('click', () => {

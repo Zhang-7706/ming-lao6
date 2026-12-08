@@ -783,6 +783,7 @@ body.mode-mobile .module-card {
 </div>
 
 <div id="brand">LIMING</div>
+<video id="skyBgVideo" src="sky-video.mp4" muted loop playsinline webkit-playsinline preload="auto" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;pointer-events:none;"></video>
 <canvas id="mainCanvas"></canvas>
 
 <div id="notification"></div>
@@ -849,6 +850,7 @@ body.mode-mobile .module-card {
         <button class="breath" id="synthMusicBtn" style="background: rgba(0,255,102,0.16); border-color: var(--success);">🎹 电音律动</button>
         <label for="audioInput" class="ui-btn breath" id="uploadAudioBtn">🎵 本地音乐</label>
         <button id="skyModeBtn">✨ 星空</button>
+        <button id="cosmosSkyBtn" style="background: linear-gradient(135deg, #00c6ff, #0072ff); border: none; font-weight: 600;">🌌 宇宙星空</button>
         <button id="albumModeBtn" class="breath" style="background: linear-gradient(135deg, #ff2d55, #5856d6); border: none; font-weight: 600;">🌌 3D相册</button>
         <button id="landmarkModeBtn" class="breath" style="background: linear-gradient(135deg, #ff9500, #ff2d55); border: none; font-weight: 600;">🏛️ 著名建筑</button>
         <button id="gestureToggleBtn">👋 手势控</button>
@@ -2269,20 +2271,67 @@ function startApp() {
         }
     }
 
+    let skyVideoEl = null, skyVideoTexture = null;
+
+    function stopSkyVideo() {
+        if (skyVideoEl) {
+            skyVideoEl.pause();
+            skyVideoEl.style.display = 'none';
+        }
+        const skyBtn = document.getElementById('skyModeBtn');
+        if (skyBtn) skyBtn.classList.remove('active-toggle');
+        if (renderer) renderer.setClearColor(0x000000, 1);
+    }
+
     function toggleSkyMode() {
         if (params.mode === 'album') exitAlbumMode();
+        if (params.mode === 'landmark') exitLandmarkMode(true);
         const skyBtn = document.getElementById('skyModeBtn');
+        const cosmosBtn = document.getElementById('cosmosSkyBtn');
+        if (params.mode === 'sky') {
+            if (cosmosBtn) cosmosBtn.classList.remove('active-toggle');
+            new MicroTween.Tween(starField.material).to({ opacity: 0.18 }, 600).start();
+        }
+        if (params.mode === 'skyVideo') {
+            stopSkyVideo();
+            params.mode = params.lastBaseMode || 'photo';
+            restoreColors();
+            showNotification('已退出星空视频模式');
+        } else {
+            if (params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+            if (!skyVideoEl) {
+                skyVideoEl = document.getElementById('skyBgVideo');
+                skyVideoTexture = new THREE.VideoTexture(skyVideoEl);
+            }
+            skyVideoEl.style.display = 'block';
+            skyVideoEl.play().catch(() => {});
+            if (renderer) renderer.setClearColor(0x000000, 0);
+            params.mode = 'skyVideo';
+            params.isCustomColor = false;
+            skyBtn.classList.add('active-toggle');
+            showNotification('✨ 已开启星空视频粒子模式');
+        }
+    }
+
+    function toggleCosmosSkyMode() {
+        if (params.mode === 'album') exitAlbumMode();
+        if (params.mode === 'landmark') exitLandmarkMode(true);
+        const cosmosBtn = document.getElementById('cosmosSkyBtn');
+        if (params.mode === 'skyVideo') {
+            stopSkyVideo();
+            restoreColors();
+        }
         if (params.mode === 'sky') {
             params.mode = params.lastBaseMode || 'photo';
-            skyBtn.classList.remove('active-toggle');
+            cosmosBtn.classList.remove('active-toggle');
             new MicroTween.Tween(starField.material).to({ opacity: 0.18 }, 600).start();
-            showNotification('已退出深空星云视角');
+            showNotification('已退出宇宙星空漫游模式');
         } else {
-            params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+            if (params.mode !== 'skyVideo') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
             params.mode = 'sky';
-            skyBtn.classList.add('active-toggle');
-            new MicroTween.Tween(starField.material).to({ opacity: 0.92 }, 800).start();
-            showNotification('✨ 已开启璀璨星空漫游模式');
+            cosmosBtn.classList.add('active-toggle');
+            new MicroTween.Tween(starField.material).to({ opacity: 0.95 }, 800).start();
+            showNotification('🌌 已开启宇宙星空漫游模式');
         }
     }
 
@@ -2339,7 +2388,7 @@ function startApp() {
     }
 
     function initScene() {
-        renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+        renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
         renderer.setClearColor(0x000000, 1);
 
         scene = new THREE.Scene();
@@ -2517,6 +2566,7 @@ function startApp() {
 
     function enterAlbumMode() {
         if (params.mode === 'album') return;
+        if (params.mode === 'skyVideo') stopSkyVideo();
         if (params.mode === 'landmark') exitLandmarkMode(true);
         params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false;
         albumGroup.visible = true;
@@ -3845,6 +3895,7 @@ function startApp() {
 
     function enterLandmarkMode() {
         if (params.mode === 'landmark') return;
+        if (params.mode === 'skyVideo') stopSkyVideo();
         if (params.mode === 'album') exitAlbumMode();
         if (params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
         prevDensityBeforeLandmark = params.densityIndex;
@@ -4227,6 +4278,7 @@ function startApp() {
         document.getElementById('synthMusicBtn').addEventListener('click', toggleSynthBeat);
         document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
         document.getElementById('skyModeBtn').addEventListener('click', toggleSkyMode);
+        document.getElementById('cosmosSkyBtn').addEventListener('click', toggleCosmosSkyMode);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
         document.getElementById('landmarkModeBtn').addEventListener('click', enterLandmarkMode);
         document.getElementById('landmarkPrevBtn').addEventListener('click', () => {
@@ -4585,6 +4637,9 @@ function startApp() {
             }
             if (params.mode === 'video' && videoTexture && !colorOverrideModules.includes(params.currentModule) && !params.isCustomColor) {
                 if ((now % 45) < 18) updateParticleTexture(videoTexture);
+            }
+            if (params.mode === 'skyVideo' && skyVideoTexture && !colorOverrideModules.includes(params.currentModule) && !params.isCustomColor) {
+                if ((now % 45) < 18) updateParticleTexture(skyVideoTexture);
             }
             if (params.mode === 'landmark' && landmarkTargets) {
                 const positions = geometry.attributes.position.array;

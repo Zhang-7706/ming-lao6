@@ -3046,18 +3046,22 @@ function startApp() {
     // === Blender 5.3.1 (.glb/.gltf) 3D 模型表面采样点云引擎 ===
     let blenderTargets = null, blenderColors = null;
     const GLTF_CDNS = [
-        'https://registry.npmmirror.com/three/0.152.2/files/examples/js/loaders/GLTFLoader.js',
-        'https://cdn.bootcdn.net/ajax/libs/three.js/0.152.2/examples/js/loaders/GLTFLoader.js',
-        'https://unpkg.com/three@0.152.2/examples/js/loaders/GLTFLoader.js'
+        './assets/GLTFLoader.js',
+        'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js',
+        'https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js',
+        'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'
     ];
 
     const landmarkGlbCache = {};
-    function sampleGltfSceneToBuffers(gltfScene, count) {
+    function sampleGltfSceneToBuffers(gltfScene, count, alignToPlaza = false) {
         const box = new THREE.Box3().setFromObject(gltfScene);
         const center = new THREE.Vector3(), size = new THREE.Vector3();
         box.getCenter(center); box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const scale = 340 / maxDim;
+        const scale = (alignToPlaza ? 305 : 340) / maxDim;
+        const offsetX = -center.x * scale;
+        const offsetY = alignToPlaza ? (-box.min.y * scale - 152) : (-center.y * scale);
+        const offsetZ = -center.z * scale;
 
         const tris = [];
         let totalArea = 0;
@@ -3078,9 +3082,12 @@ function startApp() {
                 const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
                 const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
                 const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
-                vA.fromBufferAttribute(posAttr, i0).applyMatrix4(obj.matrixWorld).sub(center).multiplyScalar(scale);
-                vB.fromBufferAttribute(posAttr, i1).applyMatrix4(obj.matrixWorld).sub(center).multiplyScalar(scale);
-                vC.fromBufferAttribute(posAttr, i2).applyMatrix4(obj.matrixWorld).sub(center).multiplyScalar(scale);
+                vA.fromBufferAttribute(posAttr, i0).applyMatrix4(obj.matrixWorld).multiplyScalar(scale);
+                vA.x += offsetX; vA.y += offsetY; vA.z += offsetZ;
+                vB.fromBufferAttribute(posAttr, i1).applyMatrix4(obj.matrixWorld).multiplyScalar(scale);
+                vB.x += offsetX; vB.y += offsetY; vB.z += offsetZ;
+                vC.fromBufferAttribute(posAttr, i2).applyMatrix4(obj.matrixWorld).multiplyScalar(scale);
+                vC.x += offsetX; vC.y += offsetY; vC.z += offsetZ;
                 ab.subVectors(vB, vA); ac.subVectors(vC, vA);
                 cross.crossVectors(ab, ac);
                 const area = cross.length() * 0.5;
@@ -3115,13 +3122,15 @@ function startApp() {
             outPos[i3 + 2] = tri.az * w0 + tri.bz * w1 + tri.cz * w2;
             outCol[i3] = tri.r; outCol[i3 + 1] = tri.g; outCol[i3 + 2] = tri.b;
         }
-        gltfScene.traverse(obj => {
-            if (obj.geometry) obj.geometry.dispose();
-            if (obj.material) {
+        if (!alignToPlaza) {
+            gltfScene.traverse(obj => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
                 if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
                 else obj.material.dispose();
             }
         });
+        }
         return { pos: outPos, col: outCol };
     }
 
@@ -4341,21 +4350,57 @@ function startApp() {
 
     const LANDMARK_GLB_FILES = {
         eiffel: 'landmarks/eiffel.glb',
+        liberty: 'landmarks/liberty.glb',
+        forbidden: 'landmarks/forbidden.glb',
+        greatwall: 'landmarks/greatwall.glb',
+        pearl: 'landmarks/pearl.glb',
+        burj: 'landmarks/burj.glb',
         tajmahal: 'landmarks/tajmahal.glb',
         colosseum: 'landmarks/colosseum.glb',
-        forbidden: 'landmarks/forbidden.glb',
         sydney: 'landmarks/sydney.glb',
-        burj: 'landmarks/burj.glb',
-        goldengate: 'landmarks/goldengate.glb',
         pyramid: 'landmarks/pyramid.glb',
-        pearl: 'landmarks/pearl.glb',
-        templeheaven: 'landmarks/templeheaven.glb',
-        cantontower: 'landmarks/cantontower.glb',
-        liberty: 'landmarks/liberty.glb',
-        birdsnest: 'landmarks/birdsnest.glb',
-        fast: 'landmarks/fast.glb',
+        bigben: 'landmarks/bigben.glb',
+        goldengate: 'landmarks/goldengate.glb',
+        tokyotower: 'landmarks/tokyotower.glb',
+        fuji_pagoda: 'landmarks/fuji_pagoda.glb',
+        christ: 'landmarks/christ.glb',
+        neuschwanstein: 'landmarks/neuschwanstein.glb',
+        sagrada: 'landmarks/sagrada.glb',
         pisa: 'landmarks/pisa.glb',
-        bigben: 'landmarks/bigben.glb'
+        parthenon: 'landmarks/parthenon.glb',
+        hagiasophia: 'landmarks/hagiasophia.glb',
+        empire: 'landmarks/empire.glb',
+        taipei101: 'landmarks/taipei101.glb',
+        cantontower: 'landmarks/cantontower.glb',
+        shanghaitower: 'landmarks/shanghaitower.glb',
+        torii: 'landmarks/torii.glb',
+        burjalarab: 'landmarks/burjalarab.glb',
+        londoneye: 'landmarks/londoneye.glb',
+        towerbridge: 'landmarks/towerbridge.glb',
+        arc: 'landmarks/arc.glb',
+        louvre: 'landmarks/louvre.glb',
+        notredame: 'landmarks/notredame.glb',
+        basil: 'landmarks/basil.glb',
+        moai: 'landmarks/moai.glb',
+        stonehenge: 'landmarks/stonehenge.glb',
+        whitehouse: 'landmarks/whitehouse.glb',
+        spaceneedle: 'landmarks/spaceneedle.glb',
+        cntower: 'landmarks/cntower.glb',
+        petronas: 'landmarks/petronas.glb',
+        marinabay: 'landmarks/marinabay.glb',
+        templeheaven: 'landmarks/templeheaven.glb',
+        leifeng: 'landmarks/leifeng.glb',
+        potala: 'landmarks/potala.glb',
+        harbourbridge: 'landmarks/harbourbridge.glb',
+        cologne: 'landmarks/cologne.glb',
+        brandenburg: 'landmarks/brandenburg.glb',
+        edinburgh: 'landmarks/edinburgh.glb',
+        sheikhzayed: 'landmarks/sheikhzayed.glb',
+        machupicchu: 'landmarks/machupicchu.glb',
+        angkorwat: 'landmarks/angkorwat.glb',
+        skytree: 'landmarks/skytree.glb',
+        birdsnest: 'landmarks/birdsnest.glb',
+        fast: 'landmarks/fast.glb'
     };
 
     // === HDR 全局光照（IBL 间接光 + 多重反弹光 + ACES 色调映射 + 软阴影）===
@@ -4482,7 +4527,11 @@ function startApp() {
                 obj.receiveShadow = true;
                 if (obj.material) {
                     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                    mats.forEach(m => { if ('envMapIntensity' in m) m.envMapIntensity = 1.55; });
+                    mats.forEach(m => {
+                        if ('envMapIntensity' in m) m.envMapIntensity = 1.55;
+                        const mn = (m.name || '') + (obj.name || '');
+                        if (/Sydney|BirdsNest|FAST/i.test(mn)) m.side = THREE.DoubleSide;
+                    });
                 }
             }
         });
@@ -4491,8 +4540,9 @@ function startApp() {
 
     function syncLandmarkRenderVisibility() {
         if (params.mode !== 'landmark') return;
-        const showHdr = (landmarkRenderMode === 'hybrid' || landmarkRenderMode === 'hdr');
-        const showPts = (landmarkRenderMode === 'hybrid' || landmarkRenderMode === 'particles');
+        const hasMesh = Boolean(landmarkMeshHolder && landmarkMeshHolder.children.length > 0);
+        const showHdr = hasMesh && (landmarkRenderMode === 'hybrid' || landmarkRenderMode === 'hdr');
+        const showPts = !hasMesh || (landmarkRenderMode === 'hybrid' || landmarkRenderMode === 'particles');
         if (landmarkHdrGroup) landmarkHdrGroup.visible = showHdr;
         if (particles) particles.visible = showPts;
         if (renderer) {
@@ -4532,7 +4582,7 @@ function startApp() {
                             landmarkTargets = landmarkGlbCache[cacheKey].pos;
                             landmarkColors = landmarkGlbCache[cacheKey].col;
                         } else {
-                            const res = sampleGltfSceneToBuffers(gltf.scene, params.particleCount);
+                            const res = sampleGltfSceneToBuffers(gltf.scene, params.particleCount, true);
                             if (res) {
                                 landmarkGlbCache[cacheKey] = res;
                                 landmarkTargets = res.pos;
@@ -5037,7 +5087,7 @@ function startApp() {
         });
         document.getElementById('landmarkRenderModeBtn').addEventListener('click', e => {
             const order = ['hybrid', 'particles', 'hdr'];
-            const labels = { hybrid: '✨ 实景+粒子', particles: '💠 纯粒子全息', hdr: '🏛️ 纯HDR实景' };
+            const labels = { hybrid: '✨ 实景+粒子', particles: '💠 纯粒子', hdr: '🧊 纯Blender 3D' };
             landmarkRenderMode = order[(order.indexOf(landmarkRenderMode) + 1) % order.length];
             e.currentTarget.innerText = labels[landmarkRenderMode];
             e.currentTarget.classList.toggle('active-toggle', landmarkRenderMode !== 'particles');

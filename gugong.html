@@ -1,0 +1,1151 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>故宫博物院 · 3D 数字孪生（360° 实时昼夜与天气）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070b14;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+      color: #f4efe6;
+      user-select: none;
+    }
+    #canvas-container { width: 100%; height: 100%; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
+
+    .glass {
+      background: rgba(15, 14, 16, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(243, 198, 95, 0.30);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Top-left info + live Beijing time & weather badge */
+    .hud-header {
+      position: fixed; top: 16px; left: 16px; z-index: 12;
+      padding: 13px 16px; min-width: 280px; max-width: 340px;
+    }
+    .hud-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hud-header h1 { font-size: 15px; font-weight: 600; color: #f3c65f; letter-spacing: 0.4px; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(40, 180, 110, 0.16); border: 1px solid rgba(64, 210, 130, 0.45); color: #8ef0b8;
+    }
+    .live-badge.manual {
+      background: rgba(243, 198, 95, 0.16); border-color: rgba(243, 198, 95, 0.45); color: #f7d98e;
+    }
+    .live-badge.offline {
+      background: rgba(220, 80, 70, 0.18); border-color: rgba(240, 100, 90, 0.45); color: #f7aba4;
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .status-grid {
+      display: grid; grid-template-columns: auto 1fr; gap: 6px 12px;
+      margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 12px; align-items: center;
+    }
+    .clock-big { font-size: 19px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+    .date-sub { font-size: 11px; color: #c8c2b8; }
+    .weather-main { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #fff; }
+    .weather-sub { font-size: 11px; color: #c8c2b8; margin-top: 2px; }
+
+    /* Top-right collapsible control panel */
+    .hud-panel {
+      position: fixed; top: 16px; right: 16px; z-index: 12;
+      width: 292px; padding: 12px 14px; transition: all 0.25s ease;
+    }
+    .hud-panel.collapsed { width: auto; padding: 8px 12px; }
+    .hud-panel.collapsed .panel-body { display: none; }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13px; font-weight: 600; color: #f3c65f;
+    }
+    .panel-toggle {
+      background: rgba(255, 255, 255, 0.08); color: #f4efe6;
+      border: 1px solid rgba(243, 198, 95, 0.30); border-radius: 6px;
+      padding: 3px 9px; font-size: 11px; cursor: pointer;
+    }
+    .panel-toggle:hover { background: rgba(243, 198, 95, 0.22); }
+    .panel-section { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.09); }
+    .section-label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: #d6cfc2; margin-bottom: 7px;
+    }
+    .section-label strong { color: #f3c65f; font-variant-numeric: tabular-nums; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      background: rgba(255, 255, 255, 0.07); color: #eee8dc;
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px;
+      padding: 4px 8px; font-size: 11px; cursor: pointer; transition: all 0.18s;
+    }
+    .chip:hover { background: rgba(243, 198, 95, 0.20); border-color: rgba(243, 198, 95, 0.55); }
+    .chip.active { background: #a8241c; border-color: #f3c65f; color: #fff; font-weight: 600; }
+    .slider-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: #f3c65f; cursor: pointer; }
+    .meta-note { font-size: 10.5px; color: #aaa294; margin-top: 6px; line-height: 1.4; }
+
+    /* Bottom-left camera presets */
+    .hud-controls {
+      position: fixed; bottom: 16px; left: 16px; z-index: 12;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 9px 11px; max-width: calc(100vw - 260px);
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.08); color: #f4efe6;
+      border: 1px solid rgba(243, 198, 95, 0.30); border-radius: 7px;
+      padding: 6px 11px; font-size: 12px; cursor: pointer; transition: all 0.18s;
+    }
+    .btn:hover { background: rgba(243, 198, 95, 0.22); border-color: #f3c65f; }
+    .btn.active { background: #a8241c; border-color: #f3c65f; color: #fff; font-weight: 600; }
+
+    /* Bottom-right navigation hint */
+    .hud-hint {
+      position: fixed; bottom: 16px; right: 16px; z-index: 12;
+      padding: 9px 13px; font-size: 11px; color: #d5cfc4; text-align: right; line-height: 1.5;
+    }
+
+    /* Loading overlay */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at center, #1b1715 0%, #090b10 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      transition: opacity 0.45s ease;
+    }
+    #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 40px; height: 40px; border: 3px solid rgba(243, 198, 95, 0.22);
+      border-top-color: #f3c65f; border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 820px) {
+      .hud-header { min-width: 0; max-width: calc(100vw - 118px); padding: 10px 12px; top: 12px; left: 12px; }
+      .hud-header h1 { font-size: 13px; }
+      .clock-big { font-size: 16px; }
+      .hud-panel { top: 12px; right: 12px; bottom: auto; width: 258px; z-index: 16; }
+      .hud-panel.collapsed { top: 12px; right: 12px; width: auto; }
+      .hud-controls { bottom: 12px; left: 12px; max-width: calc(100vw - 24px); z-index: 12; }
+      .hud-hint { display: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading-overlay">
+    <div class="spinner"></div>
+    <div id="loading-text">正在加载故宫数字孪生模型 (ForbiddenCity.glb)...</div>
+  </div>
+
+  <!-- Top-left live status -->
+  <div class="hud-header glass">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+      <button class="panel-toggle" onclick="window.location.href='index.html'" style="border-color:rgba(243,198,95,0.45);color:#f7d98e;">← 返回主页面</button>
+    </div>
+    <div class="hud-title-row">
+      <h1>北京故宫博物院 · 3D 数字孪生</h1>
+      <span id="weather-badge" class="live-badge"><span class="live-dot"></span><span id="weather-badge-text">同步中</span></span>
+    </div>
+    <div class="status-grid">
+      <div>
+        <div class="clock-big" id="bj-clock">--:--:--</div>
+        <div class="date-sub" id="bj-date">北京时间 (UTC+8)</div>
+      </div>
+      <div style="text-align: right;">
+        <div class="weather-main" style="justify-content: flex-end;">
+          <span id="weather-icon">☀️</span>
+          <span id="weather-temp">--°C</span>
+          <span id="weather-desc">获取中</span>
+        </div>
+        <div class="weather-sub" id="weather-extra">湿度 --% · 风速 -- km/h</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-right environment controls -->
+  <div class="hud-panel glass" id="env-panel">
+    <div class="panel-header">
+      <span>昼夜与实时天气控制</span>
+      <button class="panel-toggle" id="btn-toggle-panel">收起</button>
+    </div>
+    <div class="panel-body">
+      <div class="panel-section">
+        <div class="section-label">
+          <span>北京昼夜模式</span>
+          <strong id="time-mode-label">实时 00:00</strong>
+        </div>
+        <div class="chip-group" id="time-buttons">
+          <button class="chip active" data-time="live">实时</button>
+          <button class="chip" data-time="9.5">清晨</button>
+          <button class="chip" data-time="13.0">白天</button>
+          <button class="chip" data-time="16.5">黄昏</button>
+          <button class="chip" data-time="21.0">夜晚</button>
+        </div>
+        <div class="slider-row">
+          <span style="font-size:11px;color:#c8c2b8;">00:00</span>
+          <input type="range" id="time-slider" min="0" max="24" step="0.05" value="12" />
+          <span style="font-size:11px;color:#c8c2b8;">24:00</span>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">
+          <span>北京实时天气</span>
+          <strong id="weather-mode-label">实时同步</strong>
+        </div>
+        <div class="chip-group" id="weather-buttons">
+          <button class="chip active" data-weather="live">实时</button>
+          <button class="chip" data-weather="clear">晴</button>
+          <button class="chip" data-weather="cloudy">多云</button>
+          <button class="chip" data-weather="overcast">阴</button>
+          <button class="chip" data-weather="fog">雾霾</button>
+          <button class="chip" data-weather="rain">雨</button>
+          <button class="chip" data-weather="storm">雷雨</button>
+          <button class="chip" data-weather="snow">雪</button>
+        </div>
+        <div class="meta-note" id="weather-meta">数据来源：Open-Meteo（故宫坐标 39.92°N, 116.40°E），每 10 分钟自动刷新</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-left camera navigation -->
+  <div class="hud-controls glass" id="cam-buttons">
+    <button class="btn active" data-cam="0">鸟瞰全景</button>
+    <button class="btn" data-cam="1">南北中轴线</button>
+    <button class="btn" data-cam="2">太和殿正面</button>
+    <button class="btn" data-cam="3">屋顶斗拱细节</button>
+    <button class="btn" data-cam="4">御花园视角</button>
+    <button class="btn" data-cam="5">角楼全景</button>
+    <button class="btn" id="btn-autorotate">360°环绕: 关</button>
+    <button class="btn" id="btn-reset">重置视角</button>
+  </div>
+
+  <!-- Bottom-right controls hint -->
+  <div class="hud-hint glass">
+    左键拖动：360° 自由旋转<br/>
+    滚轮 / 双指：自由放大缩小 · 右键：平移
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { Sky } from 'three/addons/objects/Sky.js';
+
+    // =========================================================
+    // 1. RENDERER, SCENE, 360° ORBIT CONTROLS
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.92;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const fog = new THREE.FogExp2(0xd8e0e8, 0.00022);
+    scene.fog = fog;
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.8, 16000);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enableRotate = true;
+    controls.enableZoom = true;
+    controls.enablePan = true;
+    // Unrestricted 360° horizontal orbit + safe full vertical range above ground
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
+    controls.minPolarAngle = 0.02;
+    controls.maxPolarAngle = Math.PI * 0.496;
+    controls.minDistance = 5;
+    controls.maxDistance = 3600;
+    controls.zoomSpeed = 1.15;
+    controls.rotateSpeed = 0.78;
+    controls.panSpeed = 0.85;
+
+    // Camera presets (converted from Blender Z-up -> Three.js Y-up: (x, z, -y))
+    const PRESETS = [
+      { pos: [-450, 340, 790],  target: [0, 12, 25],     fov: 42 }, // 0: 鸟瞰全景
+      { pos: [0, 120, 660],     target: [0, 15, 50],     fov: 38 }, // 1: 南北中轴线
+      { pos: [0, 24, 218],      target: [0, 20, 95],     fov: 36 }, // 2: 太和殿正面
+      { pos: [42, 27, 142],     target: [16, 23, 106],   fov: 28 }, // 3: 屋顶斗拱细节
+      { pos: [-78, 22, -325],   target: [5, 8, -388],    fov: 40 }, // 4: 御花园视角
+      { pos: [-510, 68, -600],  target: [-376, 16, -480],fov: 38 }, // 5: 西北角楼护城河视角
+    ];
+
+    let animCam = null;
+    function goToPreset(idx) {
+      const p = PRESETS[idx];
+      animCam = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...p.pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...p.target),
+        startFov: camera.fov,
+        endFov: p.fov,
+        t: 0,
+      };
+      document.querySelectorAll('#cam-buttons .btn[data-cam]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.cam) === idx);
+      });
+    }
+    // Cancel camera tween immediately when user drags/zooms manually
+    controls.addEventListener('start', () => { animCam = null; });
+
+    camera.position.set(...PRESETS[0].pos);
+    controls.target.set(...PRESETS[0].target);
+    controls.update();
+
+    // =========================================================
+    // 2. SKY, NIGHT DOME, STARS, MOON, CLOUD DECK & LIGHTS
+    // =========================================================
+    const sky = new Sky();
+    sky.scale.setScalar(10000);
+    sky.material.depthWrite = false;
+    scene.add(sky);
+
+    // Custom Twilight/Night Gradient Sky Dome (smoothly takes over below horizon sun)
+    const nightDomeGeo = new THREE.SphereGeometry(8500, 32, 20);
+    const nightDomeUniforms = {
+      uOpacity: { value: 0.0 },
+      uZenithColor: { value: new THREE.Color(0x060b1c) },
+      uMidColor: { value: new THREE.Color(0x0f1b38) },
+      uHorizonColor: { value: new THREE.Color(0x23304c) },
+    };
+    const nightDomeMat = new THREE.ShaderMaterial({
+      uniforms: nightDomeUniforms,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        uniform vec3 uZenithColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uHorizonColor;
+        varying vec3 vWorldPos;
+        void main() {
+          float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
+          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.25, h));
+          col = mix(col, uZenithColor, smoothstep(0.22, 0.85, h));
+          gl_FragColor = vec4(col, uOpacity);
+        }
+      `
+    });
+    const nightDome = new THREE.Mesh(nightDomeGeo, nightDomeMat);
+    nightDome.renderOrder = -2;
+    scene.add(nightDome);
+
+    // Procedural Starfield
+    const starCount = 2600;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = 2 * Math.PI * u;
+      const phi = Math.acos(v * 0.92 + 0.08); // upper hemisphere
+      const r = 6800;
+      starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = r * Math.cos(phi);
+      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xeef4ff, size: 18, sizeAttenuation: true,
+      transparent: true, opacity: 0.0, depthWrite: false, fog: false
+    });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
+
+    // Glowing Moon Disc
+    const moonMat = new THREE.MeshBasicMaterial({
+      color: 0xfff3d4, transparent: true, opacity: 0.0, fog: false, depthWrite: false
+    });
+    const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(140, 20, 16), moonMat);
+    scene.add(moonMesh);
+
+    // Procedural Drifting Cloud Layer (visible in cloudy/overcast/rain/storm/snow)
+    const cloudUniforms = {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.0 },
+      uColor: { value: new THREE.Color(0xdce2ea) },
+      uWind: { value: 1.0 },
+    };
+    const cloudMat = new THREE.ShaderMaterial({
+      uniforms: cloudUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uOpacity;
+        uniform vec3 uColor;
+        uniform float uWind;
+        varying vec2 vUv;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+        float noise(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0; float a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.02; a *= 0.5; }
+          return v;
+        }
+        void main() {
+          vec2 centered = (vUv - 0.5) * 2.0;
+          float edgeFade = 1.0 - smoothstep(0.45, 0.98, length(centered));
+          vec2 p = vUv * 8.0 + vec2(uTime * 0.012 * uWind, uTime * 0.005 * uWind);
+          float c = fbm(p);
+          float alpha = smoothstep(0.32, 0.72, c) * uOpacity * edgeFade;
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(uColor * (0.85 + 0.25 * c), alpha);
+        }
+      `
+    });
+    const cloudPlane = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600), cloudMat);
+    cloudPlane.rotation.x = -Math.PI / 2;
+    cloudPlane.position.y = 680;
+    scene.add(cloudPlane);
+
+    // Primary Sun DirectionalLight (front-lit South-East -> South-West daytime arc!)
+    const sunVec = new THREE.Vector3();
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.8);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 50;
+    sunLight.shadow.camera.far = 2600;
+    const shD = 640;
+    sunLight.shadow.camera.left = -shD;
+    sunLight.shadow.camera.right = shD;
+    sunLight.shadow.camera.top = shD;
+    sunLight.shadow.camera.bottom = -shD;
+    sunLight.shadow.bias = -0.0003;
+    sunLight.shadow.normalBias = 0.7;
+    scene.add(sunLight);
+
+    // Cool Moonlight DirectionalLight (active at night)
+    const moonLight = new THREE.DirectionalLight(0x9ab8ff, 0.0);
+    moonLight.position.set(-450, 520, 420);
+    scene.add(moonLight);
+
+    // Hemisphere Fill Light (warm ground bounce keeps under-eave red walls legible)
+    const hemiLight = new THREE.HemisphereLight(0xd6e6f8, 0x8f7e6a, 1.05);
+    scene.add(hemiLight);
+
+    // Lightning flash light (storm mode)
+    const lightningLight = new THREE.DirectionalLight(0xd8ecff, 0.0);
+    lightningLight.position.set(200, 900, 150);
+    scene.add(lightningLight);
+
+    // Warm Palace Architectural Night Uplights & Glowing Lanterns
+    const palaceLightGroup = new THREE.Group();
+    const palaceLightSpecs = [
+      // [x, y, z, color, baseIntensity, distance] (tuned for decay=1.45 — rich golden wash without clipping marble)
+      { p: [0, 32, 132],      c: 0xffb352, i: 620, d: 240 }, // 太和殿南立面
+      { p: [-34, 24, 118],    c: 0xffa642, i: 280, d: 155 }, // 太和殿西翼
+      { p: [34, 24, 118],     c: 0xffa642, i: 280, d: 155 }, // 太和殿东翼
+      { p: [0, 28, 24],       c: 0xffb352, i: 260, d: 140 }, // 中和殿
+      { p: [0, 32, -42],      c: 0xffb352, i: 380, d: 190 }, // 保和殿
+      { p: [0, 24, 338],      c: 0xffad48, i: 380, d: 190 }, // 太和门
+      { p: [0, 28, 505],      c: 0xffa642, i: 520, d: 240 }, // 午门南面
+      { p: [0, 24, -195],     c: 0xffb352, i: 380, d: 190 }, // 乾清宫
+      { p: [0, 24, -290],     c: 0xffb352, i: 320, d: 170 }, // 坤宁宫
+      { p: [0, 24, -496],     c: 0xffa642, i: 380, d: 190 }, // 神武门
+      { p: [-376, 26, 480],   c: 0xffb050, i: 280, d: 150 }, // 西南角楼
+      { p: [376, 26, 480],    c: 0xffb050, i: 280, d: 150 }, // 东南角楼
+      { p: [-376, 26, -480],  c: 0xffb050, i: 280, d: 150 }, // 西北角楼
+      { p: [376, 26, -480],   c: 0xffb050, i: 280, d: 150 }, // 东北角楼
+    ];
+    const palaceLights = palaceLightSpecs.map(s => {
+      const pl = new THREE.PointLight(s.c, 0, s.d, 1.45);
+      pl.position.set(...s.p);
+      palaceLightGroup.add(pl);
+      return { light: pl, base: s.i };
+    });
+    scene.add(palaceLightGroup);
+
+    // Decorative Glowing Imperial Way Lanterns (visible cleanly at night)
+    const lanternPositions = [];
+    for (let z = 140; z <= 300; z += 32) {
+      lanternPositions.push([-8.5, 2.2, z], [8.5, 2.2, z]);
+    }
+    for (let z = 340; z <= 450; z += 36) {
+      lanternPositions.push([-9.5, 2.2, z], [9.5, 2.2, z]);
+    }
+    const lanternGeo = new THREE.SphereGeometry(0.85, 8, 8);
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffcc70, transparent: true, opacity: 0.0 });
+    const lanternInst = new THREE.InstancedMesh(lanternGeo, lanternMat, lanternPositions.length);
+    const tmpM = new THREE.Matrix4();
+    lanternPositions.forEach((p, idx) => {
+      tmpM.makeTranslation(p[0], p[1], p[2]);
+      lanternInst.setMatrixAt(idx, tmpM);
+    });
+    lanternInst.instanceMatrix.needsUpdate = true;
+    scene.add(lanternInst);
+
+    // =========================================================
+    // 3. SHADER-INJECTED SNOW & WETNESS ON GLB MATERIALS
+    // =========================================================
+    const globalWeatherUniforms = {
+      uSnowAmount: { value: 0.0 },
+      uWetAmount: { value: 0.0 },
+    };
+    const latticeMaterials = [];
+    const patchedMats = new Set();
+
+    function patchMaterialForWeather(mat) {
+      if (!mat || patchedMats.has(mat)) return;
+      patchedMats.add(mat);
+
+      const mName = mat.name || '';
+      const isWater = mName.includes('Water');
+      const isLattice = mName.includes('Lattice');
+      const isPlaque = mName.includes('Plaque');
+      const isGoldRoof = mName.includes('GlazedTile_Gold');
+
+      if (isLattice) {
+        mat.emissive = new THREE.Color(0xff9b3a);
+        mat.emissiveIntensity = 0.0;
+        latticeMaterials.push({ mat, maxEmissive: 0.58 });
+      } else if (isPlaque) {
+        mat.emissive = new THREE.Color(0x2d5ca8);
+        mat.emissiveIntensity = 0.0;
+        latticeMaterials.push({ mat, maxEmissive: 0.28 });
+      }
+
+      if (isGoldRoof) {
+        mat.color.multiplyScalar(1.22);
+      }
+      if (!mat.isMeshStandardMaterial) return;
+      const snowScale = isWater ? 0.22 : (mName.includes('Foliage') ? 0.85 : 1.0);
+      const wetScale = isWater ? 0.0 : (isGoldRoof ? 1.0 : 0.85);
+
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSnowAmount = globalWeatherUniforms.uSnowAmount;
+        shader.uniforms.uWetAmount = globalWeatherUniforms.uWetAmount;
+        shader.uniforms.uSnowScale = { value: snowScale };
+        shader.uniforms.uWetScale = { value: wetScale };
+
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>\nvarying vec3 vCustomWorldNormal;`)
+          .replace(
+            '#include <beginnormal_vertex>',
+            `#include <beginnormal_vertex>
+            vec3 cwN = objectNormal;
+            #ifdef USE_INSTANCING
+              cwN = mat3(instanceMatrix) * cwN;
+            #endif
+            vCustomWorldNormal = normalize(mat3(modelMatrix) * cwN);`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            varying vec3 vCustomWorldNormal;
+            uniform float uSnowAmount;
+            uniform float uWetAmount;
+            uniform float uSnowScale;
+            uniform float uWetScale;`
+          )
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            float sMask = smoothstep(0.56, 0.85, vCustomWorldNormal.y) * uSnowAmount * uSnowScale;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.87, 0.90, 0.95), clamp(sMask * 0.92, 0.0, 0.92));
+            diffuseColor.rgb *= (1.0 - uWetAmount * uWetScale * 0.22);`
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+            float sMaskR = smoothstep(0.56, 0.85, vCustomWorldNormal.y) * uSnowAmount * uSnowScale;
+            roughnessFactor = mix(roughnessFactor, 0.86, clamp(sMaskR * 0.82, 0.0, 0.82));
+            float wMask = uWetAmount * uWetScale * (0.35 + 0.65 * smoothstep(0.25, 0.80, vCustomWorldNormal.y));
+            roughnessFactor = mix(roughnessFactor, max(0.08, roughnessFactor * 0.36), clamp(wMask, 0.0, 0.95));`
+          );
+      };
+      mat.customProgramCacheKey = () => `fc_weather_${snowScale.toFixed(2)}_${wetScale.toFixed(2)}`;
+      mat.needsUpdate = true;
+    }
+
+    // Load ForbiddenCity.glb (HTTP uses binary GLB directly; file:// falls back to ForbiddenCity_glb.js to avoid CORS)
+    const loader = new GLTFLoader();
+    function onGltfLoaded(gltf) {
+      const root = gltf.scene;
+      root.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (Array.isArray(child.material)) {
+            child.material.forEach(patchMaterialForWeather);
+          } else {
+            patchMaterialForWeather(child.material);
+          }
+        }
+      });
+      scene.add(root);
+      document.getElementById('loading-overlay').classList.add('hidden');
+    }
+    function onGltfError(err) {
+      document.getElementById('loading-text').textContent = `加载失败: ${err.message || err}`;
+    }
+
+    if (window.location.protocol === 'file:') {
+      document.getElementById('loading-text').textContent = '正在以本地模式解码故宫三维模型...';
+      const s = document.createElement('script');
+      s.src = './assets/ForbiddenCity_glb.js';
+      s.onload = () => {
+        try {
+          const b64 = window.__FORBIDDEN_CITY_GLB_B64__;
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          loader.parse(bytes.buffer, './assets/', onGltfLoaded, onGltfError);
+        } catch (e) {
+          onGltfError(e);
+        }
+      };
+      s.onerror = () => onGltfError(new Error('未找到 ./assets/ForbiddenCity_glb.js'));
+      document.head.appendChild(s);
+    } else {
+      loader.load(
+        './assets/ForbiddenCity.glb',
+        onGltfLoaded,
+        (xhr) => {
+          if (xhr.total) {
+            const pct = Math.round((xhr.loaded / xhr.total) * 100);
+            document.getElementById('loading-text').textContent = `正在加载故宫数字孪生模型 (${pct}%)...`;
+          }
+        },
+        onGltfError
+      );
+    }
+
+    // =========================================================
+    // 4. REAL-TIME 3D PRECIPITATION SYSTEMS (RAIN & SNOW)
+    // =========================================================
+    // Rain Streaks (LineSegments recycled smoothly around camera target!)
+    const RAIN_COUNT = 3800;
+    const RAIN_BOX = 520;
+    const RAIN_HEIGHT = 280;
+    const rainPos = new Float32Array(RAIN_COUNT * 6);
+    const rainSeeds = new Float32Array(RAIN_COUNT * 3); // offset x, y, z
+    const rainSpeeds = new Float32Array(RAIN_COUNT);
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      rainSeeds[i * 3] = (Math.random() - 0.5) * RAIN_BOX;
+      rainSeeds[i * 3 + 1] = Math.random() * RAIN_HEIGHT;
+      rainSeeds[i * 3 + 2] = (Math.random() - 0.5) * RAIN_BOX;
+      rainSpeeds[i] = 175 + Math.random() * 85;
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0xd0e4fa, transparent: true, opacity: 0.62, depthWrite: false
+    });
+    const rainSystem = new THREE.LineSegments(rainGeo, rainMat);
+    rainSystem.frustumCulled = false;
+    rainSystem.visible = false;
+    scene.add(rainSystem);
+
+    // Soft radial canvas sprite for Snowflakes
+    function createSnowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+      g.addColorStop(0.45, 'rgba(240,246,255,0.85)');
+      g.addColorStop(1.0, 'rgba(220,235,255,0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+    const SNOW_COUNT = 3000;
+    const SNOW_BOX = 560;
+    const SNOW_HEIGHT = 260;
+    const snowPos = new Float32Array(SNOW_COUNT * 3);
+    const snowSeeds = new Float32Array(SNOW_COUNT * 3);
+    const snowSpeeds = new Float32Array(SNOW_COUNT);
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      snowSeeds[i * 3] = (Math.random() - 0.5) * SNOW_BOX;
+      snowSeeds[i * 3 + 1] = Math.random() * SNOW_HEIGHT;
+      snowSeeds[i * 3 + 2] = (Math.random() - 0.5) * SNOW_BOX;
+      snowSpeeds[i] = 14 + Math.random() * 14;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({
+      map: createSnowTexture(), size: 4.8, sizeAttenuation: true,
+      transparent: true, opacity: 0.92, depthWrite: false, color: 0xffffff
+    });
+    const snowSystem = new THREE.Points(snowGeo, snowMat);
+    snowSystem.frustumCulled = false;
+    snowSystem.visible = false;
+    scene.add(snowSystem);
+
+    // =========================================================
+    // 5. BEIJING LIVE TIME & SOLAR ASTRONOMY (Asia/Shanghai)
+    // =========================================================
+    let timeMode = 'live'; // 'live' or numeric hour string
+    let manualHour = 12.0;
+
+    function getBeijingTimeParts() {
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(now).map(p => [p.type, p.value]));
+      const h = Number(parts.hour) % 24;
+      const m = Number(parts.minute);
+      const s = Number(parts.second);
+      const start = new Date(Date.UTC(Number(parts.year), 0, 1));
+      const cur = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+      const dayOfYear = Math.floor((cur - start) / 86400000) + 1;
+      return {
+        year: parts.year, month: parts.month, day: parts.day,
+        h, m, s, decimalHour: h + m / 60 + s / 3600, dayOfYear,
+        str: `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`,
+        dateStr: `${parts.year}-${parts.month}-${parts.day} 北京时间 (UTC+8)`
+      };
+    }
+
+    // Real solar elevation & azimuth for Forbidden City (39.9163° N, 116.3972° E)
+    function computeBeijingSun(decimalHour, dayOfYear) {
+      const lat = THREE.MathUtils.degToRad(39.9163);
+      // Solar declination (radians)
+      const decl = THREE.MathUtils.degToRad(23.44 * Math.sin((2 * Math.PI * (dayOfYear - 81)) / 365));
+      // Longitude correction from 120°E Beijing Time meridian (-14.4 min)
+      const solarTime = decimalHour - (120 - 116.3972) / 15.0;
+      const hourAngle = THREE.MathUtils.degToRad((solarTime - 12.0) * 15.0);
+
+      const sinEl = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(hourAngle);
+      const elev = Math.asin(THREE.MathUtils.clamp(sinEl, -1, 1));
+      // Standard astronomical azimuth from North (0=N, 90=E, 180=S, 270=W)
+      // Three.js mapping: +X = East, +Y = Up, +Z = South (so z = -cos(az) puts noon sun due SOUTH!)
+      const cosAz = (Math.sin(decl) - Math.sin(elev) * Math.sin(lat)) / Math.max(0.0001, Math.cos(elev) * Math.cos(lat));
+      let az = Math.acos(THREE.MathUtils.clamp(cosAz, -1, 1));
+      if (hourAngle > 0) az = 2 * Math.PI - az; // Afternoon moves west (-X)
+      const dir = new THREE.Vector3(
+        Math.cos(elev) * Math.sin(az),
+        Math.sin(elev),
+        -Math.cos(elev) * Math.cos(az)
+      ).normalize();
+      return { elevDeg: THREE.MathUtils.radToDeg(elev), dir };
+    }
+
+    function formatHour(h) {
+      const wrapped = ((h % 24) + 24) % 24;
+      const hh = Math.floor(wrapped);
+      const mm = Math.floor((wrapped - hh) * 60);
+      return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+    }
+
+    // =========================================================
+    // 6. REAL-TIME BEIJING WEATHER (Open-Meteo API)
+    // =========================================================
+    const WEATHER_META = {
+      clear:    { label: '晴',   icon: '☀️', cloud: 0.0,  fog: 0.00018, rain: 0.0, snow: 0.0, storm: false, dim: 1.00 },
+      cloudy:   { label: '多云', icon: '⛅', cloud: 0.55, fog: 0.00030, rain: 0.0, snow: 0.0, storm: false, dim: 0.78 },
+      overcast: { label: '阴',   icon: '☁️', cloud: 0.85, fog: 0.00046, rain: 0.0, snow: 0.0, storm: false, dim: 0.56 },
+      fog:      { label: '雾霾', icon: '🌫️', cloud: 0.65, fog: 0.00145, rain: 0.0, snow: 0.0, storm: false, dim: 0.52 },
+      rain:     { label: '雨',   icon: '🌧️', cloud: 0.90, fog: 0.00068, rain: 1.0, snow: 0.0, storm: false, dim: 0.44 },
+      storm:    { label: '雷雨', icon: '⛈️', cloud: 0.98, fog: 0.00095, rain: 1.5, snow: 0.0, storm: true,  dim: 0.30 },
+      snow:     { label: '雪',   icon: '❄️', cloud: 0.88, fog: 0.00078, rain: 0.0, snow: 1.0, storm: false, dim: 0.58 },
+    };
+
+    function mapWmoCode(code) {
+      if (code === 0) return { key: 'clear', text: '晴' };
+      if (code === 1) return { key: 'clear', text: '少云' };
+      if (code === 2) return { key: 'cloudy', text: '多云' };
+      if (code === 3) return { key: 'overcast', text: '阴' };
+      if (code === 45 || code === 48) return { key: 'fog', text: '雾' };
+      if ([51, 53, 55, 56, 57].includes(code)) return { key: 'rain', text: '毛毛雨' };
+      if ([61, 80].includes(code)) return { key: 'rain', text: '小雨' };
+      if ([63, 81].includes(code)) return { key: 'rain', text: '中雨' };
+      if ([65, 66, 67, 82].includes(code)) return { key: 'rain', text: '大雨' };
+      if ([71, 77, 85].includes(code)) return { key: 'snow', text: '小雪' };
+      if ([73].includes(code)) return { key: 'snow', text: '中雪' };
+      if ([75, 86].includes(code)) return { key: 'snow', text: '大雪' };
+      if ([95, 96, 99].includes(code)) return { key: 'storm', text: '雷阵雨' };
+      return { key: 'clear', text: '晴' };
+    }
+
+    let weatherMode = 'live'; // 'live' or key in WEATHER_META
+    let liveWeather = {
+      ok: false, key: 'clear', desc: '获取中', temp: null,
+      humidity: null, wind: 10, precip: 0, updatedAt: ''
+    };
+
+    function updateWeatherBadge() {
+      const badge = document.getElementById('weather-badge');
+      const bText = document.getElementById('weather-badge-text');
+      const activeKey = weatherMode === 'live' ? liveWeather.key : weatherMode;
+      const meta = WEATHER_META[activeKey];
+
+      if (weatherMode !== 'live') {
+        badge.className = 'live-badge manual';
+        bText.textContent = '手动预览';
+        document.getElementById('weather-mode-label').textContent = `预览: ${meta.label}`;
+        document.getElementById('weather-icon').textContent = meta.icon;
+        document.getElementById('weather-desc').textContent = meta.label;
+        document.getElementById('weather-temp').textContent = liveWeather.temp !== null ? `${liveWeather.temp.toFixed(1)}°C` : '--°C';
+      } else if (liveWeather.ok) {
+        badge.className = 'live-badge';
+        bText.textContent = '北京实时';
+        document.getElementById('weather-mode-label').textContent = `实时: ${liveWeather.desc}`;
+        document.getElementById('weather-icon').textContent = meta.icon;
+        document.getElementById('weather-desc').textContent = liveWeather.desc;
+        document.getElementById('weather-temp').textContent = `${liveWeather.temp.toFixed(1)}°C`;
+        document.getElementById('weather-extra').textContent = `湿度 ${liveWeather.humidity}% · 风速 ${liveWeather.wind.toFixed(1)} km/h`;
+        document.getElementById('weather-meta').textContent = `已同步北京实时气象 (${liveWeather.updatedAt}) · Open-Meteo`;
+      } else {
+        badge.className = 'live-badge offline';
+        bText.textContent = '离线回退';
+        document.getElementById('weather-mode-label').textContent = '无法连接气象API';
+        document.getElementById('weather-icon').textContent = meta.icon;
+        document.getElementById('weather-desc').textContent = '晴(默认)';
+      }
+    }
+
+    async function fetchBeijingWeather() {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=39.9163&longitude=116.3972&current=temperature_2m,relative_humidity_2m,precipitation,rain,snowfall,weather_code,cloud_cover,wind_speed_10m,is_day&timezone=Asia%2FShanghai';
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const cur = data.current;
+        const mapped = mapWmoCode(cur.weather_code);
+        liveWeather = {
+          ok: true,
+          key: mapped.key,
+          desc: mapped.text,
+          temp: cur.temperature_2m,
+          humidity: cur.relative_humidity_2m,
+          wind: cur.wind_speed_10m ?? 10,
+          precip: cur.precipitation ?? 0,
+          updatedAt: (cur.time || '').slice(11, 16)
+        };
+      } catch (e) {
+        liveWeather.ok = false;
+        document.getElementById('weather-meta').textContent = '实时天气拉取失败，当前回退默认晴天，可点击上方按钮手动体验各天气效果。';
+      }
+      updateWeatherBadge();
+    }
+    fetchBeijingWeather();
+    setInterval(fetchBeijingWeather, 10 * 60 * 1000);
+
+    // Smooth interpolated weather state
+    const curW = { cloud: 0, fog: 0.0002, rain: 0, snow: 0, dim: 1, wet: 0, snowAccum: 0 };
+
+    // =========================================================
+    // 7. UI EVENT BINDINGS
+    // =========================================================
+    document.querySelectorAll('#cam-buttons .btn[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => goToPreset(Number(btn.dataset.cam)));
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      controls.autoRotate = false;
+      autoBtn.textContent = '360°环绕: 关';
+      autoBtn.classList.remove('active');
+      goToPreset(0);
+    });
+    const autoBtn = document.getElementById('btn-autorotate');
+    autoBtn.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      controls.autoRotateSpeed = 0.65;
+      autoBtn.textContent = `360°环绕: ${controls.autoRotate ? '开' : '关'}`;
+      autoBtn.classList.toggle('active', controls.autoRotate);
+    });
+
+    const timeSlider = document.getElementById('time-slider');
+    document.querySelectorAll('#time-buttons .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#time-buttons .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        timeMode = btn.dataset.time;
+        if (timeMode !== 'live') {
+          manualHour = Number(timeMode);
+          timeSlider.value = String(manualHour);
+        }
+      });
+    });
+    timeSlider.addEventListener('input', (e) => {
+      timeMode = 'manual';
+      manualHour = Number(e.target.value);
+      document.querySelectorAll('#time-buttons .chip').forEach(b => b.classList.remove('active'));
+    });
+
+    document.querySelectorAll('#weather-buttons .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#weather-buttons .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        weatherMode = btn.dataset.weather;
+        updateWeatherBadge();
+      });
+    });
+
+    const envPanel = document.getElementById('env-panel');
+    const toggleBtn = document.getElementById('btn-toggle-panel');
+    toggleBtn.addEventListener('click', () => {
+      const collapsed = envPanel.classList.toggle('collapsed');
+      toggleBtn.textContent = collapsed ? '展开控制' : '收起';
+    });
+
+    // Default collapsed on narrow viewports so controls never block the scene
+    if (window.innerWidth <= 820) {
+      envPanel.classList.add('collapsed');
+      toggleBtn.textContent = '展开控制';
+    }
+
+    // Subtle console error-free resize handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================
+    // 8. MAIN ANIMATION LOOP (LIVE TIME + WEATHER + LIGHTING)
+    // =========================================================
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+    let lightningTimer = 4.0;
+    let lightningFlash = 0.0;
+    let lastClockUi = 0;
+
+    const colDayFog = new THREE.Color(0xd5dee8);
+    const colDuskFog = new THREE.Color(0xc89a7e);
+    const colNightFog = new THREE.Color(0x0c1428);
+    const colStormFog = new THREE.Color(0x28323e);
+    const colSnowFog = new THREE.Color(0xcfd8e2);
+    const tmpColor = new THREE.Color();
+
+    function applyEnvironment(dt, activeHour, dayOfYear) {
+      const activeKey = weatherMode === 'live' ? liveWeather.key : weatherMode;
+      const targetW = WEATHER_META[activeKey];
+      const lerpRate = Math.min(1, dt * 1.8);
+
+      curW.cloud = THREE.MathUtils.lerp(curW.cloud, targetW.cloud, lerpRate);
+      curW.fog = THREE.MathUtils.lerp(curW.fog, targetW.fog, lerpRate);
+      curW.rain = THREE.MathUtils.lerp(curW.rain, targetW.rain, lerpRate);
+      curW.snow = THREE.MathUtils.lerp(curW.snow, targetW.snow, lerpRate);
+      curW.dim = THREE.MathUtils.lerp(curW.dim, targetW.dim, lerpRate);
+      // Surface wetness & snow accumulation smoothly build up/dry out
+      curW.wet = THREE.MathUtils.lerp(curW.wet, targetW.rain > 0 ? 1.0 : 0.0, Math.min(1, dt * 1.8));
+      curW.snowAccum = THREE.MathUtils.lerp(curW.snowAccum, targetW.snow > 0 ? 0.94 : 0.0, Math.min(1, dt * 1.8));
+      globalWeatherUniforms.uWetAmount.value = curW.wet;
+      globalWeatherUniforms.uSnowAmount.value = curW.snowAccum;
+
+      // Solar position from Beijing Time & date
+      const { elevDeg, dir } = computeBeijingSun(activeHour, dayOfYear);
+      const dayFactor = THREE.MathUtils.smoothstep(elevDeg, -4, 16);        // 0 night -> 1 day
+      const nightFactor = 1.0 - THREE.MathUtils.smoothstep(elevDeg, -9, 6); // 1 night -> 0 day
+      const twilightFactor = Math.max(0, 1.0 - Math.abs(elevDeg - 1.5) / 10.0);
+
+      // Update Physical Sky (day & twilight)
+      sky.material.uniforms['turbidity'].value = THREE.MathUtils.lerp(3.8, 12.0, twilightFactor + curW.cloud * 0.6);
+      sky.material.uniforms['rayleigh'].value = THREE.MathUtils.lerp(1.5, 2.8, twilightFactor);
+      sky.material.uniforms['mieCoefficient'].value = THREE.MathUtils.lerp(0.004, 0.015, twilightFactor);
+      sky.material.uniforms['mieDirectionalG'].value = 0.80;
+      const clampedSkyDir = dir.clone();
+      clampedSkyDir.y = Math.max(clampedSkyDir.y, -0.04);
+      sky.material.uniforms['sunPosition'].value.copy(clampedSkyDir.normalize());
+      sky.visible = elevDeg > -11.0;
+
+      // Blend Twilight/Night Sky Dome + Stars + Moon
+      nightDomeUniforms.uOpacity.value = THREE.MathUtils.clamp(nightFactor * 1.05 + (elevDeg < 0 ? 0.25 : 0.0), 0.0, 1.0);
+      if (twilightFactor > 0.15 && elevDeg < 6) {
+        nightDomeUniforms.uHorizonColor.value.lerpColors(new THREE.Color(0x1f2d49), new THREE.Color(0x8c4b3a), twilightFactor * 0.75);
+      } else {
+        nightDomeUniforms.uHorizonColor.value.set(0x1c2842);
+      }
+      starMat.opacity = Math.max(0, (nightFactor - 0.18) * (1.0 - curW.cloud * 0.92) * 0.95);
+      moonMat.opacity = Math.max(0, nightFactor * (1.0 - curW.cloud * 0.75) * 0.95);
+      moonMesh.position.set(-dir.x * 5800, Math.max(1400, -dir.y * 4200 + 2000), -dir.z * 5800);
+
+      // Cloud Layer
+      cloudUniforms.uTime.value = elapsed;
+      cloudUniforms.uOpacity.value = curW.cloud;
+      cloudUniforms.uWind.value = Math.max(0.4, (liveWeather.wind || 10) / 10);
+      const dayCloud = targetW.storm ? new THREE.Color(0x3a4350) : new THREE.Color(0xd2dae4);
+      const nightCloud = targetW.storm ? new THREE.Color(0x111622) : new THREE.Color(0x1c263b);
+      cloudUniforms.uColor.value.lerpColors(nightCloud, dayCloud, dayFactor);
+
+      // Thunderstorm Lightning Pulse
+      if (targetW.storm) {
+        lightningTimer -= dt;
+        if (lightningTimer <= 0) {
+          lightningFlash = 4.2;
+          lightningTimer = 3.2 + Math.random() * 5.8;
+        }
+      }
+      lightningFlash = Math.max(0, lightningFlash - dt * 14.0);
+      lightningLight.intensity = lightningFlash;
+
+      // Primary Sun Light & Moon Light
+      sunLight.position.copy(dir).multiplyScalar(920);
+      sunLight.intensity = dayFactor * 2.95 * curW.dim;
+      sunLight.color.lerpColors(new THREE.Color(0xff9f59), new THREE.Color(0xfff4df), THREE.MathUtils.smoothstep(elevDeg, 0, 22));
+      sunLight.castShadow = dayFactor > 0.08 && curW.dim > 0.35;
+
+      moonLight.intensity = nightFactor * 0.72 * (0.5 + 0.5 * (1.0 - curW.cloud));
+      hemiLight.intensity = THREE.MathUtils.lerp(0.32, 1.05, dayFactor) * THREE.MathUtils.lerp(0.72, 1.0, curW.dim) + lightningFlash * 0.12;
+      hemiLight.color.lerpColors(new THREE.Color(0x3a588e), new THREE.Color(0xd6e6f8), dayFactor);
+      hemiLight.groundColor.lerpColors(new THREE.Color(0x28211b), new THREE.Color(0x9a8974), dayFactor);
+
+      // Palace Night Uplights + Lattice Window Glow + Imperial Way Lanterns
+      const lightGlow = THREE.MathUtils.smoothstep(nightFactor, 0.15, 0.72);
+      const twinkle = 0.96 + 0.04 * Math.sin(elapsed * 2.1);
+      palaceLights.forEach(item => {
+        item.light.intensity = item.base * lightGlow * twinkle;
+      });
+      latticeMaterials.forEach(item => {
+        item.mat.emissiveIntensity = item.maxEmissive * lightGlow * twinkle;
+      });
+      lanternMat.opacity = lightGlow * 0.96;
+
+      // Fog Color & Density
+      tmpColor.lerpColors(colNightFog, colDayFog, dayFactor);
+      if (twilightFactor > 0.1) tmpColor.lerp(colDuskFog, twilightFactor * 0.45 * (1.0 - curW.cloud * 0.7));
+      if (targetW.snow > 0) tmpColor.lerp(colSnowFog, 0.45 * dayFactor);
+      if (targetW.storm) tmpColor.lerp(colStormFog, 0.65);
+      if (lightningFlash > 0.5) tmpColor.lerp(new THREE.Color(0x9ab8d8), 0.35);
+      fog.color.copy(tmpColor);
+      fog.density = curW.fog * (1.0 + nightFactor * 0.15);
+      scene.background = tmpColor;
+
+      // Dynamic Exposure for rich moody night readability & balanced noon
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(0.95, 0.90, dayFactor);
+
+      // Update Rain Particles around current camera target (works at ANY zoom level!)
+      const center = controls.target;
+      const windX = (liveWeather.wind || 10) * 1.4 * (targetW.storm ? 1.8 : 1.0);
+      if (curW.rain > 0.04) {
+        rainSystem.visible = true;
+        rainMat.opacity = Math.min(0.55, curW.rain * 0.36);
+        const rArr = rainGeo.attributes.position.array;
+        const streakLen = targetW.storm ? 11.5 : 8.2;
+        for (let i = 0; i < RAIN_COUNT; i++) {
+          rainSeeds[i * 3 + 1] -= rainSpeeds[i] * dt * (targetW.storm ? 1.35 : 1.0);
+          rainSeeds[i * 3] += windX * dt;
+          if (rainSeeds[i * 3 + 1] < 0) rainSeeds[i * 3 + 1] = RAIN_HEIGHT;
+          if (rainSeeds[i * 3] > RAIN_BOX * 0.5) rainSeeds[i * 3] -= RAIN_BOX;
+          if (rainSeeds[i * 3] < -RAIN_BOX * 0.5) rainSeeds[i * 3] += RAIN_BOX;
+          const x = center.x + rainSeeds[i * 3];
+          const y = Math.max(0, center.y - 30) + rainSeeds[i * 3 + 1];
+          const z = center.z + rainSeeds[i * 3 + 2];
+          rArr[i * 6] = x;
+          rArr[i * 6 + 1] = y;
+          rArr[i * 6 + 2] = z;
+          rArr[i * 6 + 3] = x - windX * 0.055;
+          rArr[i * 6 + 4] = y - streakLen;
+          rArr[i * 6 + 5] = z;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      } else {
+        rainSystem.visible = false;
+      }
+
+      // Update Snow Particles around current camera target
+      if (curW.snow > 0.04) {
+        snowSystem.visible = true;
+        snowMat.opacity = Math.min(0.88, curW.snow * 0.85);
+        const sArr = snowGeo.attributes.position.array;
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          snowSeeds[i * 3 + 1] -= snowSpeeds[i] * dt;
+          snowSeeds[i * 3] += (Math.sin(elapsed * 0.8 + i) * 6.5 + windX * 0.25) * dt;
+          snowSeeds[i * 3 + 2] += Math.cos(elapsed * 0.7 + i * 0.5) * 4.2 * dt;
+          if (snowSeeds[i * 3 + 1] < 0) snowSeeds[i * 3 + 1] = SNOW_HEIGHT;
+          if (snowSeeds[i * 3] > SNOW_BOX * 0.5) snowSeeds[i * 3] -= SNOW_BOX;
+          if (snowSeeds[i * 3] < -SNOW_BOX * 0.5) snowSeeds[i * 3] += SNOW_BOX;
+          if (snowSeeds[i * 3 + 2] > SNOW_BOX * 0.5) snowSeeds[i * 3 + 2] -= SNOW_BOX;
+          if (snowSeeds[i * 3 + 2] < -SNOW_BOX * 0.5) snowSeeds[i * 3 + 2] += SNOW_BOX;
+          sArr[i * 3] = center.x + snowSeeds[i * 3];
+          sArr[i * 3 + 1] = Math.max(0, center.y - 25) + snowSeeds[i * 3 + 1];
+          sArr[i * 3 + 2] = center.z + snowSeeds[i * 3 + 2];
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+      } else {
+        snowSystem.visible = false;
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      elapsed += dt;
+
+      if (animCam) {
+        animCam.t = Math.min(1, animCam.t + dt * 1.4);
+        const s = animCam.t * animCam.t * (3 - 2 * animCam.t);
+        camera.position.lerpVectors(animCam.startPos, animCam.endPos, s);
+        controls.target.lerpVectors(animCam.startTarget, animCam.endTarget, s);
+        camera.fov = THREE.MathUtils.lerp(animCam.startFov, animCam.endFov, s);
+        camera.updateProjectionMatrix();
+        if (animCam.t >= 1) animCam = null;
+      }
+
+      const bj = getBeijingTimeParts();
+      const activeHour = timeMode === 'live' ? bj.decimalHour : manualHour;
+
+      if (elapsed - lastClockUi > 0.25) {
+        lastClockUi = elapsed;
+        document.getElementById('bj-clock').textContent = bj.str;
+        document.getElementById('bj-date').textContent = bj.dateStr;
+        if (timeMode === 'live') {
+          timeSlider.value = String(bj.decimalHour.toFixed(2));
+          document.getElementById('time-mode-label').textContent = `实时 ${formatHour(bj.decimalHour)}`;
+        } else {
+          document.getElementById('time-mode-label').textContent = `预览 ${formatHour(manualHour)}`;
+        }
+      }
+
+      applyEnvironment(dt, activeHour, bj.dayOfYear);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

@@ -1004,6 +1004,7 @@ body.mode-mobile .module-card {
         <button id="gugong3dBtn" onclick="window.location.href='gugong.html'" style="background: rgba(168, 36, 28, 0.42); border-color: rgba(243, 198, 95, 0.65); color: #f7d98e;">🏯 3D故宫</button>
         <button id="eiffel1to1Btn" onclick="window.location.href='eiffel.html'" style="background: rgba(143, 98, 50, 0.44); border-color: rgba(242, 202, 125, 0.72); color: #f6ddb0;">🗼 1:1埃菲尔</button>
         <button id="liberty1to1Btn" onclick="window.location.href='liberty.html'" style="background: rgba(44, 109, 92, 0.46); border-color: rgba(156, 224, 200, 0.72); color: #d6f5ea;">🗽 1:1自由女神</button>
+        <button id="greatwall1to1Btn" onclick="window.location.href='greatwall.html'" style="background: rgba(143, 71, 38, 0.46); border-color: rgba(236, 201, 146, 0.72); color: #f6e1c0;">🧱 1:1长城</button>
         <label for="glbInput" class="ui-btn" id="uploadGlbBtn" title="导入 Blender 导出的 .glb/.gltf 3D模型">📦 Blender模型</label>
         <button id="textParticleBtn">✍️ 3D文字</button>
         <button id="holoClockBtn">⏱️ 时钟</button>
@@ -4692,7 +4693,7 @@ function startApp() {
                 GLTF_CDNS,
                 () => typeof THREE.GLTFLoader !== 'undefined',
                 () => {
-                    new THREE.GLTFLoader().load(glbFile + '?v=20261229c', gltf => {
+                    new THREE.GLTFLoader().load(glbFile + '?v=20261229d', gltf => {
                         if (params.mode !== 'landmark' || LANDMARKS[currentLandmarkIdx].id !== lm.id) return;
                         mountHdrLandmarkScene(gltf.scene);
                         if (landmarkGlbCache[cacheKey]) {

@@ -4692,7 +4692,7 @@ function startApp() {
                 GLTF_CDNS,
                 () => typeof THREE.GLTFLoader !== 'undefined',
                 () => {
-                    new THREE.GLTFLoader().load(glbFile + '?v=20261229b', gltf => {
+                    new THREE.GLTFLoader().load(glbFile + '?v=20261229c', gltf => {
                         if (params.mode !== 'landmark' || LANDMARKS[currentLandmarkIdx].id !== lm.id) return;
                         mountHdrLandmarkScene(gltf.scene);
                         if (landmarkGlbCache[cacheKey]) {

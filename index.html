@@ -973,6 +973,7 @@ body.mode-mobile .module-card {
         <button id="landmarkAutoTourBtn">✨ 自动巡游</button>
         <button id="landmarkColorBtn">🌈 炫彩流光</button>
         <button id="landmarkRenderModeBtn" class="active-toggle">✨ 实景+粒子</button>
+        <button id="landmarkOpen1to1Btn" onclick="window.openCurrentLandmark1to1()" style="background: rgba(54, 120, 192, 0.42); border-color: rgba(158, 203, 255, 0.72); color: #dceeff;">🌍 进入1:1实景</button>
         <button id="landmarkDensityBtn">🔢 密度:5.0W</button>
         <div class="landmark-tune-pill">
             <span>大小</span>
@@ -1011,6 +1012,7 @@ body.mode-mobile .module-card {
         <button id="colosseum1to1Btn" onclick="window.location.href='colosseum.html'" style="background: rgba(142, 82, 38, 0.46); border-color: rgba(242, 204, 140, 0.72); color: #f8e2bd;">🏟️ 1:1斗兽场</button>
         <button id="sydney1to1Btn" onclick="window.location.href='sydney.html'" style="background: rgba(30, 98, 143, 0.46); border-color: rgba(154, 216, 248, 0.72); color: #d6effd;">🎭 1:1悉尼歌剧院</button>
         <button id="pyramid1to1Btn" onclick="window.location.href='pyramid.html'" style="background: rgba(168, 116, 36, 0.46); border-color: rgba(247, 213, 142, 0.72); color: #f8e5b8;">🔺 1:1金字塔</button>
+        <button id="allLandmarks1to1Btn" onclick="window.location.href='landmark.html?id=bigben'" style="background: rgba(54, 95, 150, 0.48); border-color: rgba(158, 203, 255, 0.76); color: #e2f0ff;">🌍 全部52座1:1</button>
         <label for="glbInput" class="ui-btn" id="uploadGlbBtn" title="导入 Blender 导出的 .glb/.gltf 3D模型">📦 Blender模型</label>
         <button id="textParticleBtn">✍️ 3D文字</button>
         <button id="holoClockBtn">⏱️ 时钟</button>
@@ -4678,6 +4680,12 @@ function startApp() {
         if (showHdr && Math.abs(particles.rotation.y) < 0.02) particles.rotation.y = 0.56;
     }
 
+    window.openCurrentLandmark1to1 = function() {
+        const lm = LANDMARKS[currentLandmarkIdx] || { id: 'bigben' };
+        const bespoke = { eiffel:'eiffel.html', liberty:'liberty.html', forbidden:'gugong.html', greatwall:'greatwall.html', pearl:'pearl.html', burj:'burj.html', tajmahal:'taj.html', colosseum:'colosseum.html', sydney:'sydney.html', pyramid:'pyramid.html' };
+        window.location.href = bespoke[lm.id] || `landmark.html?id=${lm.id}`;
+    };
+
     function selectLandmark(idx) {
         currentLandmarkIdx = ((idx % LANDMARKS.length) + LANDMARKS.length) % LANDMARKS.length;
         buildLandmarkTargets(currentLandmarkIdx);
@@ -4699,7 +4707,7 @@ function startApp() {
                 GLTF_CDNS,
                 () => typeof THREE.GLTFLoader !== 'undefined',
                 () => {
-                    new THREE.GLTFLoader().load(glbFile + '?v=20261229j', gltf => {
+                    new THREE.GLTFLoader().load(glbFile + '?v=20261229k', gltf => {
                         if (params.mode !== 'landmark' || LANDMARKS[currentLandmarkIdx].id !== lm.id) return;
                         mountHdrLandmarkScene(gltf.scene);
                         if (landmarkGlbCache[cacheKey]) {

@@ -1002,6 +1002,7 @@ body.mode-mobile .module-card {
         <button id="albumModeBtn">🌌 3D相册</button>
         <button id="landmarkModeBtn">🏛️ 著名建筑</button>
         <button id="gugong3dBtn" onclick="window.location.href='gugong.html'" style="background: rgba(168, 36, 28, 0.42); border-color: rgba(243, 198, 95, 0.65); color: #f7d98e;">🏯 3D故宫</button>
+        <button id="eiffel1to1Btn" onclick="window.location.href='eiffel.html'" style="background: rgba(143, 98, 50, 0.44); border-color: rgba(242, 202, 125, 0.72); color: #f6ddb0;">🗼 1:1埃菲尔</button>
         <label for="glbInput" class="ui-btn" id="uploadGlbBtn" title="导入 Blender 导出的 .glb/.gltf 3D模型">📦 Blender模型</label>
         <button id="textParticleBtn">✍️ 3D文字</button>
         <button id="holoClockBtn">⏱️ 时钟</button>
@@ -4690,7 +4691,7 @@ function startApp() {
                 GLTF_CDNS,
                 () => typeof THREE.GLTFLoader !== 'undefined',
                 () => {
-                    new THREE.GLTFLoader().load(glbFile + '?v=20261228', gltf => {
+                    new THREE.GLTFLoader().load(glbFile + '?v=20261229', gltf => {
                         if (params.mode !== 'landmark' || LANDMARKS[currentLandmarkIdx].id !== lm.id) return;
                         mountHdrLandmarkScene(gltf.scene);
                         if (landmarkGlbCache[cacheKey]) {

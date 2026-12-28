@@ -398,7 +398,22 @@ button:active, .ui-btn:active {
 .landmark-mode-active #ui .bottom-console { transform: translateY(140%) !important; opacity: 0 !important; pointer-events: none !important; }
 .landmark-mode-active .landmark-controls { display: flex !important; opacity: 1 !important; }
 .landmark-mode-active .landmark-dock { display: flex !important; opacity: 1 !important; }
-.landmark-mode-active #holographic-caption { bottom: calc(122px + var(--safe-bottom)); }
+.landmark-mode-active #holographic-caption {
+    bottom: calc(68px + var(--safe-bottom));
+    padding: 7px 18px;
+    border-radius: 999px;
+    width: auto;
+    max-width: min(92vw, 720px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+}
+.landmark-mode-active #holographic-caption h3 { margin: 0; font-size: 13px; letter-spacing: 0.6px; }
+.landmark-mode-active #holographic-caption p { margin: 0; font-size: 11px; color: rgba(255,255,255,0.68); overflow: hidden; text-overflow: ellipsis; }
+.landmark-mode-active {
+    background: radial-gradient(circle at 50% 42%, #141c2f 0%, #090d18 52%, #04060b 100%) !important;
+}
 
 .landmark-controls {
     position: fixed;
@@ -3056,9 +3071,9 @@ function startApp() {
         const center = new THREE.Vector3(), size = new THREE.Vector3();
         box.getCenter(center); box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const scale = (alignToPlaza ? 305 : 340) / maxDim;
+        const scale = (alignToPlaza ? 335 : 340) / maxDim;
         const offsetX = -center.x * scale;
-        const offsetY = alignToPlaza ? (-box.min.y * scale - 152) : (-center.y * scale);
+        const offsetY = alignToPlaza ? (-box.min.y * scale - 98) : (-center.y * scale);
         const offsetZ = -center.z * scale;
 
         const tris = [];
@@ -4401,49 +4416,182 @@ function startApp() {
         fast: 'landmarks/fast.glb'
     };
 
-    // === Blender 3D 实景自然光照（无 HDR 过曝环境光 / 无彩色反弹光 / 柔和中性阴影）===
+    // === 博物馆级 Three.js 实时展示渲染引擎（中性影棚柔光箱 + 程序化 PBR 纹理 + 多层展台 + 轮廓逆光）===
     let landmarkRenderMode = 'hybrid'; // 'hybrid' | 'particles' | 'hdr'
-    let landmarkHdrGroup = null, landmarkMeshHolder = null;
+    let landmarkHdrGroup = null, landmarkMeshHolder = null, landmarkStudioEnvMap = null, landmarkPbrTex = null;
+    let landmarkZoom = 520;
+
+    function createStudioSoftboxEnvMap() {
+        // 干净中性影棚柔光箱环境（零橙粉杂光！仅提供金属、玻璃、琉璃瓦真实高光反射）
+        const w = 128, h = 64;
+        const data = new Float32Array(w * h * 4);
+        const dir = new THREE.Vector3();
+        const box1 = new THREE.Vector3(0.45, 0.72, 0.52).normalize();
+        const box2 = new THREE.Vector3(-0.70, 0.42, -0.58).normalize();
+        for (let y = 0; y < h; y++) {
+            const theta = (1 - y / (h - 1)) * Math.PI;
+            for (let x = 0; x < w; x++) {
+                const phi = (x / w) * Math.PI * 2;
+                dir.set(-Math.sin(theta) * Math.sin(phi), Math.cos(theta), -Math.sin(theta) * Math.cos(phi));
+                const up = Math.max(0, dir.y);
+                const keyBox = Math.pow(Math.max(0, dir.dot(box1)), 12.0);
+                const rimBox = Math.pow(Math.max(0, dir.dot(box2)), 10.0);
+                const lum = 0.08 + 0.30 * up + 1.85 * keyBox + 1.15 * rimBox;
+                const idx = (y * w + x) * 4;
+                data[idx] = lum * 0.96;
+                data[idx + 1] = lum * 0.98;
+                data[idx + 2] = lum * 1.04;
+                data[idx + 3] = 1.0;
+            }
+        }
+        const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.magFilter = THREE.LinearFilter;
+        tex.minFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const rt = pmrem.fromEquirectangular(tex);
+        tex.dispose();
+        pmrem.dispose();
+        return rt.texture;
+    }
+
+    function createProceduralPbrTextures() {
+        const makeTex = (drawFn, repeatX = 2, repeatY = 2) => {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            drawFn(c.getContext('2d'), 256, 256);
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = t.wrapT = THREE.RepeatWrapping;
+            t.repeat.set(repeatX, repeatY);
+            return t;
+        };
+        // 1. 建筑石材/砖石凹凸纹理
+        const stoneBump = makeTex((ctx, w, h) => {
+            ctx.fillStyle = '#909090'; ctx.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 16) {
+                const off = ((y / 16) % 2) * 16;
+                ctx.fillStyle = '#404040'; ctx.fillRect(0, y, w, 2);
+                for (let x = -off; x < w; x += 32) {
+                    const shade = 128 + ((x * 13 + y * 7) % 40) - 20;
+                    ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+                    ctx.fillRect(x + 2, y + 2, 29, 13);
+                }
+            }
+        }, 3, 3);
+        // 2. 玻璃幕墙摩天大楼窗格纹理
+        const glassBump = makeTex((ctx, w, h) => {
+            ctx.fillStyle = '#d8d8d8'; ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#383838';
+            for (let y = 0; y < h; y += 16) ctx.fillRect(0, y, w, 3);
+            for (let x = 0; x < w; x += 16) ctx.fillRect(x, 0, 2, h);
+        }, 4, 6);
+        // 3. 琉璃瓦纵向瓦垄纹理
+        const tileBump = makeTex((ctx, w, h) => {
+            for (let x = 0; x < w; x++) {
+                const v = Math.round(128 + 110 * Math.sin((x / 12) * Math.PI * 2));
+                ctx.fillStyle = `rgb(${v},${v},${v})`;
+                ctx.fillRect(x, 0, 1, h);
+            }
+        }, 4, 2);
+        // 4. 博物馆级深曜石罗盘展台纹理
+        const plinthMap = makeTex((ctx, w, h) => {
+            const g = ctx.createRadialGradient(w/2, h/2, 8, w/2, h/2, w/2);
+            g.addColorStop(0.0, '#1e2432');
+            g.addColorStop(0.72, '#131722');
+            g.addColorStop(0.95, '#0c0f16');
+            g.addColorStop(1.0, '#080a0f');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(218, 178, 92, 0.28)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(w/2, h/2, w*0.44, 0, Math.PI*2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(w/2, h/2, w*0.33, 0, Math.PI*2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(218, 178, 92, 0.16)';
+            for (let i = 0; i < 36; i++) {
+                const a = (i / 36) * Math.PI * 2;
+                const r0 = (i % 3 === 0) ? w*0.40 : w*0.42;
+                ctx.beginPath();
+                ctx.moveTo(w/2 + Math.cos(a)*r0, h/2 + Math.sin(a)*r0);
+                ctx.lineTo(w/2 + Math.cos(a)*w*0.44, h/2 + Math.sin(a)*w*0.44);
+                ctx.stroke();
+            }
+        }, 1, 1);
+        return { stoneBump, glassBump, tileBump, plinthMap };
+    }
 
     function ensureLandmarkHdrRig() {
         if (landmarkHdrGroup) return;
+        if (!landmarkStudioEnvMap) landmarkStudioEnvMap = createStudioSoftboxEnvMap();
+        if (!landmarkPbrTex) landmarkPbrTex = createProceduralPbrTextures();
         landmarkHdrGroup = new THREE.Group();
         landmarkHdrGroup.visible = false;
 
-        // 1. 柔和中性主光（带 2048px 软阴影）
-        const sun = new THREE.DirectionalLight(0xffffff, 1.35);
-        sun.position.set(220, 320, 260);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(2048, 2048);
-        sun.shadow.camera.near = 40;
-        sun.shadow.camera.far = 900;
-        sun.shadow.camera.left = -220; sun.shadow.camera.right = 220;
-        sun.shadow.camera.top = 240; sun.shadow.camera.bottom = -200;
-        sun.shadow.bias = -0.0005;
-        sun.shadow.normalBias = 1.0;
-        landmarkHdrGroup.add(sun);
+        // 1. 电影级三点布光：暖白主光（带 2048px 软阴影）
+        const keyLight = new THREE.DirectionalLight(0xfff8ee, 1.85);
+        keyLight.position.set(240, 340, 260);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 40;
+        keyLight.shadow.camera.far = 960;
+        keyLight.shadow.camera.left = -240; keyLight.shadow.camera.right = 240;
+        keyLight.shadow.camera.top = 260; keyLight.shadow.camera.bottom = -220;
+        keyLight.shadow.bias = -0.0004;
+        keyLight.shadow.normalBias = 0.9;
+        landmarkHdrGroup.add(keyLight);
 
-        // 2. 简洁冷白补光（保持背光面层次清晰、不偏橙偏青）
-        const fill = new THREE.DirectionalLight(0xeef4ff, 0.48);
-        fill.position.set(-220, 140, -180);
-        landmarkHdrGroup.add(fill);
+        // 2. 冷蓝轮廓逆光（清晰勾勒尖塔、飞檐与穹顶边缘！）
+        const rimLight = new THREE.DirectionalLight(0x9ac6ff, 1.25);
+        rimLight.position.set(-240, 220, -280);
+        landmarkHdrGroup.add(rimLight);
 
-        // 3. 中性环境半球光
-        const hemi = new THREE.HemisphereLight(0xf4f7fc, 0x3b4048, 0.65);
+        // 3. 中性柔和补光 + 半球天光
+        const fillLight = new THREE.DirectionalLight(0xeef3fb, 0.55);
+        fillLight.position.set(-220, 120, 180);
+        landmarkHdrGroup.add(fillLight);
+
+        const hemi = new THREE.HemisphereLight(0xdde8f8, 0x262c38, 0.62);
         landmarkHdrGroup.add(hemi);
 
-        // 4. 哑光深灰底座（仅接收柔和阴影，无镜面反射光斑）
-        const plazaGeo = new THREE.CircleGeometry(215, 64);
-        const plazaMat = new THREE.MeshStandardMaterial({
-            color: 0x151820,
-            metalness: 0.0,
-            roughness: 0.96
-        });
-        const plaza = new THREE.Mesh(plazaGeo, plazaMat);
-        plaza.rotation.x = -Math.PI / 2;
-        plaza.position.y = -152;
-        plaza.receiveShadow = true;
-        landmarkHdrGroup.add(plaza);
+        // 4. 多层倒角博物馆罗盘展台底座
+        const plinthGroup = new THREE.Group();
+        plinthGroup.position.y = -98;
+
+        const topDeck = new THREE.Mesh(
+            new THREE.CylinderGeometry(208, 214, 10, 64),
+            new THREE.MeshStandardMaterial({
+                map: landmarkPbrTex.plinthMap,
+                metalness: 0.25,
+                roughness: 0.58,
+                envMapIntensity: 0.65
+            })
+        );
+        topDeck.position.y = -5;
+        topDeck.receiveShadow = true;
+        plinthGroup.add(topDeck);
+
+        const goldRing = new THREE.Mesh(
+            new THREE.TorusGeometry(211, 1.15, 10, 96),
+            new THREE.MeshStandardMaterial({
+                color: 0xd9b35f,
+                metalness: 0.85,
+                roughness: 0.24,
+                emissive: 0x6b5018,
+                emissiveIntensity: 0.35
+            })
+        );
+        goldRing.rotation.x = Math.PI / 2;
+        goldRing.position.y = -0.2;
+        plinthGroup.add(goldRing);
+
+        const lowerBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(196, 226, 16, 64),
+            new THREE.MeshStandardMaterial({ color: 0x0b0e16, metalness: 0.35, roughness: 0.72 })
+        );
+        lowerBase.position.y = -18;
+        plinthGroup.add(lowerBase);
+
+        landmarkHdrGroup.add(plinthGroup);
 
         landmarkMeshHolder = new THREE.Group();
         landmarkHdrGroup.add(landmarkMeshHolder);
@@ -4473,9 +4621,9 @@ function startApp() {
         const center = new THREE.Vector3(), size = new THREE.Vector3();
         box.getCenter(center); box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const scale = 305 / maxDim;
+        const scale = 335 / maxDim;
         root.scale.setScalar(scale);
-        root.position.set(-center.x * scale, -box.min.y * scale - 152, -center.z * scale);
+        root.position.set(-center.x * scale, -box.min.y * scale - 98, -center.z * scale);
         root.traverse(obj => {
             if (obj.isMesh) {
                 obj.castShadow = true;
@@ -4483,10 +4631,19 @@ function startApp() {
                 if (obj.material) {
                     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                     mats.forEach(m => {
-                        if ('envMapIntensity' in m) m.envMapIntensity = 0.0;
-                        if ('metalness' in m && m.metalness > 0.35) m.metalness = 0.28;
-                        const mn = (m.name || '') + (obj.name || '');
+                        const mn = (m.name || '') + ' ' + (obj.name || '');
+                        if ('envMapIntensity' in m) m.envMapIntensity = 0.85;
                         if (/Sydney|BirdsNest|FAST/i.test(mn)) m.side = THREE.DoubleSide;
+                        // 自动注入程序化 PBR 凹凸纹理，告别塑料平滑感
+                        if (landmarkPbrTex && m.isMeshStandardMaterial && !m.bumpMap) {
+                            if (/GlazedTile|Roof|TH_Cobalt|FP_Roof/i.test(mn)) {
+                                m.bumpMap = landmarkPbrTex.tileBump; m.bumpScale = 0.28;
+                            } else if (/Glass|Curtain|Win|Burj|T101|MBS/i.test(mn)) {
+                                m.bumpMap = landmarkPbrTex.glassBump; m.bumpScale = 0.22;
+                            } else if (/Stone|Marble|Wall|Sand|Brick|Travertine|Limestone|Rock|Basalt|Cliff|Podium/i.test(mn)) {
+                                m.bumpMap = landmarkPbrTex.stoneBump; m.bumpScale = 0.18;
+                            }
+                        }
                     });
                 }
             }
@@ -4502,12 +4659,14 @@ function startApp() {
         if (landmarkHdrGroup) landmarkHdrGroup.visible = showHdr;
         if (particles) particles.visible = showPts;
         if (renderer) {
-            renderer.toneMapping = THREE.NoToneMapping;
-            renderer.toneMappingExposure = 1.0;
+            renderer.toneMapping = showHdr ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+            renderer.toneMappingExposure = showHdr ? 1.02 : 1.0;
             renderer.shadowMap.enabled = showHdr;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         }
-        scene.environment = null;
+        scene.environment = showHdr ? landmarkStudioEnvMap : null;
+        if (showHdr && particles.rotation.x < 0.08) particles.rotation.x = 0.22;
+        if (showHdr && Math.abs(particles.rotation.y) < 0.02) particles.rotation.y = 0.56;
     }
 
     function selectLandmark(idx) {
@@ -4531,7 +4690,7 @@ function startApp() {
                 GLTF_CDNS,
                 () => typeof THREE.GLTFLoader !== 'undefined',
                 () => {
-                    new THREE.GLTFLoader().load(glbFile, gltf => {
+                    new THREE.GLTFLoader().load(glbFile + '?v=20261228', gltf => {
                         if (params.mode !== 'landmark' || LANDMARKS[currentLandmarkIdx].id !== lm.id) return;
                         mountHdrLandmarkScene(gltf.scene);
                         if (landmarkGlbCache[cacheKey]) {

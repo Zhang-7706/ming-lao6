@@ -393,6 +393,10 @@ button:active, .ui-btn:active {
 .album-mode-active #ui .top-bar { transform: translateY(-160%) !important; opacity: 0 !important; pointer-events: none !important; }
 .album-mode-active #ui .bottom-console { transform: translateY(140%) !important; opacity: 0 !important; pointer-events: none !important; }
 .album-mode-active .album-controls { display: flex !important; opacity: 1 !important; }
+.album-mode-active #musicPill { top: calc(74px + var(--safe-top)); z-index: 840; }
+.album-mode-active {
+    background: radial-gradient(circle at 50% 38%, #1a1f36 0%, #090e1c 56%, #03050a 100%) !important;
+}
 
 .landmark-mode-active #ui .top-bar { transform: translateY(-160%) !important; opacity: 0 !important; pointer-events: none !important; }
 .landmark-mode-active #ui .bottom-console { transform: translateY(140%) !important; opacity: 0 !important; pointer-events: none !important; }
@@ -950,16 +954,17 @@ body.mode-mobile .module-card {
 
 <button id="restoreUiBtn">👁️ 恢复界面</button>
 
-<!-- 3D 相册专属沉浸顶栏 -->
+<!-- 3D 相册专属沉浸顶栏（Blender 5.3.1 + Three.js 升级版） -->
 <div class="album-controls" id="albumControls">
     <div class="album-ctrl-group">
-        <label for="albumInput" class="ui-btn" id="albumAddPhotosBtn" style="background: rgba(0,122,255,0.38); border-color: rgba(0,122,255,0.7);">📂 导入照片</label>
-        <button id="layoutToggleBtn">🔄 布局：圆柱</button>
+        <label for="albumInput" class="ui-btn" id="albumAddPhotosBtn" style="background: rgba(182, 42, 54, 0.48); border-color: rgba(246, 198, 118, 0.75); color: #fff1d4;">🎄 挂照片/导入</label>
+        <button id="layoutToggleBtn">🎄 布局：圣诞树</button>
+        <button id="albumSnowBtn" class="active-toggle">❄️ 飘雪</button>
+        <label for="audioInput" class="ui-btn" id="albumUploadAudioBtn" style="background: rgba(255, 149, 0, 0.30); border-color: rgba(255, 189, 89, 0.65); color: #ffe7bf;">🎵 上传音乐</label>
         <button id="albumAutoTourBtn">✨ 自动巡焦</button>
         <button id="albumBeatBurstBtn" class="active-toggle">💥 音乐爆裂</button>
-        <button id="albumReverseBtn">🌪️ 反向风暴</button>
-        <button id="albumRingGlowBtn">🌌 星环粒子</button>
-        <button id="albumMirrorBtn">🪞 镜像翻转</button>
+        <button id="albumReverseBtn">🌪️ 反向旋转</button>
+        <button id="albumRingGlowBtn">🌌 星环光粒</button>
         <button id="unfocusBtn" style="display:none;">🔍 退出聚焦</button>
     </div>
     <button id="closeAlbumBtn">❌ 退出相册</button>
@@ -1011,7 +1016,7 @@ body.mode-mobile .module-card {
         <label for="audioInput" class="ui-btn" id="uploadAudioBtn">🎵 本地音乐</label>
         <button id="skyModeBtn">✨ 星空</button>
         <button id="cosmosSkyBtn">🌌 宇宙星空</button>
-        <button id="albumModeBtn">🌌 3D相册</button>
+        <button id="albumModeBtn">🎄 3D相册</button>
         <button id="landmarkModeBtn">🏛️ 著名建筑</button>
         <button id="gestureToggleBtn">👋 手势控</button>
         <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
@@ -1137,8 +1142,8 @@ body.mode-mobile .module-card {
                 点击「✨ 星空」可在深空播放全景星空视频背景；点击「🌌 宇宙星空」进入 3D 深空星海漫游视角。
             </div>
             <div class="guide-item">
-                <strong>🌌 3D 全息相册</strong>
-                导入手机相册照片，支持圆柱/球形/螺旋布局、自动巡焦、音乐爆裂、反向风暴、星环粒子与镜像翻转，卡片会随音乐节拍律动。
+                <strong>🎄 3D 圣诞树与画廊相册（Blender 5.3 + Three.js）</strong>
+                内置 Blender 精雕九层圣诞树（彩球/金链/彩灯/八芒星/16 礼盒）与大理石柱廊混天仪舞台，导入照片即可全部挂进鎏金立体相框！支持圣诞树、圆柱画廊、星球星环、螺旋、摩天轮、立体爱心 6 种模式，伴随实时飘雪、彩灯闪烁与音乐律动。
             </div>
             <div class="guide-item">
                 <strong>🏛️ 世界著名建筑馆（52 座地标）</strong>
@@ -1337,7 +1342,7 @@ function startApp() {
         timeScale: 1, showTrail: false, autoPlay: false, autoPlayInterval: null,
         favorites: [], lastTap: 0, shakeEnabled: false,
         customColors: ['#ff2d55', '#007aff', '#5856d6'],
-        uiVisible: true, isCustomColor: false, internalTime: 0, albumLayout: 'cylinder'
+        uiVisible: true, isCustomColor: false, internalTime: 0, albumLayout: 'xmastree'
     };
 
     const colorOverrideModules = [];
@@ -2749,20 +2754,32 @@ function startApp() {
     }
 
     function createDemoCardTexture(index) {
-        const palettes = [['#ff2d55', '#5856d6'], ['#007aff', '#00ff88'], ['#ff9500', '#ff2d55'], ['#af52de', '#00e5ff'], ['#ffd700', '#ff3b30'], ['#34c759', '#007aff']];
+        const palettes = [['#b81d38', '#f4c563'], ['#126e45', '#f6d178'], ['#1d4f8c', '#82d4ff'], ['#9c2a44', '#ffd099'], ['#5f3785', '#ffc6e0'], ['#a66b19', '#fff0b8']];
         const [c1, c2] = palettes[index % palettes.length];
-        const canv = document.createElement('canvas'); canv.width = 320; canv.height = 420;
-        const ctx = canv.getContext('2d'), bg = ctx.createLinearGradient(0, 0, 320, 420);
-        bg.addColorStop(0, '#141422'); bg.addColorStop(1, '#080810'); ctx.fillStyle = bg; ctx.fillRect(0, 0, 320, 420);
-        const glow = ctx.createLinearGradient(0, 0, 320, 420); glow.addColorStop(0, c1); glow.addColorStop(1, c2);
-        ctx.strokeStyle = glow; ctx.lineWidth = 6; ctx.strokeRect(14, 14, 292, 392);
-        ctx.fillStyle = glow; ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.arc(160, 175, 92, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`MEMORY #${String(index + 1).padStart(2, '0')}`, 160, 180);
-        ctx.font = '15px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('点击上方「导入照片」替换专属回忆', 160, 222);
-        ctx.fillStyle = c1; ctx.font = 'bold 14px monospace'; ctx.fillText('LIMING · ZHANG ❤️ MING', 160, 368);
+        const canv = document.createElement('canvas'); canv.width = 312; canv.height = 414;
+        const ctx = canv.getContext('2d'), bg = ctx.createLinearGradient(0, 0, 312, 414);
+        bg.addColorStop(0, c1); bg.addColorStop(0.55, '#191a2a'); bg.addColorStop(1, '#0b0e18');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 312, 414);
+        // Subtle festive bokeh & snowflakes
+        for (let k = 0; k < 18; k++) {
+            const x = ((index * 53 + k * 79) % 272) + 20;
+            const y = ((index * 37 + k * 97) % 360) + 20;
+            const r = 4 + (k % 4) * 5;
+            const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+            rg.addColorStop(0, 'rgba(255,244,210,0.45)'); rg.addColorStop(1, 'rgba(255,244,210,0)');
+            ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = c2; ctx.lineWidth = 4; ctx.strokeRect(14, 14, 284, 386);
+        ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.beginPath(); ctx.arc(156, 178, 72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = c2; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(index % 3 === 0 ? '🎄' : (index % 3 === 1 ? '✨' : '🎁'), 156, 194);
+        ctx.fillStyle = '#fff8e8'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(`专属回忆 #${String(index + 1).padStart(2, '0')}`, 156, 268);
+        ctx.font = '14px sans-serif'; ctx.fillStyle = 'rgba(255,245,225,0.82)'; ctx.fillText('点击「挂照片/导入」挂上您的照片', 156, 304);
+        ctx.fillStyle = c2; ctx.font = 'bold 13px monospace'; ctx.fillText('BLENDER 5.3 · THREE.JS', 156, 368);
         return new THREE.CanvasTexture(canv);
     }
 
+    // === Blender 5.3.1 + Three.js 3D 相册核心引擎（圣诞树 & 大理石柱廊画廊）===
     const albumFX = {
         autoTour: false,
         autoTourTimer: null,
@@ -2770,55 +2787,265 @@ function startApp() {
         beatBurst: true,
         reverseSpin: false,
         ringGlow: false,
-        mirrorFlip: false
+        snow: true
     };
+    let albumRigGroup = null, albumWorldGroup = null, albumXmasTree = null, albumStageMesh = null;
+    let albumFrameTemplate = null, albumSnowPoints = null, albumStarLight = null;
+    let albumLightMats = { warm: [], cool: [], star: [] };
+    let albumDist = 660, albumTargetDist = 660, albumPitchOffset = 0;
+    let albumAssetsRequested = false, albumAssetsReady = false;
+    const ALBUM_TREE_OFFSET_Y = -195;
+
+    function treeRadiusAtLocalY(localY) {
+        const t = Math.max(0, Math.min(1, (localY - 54.0) / 348.0));
+        return 168.0 * Math.pow(1.0 - t, 0.88) + 8.0 * t;
+    }
+
+    function ensureAlbumRigAndSnow() {
+        if (!albumRigGroup) {
+            if (!landmarkStudioEnvMap) landmarkStudioEnvMap = createStudioSoftboxEnvMap();
+            albumRigGroup = new THREE.Group();
+            albumRigGroup.visible = false;
+
+            const keyL = new THREE.DirectionalLight(0xfff1d8, 1.9);
+            keyL.position.set(320, 420, 360);
+            albumRigGroup.add(keyL);
+            const rimL = new THREE.DirectionalLight(0x8cc2ff, 1.35);
+            rimL.position.set(-340, 260, -320);
+            albumRigGroup.add(rimL);
+            const fillL = new THREE.DirectionalLight(0xffe1bd, 0.65);
+            fillL.position.set(-240, 80, 260);
+            albumRigGroup.add(fillL);
+            albumRigGroup.add(new THREE.HemisphereLight(0xd4e6ff, 0x261d18, 0.65));
+
+            albumStarLight = new THREE.PointLight(0xffcf6a, 2.8, 720, 1.3);
+            albumStarLight.position.set(0, 229, 0);
+            albumRigGroup.add(albumStarLight);
+
+            albumWorldGroup = new THREE.Group();
+            albumRigGroup.add(albumWorldGroup);
+            scene.add(albumRigGroup);
+        }
+        if (!albumSnowPoints) {
+            const N = 680, pos = new Float32Array(N * 3), vel = new Float32Array(N);
+            for (let i = 0; i < N; i++) {
+                const a = Math.random() * Math.PI * 2, r = Math.random() * 540;
+                pos[i * 3] = Math.cos(a) * r;
+                pos[i * 3 + 1] = Math.random() * 720 - 260;
+                pos[i * 3 + 2] = Math.sin(a) * r;
+                vel[i] = 0.55 + Math.random() * 0.95;
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+            const cx = c.getContext('2d'), rg = cx.createRadialGradient(16, 16, 1, 16, 16, 15);
+            rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.5, 'rgba(235,244,255,0.7)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+            cx.fillStyle = rg; cx.fillRect(0, 0, 32, 32);
+            albumSnowPoints = new THREE.Points(g, new THREE.PointsMaterial({
+                size: 8.5, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending
+            }));
+            albumSnowPoints.userData.vel = vel;
+            albumSnowPoints.visible = false;
+            scene.add(albumSnowPoints);
+        }
+    }
+
+    function syncAlbumEnvironmentVisibility() {
+        const inAlbum = (params.mode === 'album');
+        if (albumRigGroup) albumRigGroup.visible = inAlbum;
+        if (albumXmasTree) albumXmasTree.visible = inAlbum && (params.albumLayout === 'xmastree');
+        if (albumStageMesh) albumStageMesh.visible = inAlbum && (params.albumLayout !== 'xmastree');
+        if (albumSnowPoints) albumSnowPoints.visible = inAlbum && albumFX.snow && (params.albumLayout === 'xmastree');
+        if (inAlbum && renderer) {
+            scene.environment = landmarkStudioEnvMap || scene.environment;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.02;
+        }
+    }
+
+    function upgradeCardsToBlenderFrames() {
+        if (!albumFrameTemplate) return;
+        albumGroup.children.forEach(card => {
+            if (card.userData.hasBlenderFrame) return;
+            const frame = albumFrameTemplate.clone(true);
+            frame.name = 'BlenderFrame';
+            card.add(frame);
+            card.userData.hasBlenderFrame = true;
+            // Sync ribbon visibility (only show red ribbon hanging on Christmas tree!)
+            frame.traverse(ch => {
+                if (ch.isMesh && ch.material && /Ribbon/i.test(ch.material.name || '')) {
+                    ch.visible = (params.albumLayout === 'xmastree');
+                }
+            });
+        });
+    }
+
+    function syncRibbonVisibility() {
+        const showRibbon = (params.albumLayout === 'xmastree');
+        albumGroup.children.forEach(card => {
+            const f = card.getObjectByName('BlenderFrame');
+            if (!f) return;
+            f.traverse(ch => {
+                if (ch.isMesh && ch.material && /Ribbon/i.test(ch.material.name || '')) ch.visible = showRibbon;
+            });
+        });
+    }
+
+    function loadAlbumBlenderAssets() {
+        if (albumAssetsRequested) { syncAlbumEnvironmentVisibility(); return; }
+        albumAssetsRequested = true;
+        loadScriptWithFallback(
+            GLTF_CDNS,
+            () => typeof THREE.GLTFLoader !== 'undefined',
+            () => {
+                const loader = new THREE.GLTFLoader();
+                const ver = '?v=20261229n';
+                let loaded = 0;
+                const onOne = () => {
+                    loaded++;
+                    if (loaded === 3) {
+                        albumAssetsReady = true;
+                        showNotification('🎄 Blender 3D 圣诞树与雕花画廊已就绪');
+                    }
+                    syncAlbumEnvironmentVisibility();
+                };
+                loader.load('./assets/album_xmastree.glb' + ver, gltf => {
+                    albumXmasTree = gltf.scene;
+                    albumXmasTree.position.set(0, ALBUM_TREE_OFFSET_Y, 0);
+                    albumLightMats = { warm: [], cool: [], star: [] };
+                    albumXmasTree.traverse(ch => {
+                        if (!ch.isMesh || !ch.material) return;
+                        const ms = Array.isArray(ch.material) ? ch.material : [ch.material];
+                        ms.forEach(m => {
+                            if ('envMapIntensity' in m) m.envMapIntensity = 0.95;
+                            const n = m.name || '';
+                            if (n.includes('XM_LightWarm')) albumLightMats.warm.push(m);
+                            else if (n.includes('XM_LightCool')) albumLightMats.cool.push(m);
+                            else if (n.includes('XM_StarGold')) albumLightMats.star.push(m);
+                        });
+                    });
+                    albumWorldGroup.add(albumXmasTree);
+                    onOne();
+                }, undefined, onOne);
+
+                loader.load('./assets/album_frame.glb' + ver, gltf => {
+                    albumFrameTemplate = gltf.scene;
+                    albumFrameTemplate.traverse(ch => {
+                        if (ch.isMesh && ch.material && 'envMapIntensity' in ch.material) ch.material.envMapIntensity = 1.05;
+                    });
+                    upgradeCardsToBlenderFrames();
+                    onOne();
+                }, undefined, onOne);
+
+                loader.load('./assets/album_stage.glb' + ver, gltf => {
+                    albumStageMesh = gltf.scene;
+                    albumStageMesh.position.set(0, -10, 0);
+                    albumStageMesh.traverse(ch => {
+                        if (ch.isMesh && ch.material && 'envMapIntensity' in ch.material) ch.material.envMapIntensity = 0.95;
+                    });
+                    albumWorldGroup.add(albumStageMesh);
+                    onOne();
+                }, undefined, onOne);
+            },
+            () => showNotification('⚠️ 3D 相册模型组件加载超时，已自动回退基础相册')
+        );
+    }
+
+    function applyCoverCrop(tex, targetAspect = 104 / 138) {
+        const img = tex.image;
+        if (!img || !img.width || !img.height) return;
+        const imgAspect = img.width / img.height;
+        tex.center.set(0.5, 0.5);
+        if (imgAspect > targetAspect) {
+            tex.repeat.set(targetAspect / imgAspect, 1);
+            tex.offset.set((1 - targetAspect / imgAspect) * 0.5, 0);
+        } else {
+            tex.repeat.set(1, imgAspect / targetAspect);
+            tex.offset.set(0, (1 - imgAspect / targetAspect) * 0.5);
+        }
+        tex.needsUpdate = true;
+    }
 
     function enterAlbumMode() {
         if (params.mode === 'album') return;
         if (params.mode === 'skyVideo') stopSkyVideo();
         if (params.mode === 'landmark') exitLandmarkMode(true);
+        ensureAlbumRigAndSnow();
         params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false;
         albumGroup.visible = true;
         ambientGlowGroup.visible = albumFX.ringGlow;
+        albumDist = 660; albumTargetDist = 660; albumPitchOffset = 0;
         albumGroup.position.set(0, 0, 0); albumGroup.rotation.set(0, 0, 0); albumVelocityX = 0; albumVelocityY = 0;
+        if (albumWorldGroup) albumWorldGroup.rotation.set(0, 0, 0);
+        camera.position.set(0, 28, albumDist); camera.lookAt(0, 0, 0);
         if (albumGroup.children.length === 0) {
             buildAmbientGlowEngine();
             ambientGlowGroup.visible = albumFX.ringGlow;
-            const total = 12;
-            for (let i = 0; i < total; i++) spawnAlbumCard(createDemoCardTexture(i), i, total, `全息纪念卡 #${i + 1}`, '点击顶部「导入照片」上传手机相册原图 · 支持拖拽与点击聚焦');
-            showNotification('🌌 已进入全息画廊！可拖拽旋转、点按聚焦或导入照片');
-        } else showNotification('🌌 欢迎回到 3D 全息画廊');
+            const total = 18;
+            for (let i = 0; i < total; i++) spawnAlbumCard(createDemoCardTexture(i), i, total, `圣诞回忆卡 #${i + 1}`, '点击顶部「挂照片/导入」把您的照片全部挂上圣诞树 · 支持 360° 拖拽、滚轮缩放与点击放大');
+            showNotification('🎄 正在载入 Blender 5.3 圣诞树相册...');
+        } else {
+            showNotification('🎄 欢迎回到 Blender 3D 圣诞树相册');
+        }
+        syncAlbumEnvironmentVisibility();
+        loadAlbumBlenderAssets();
     }
 
     function spawnAlbumCard(tex, index, total, title, desc) {
-        const card = new THREE.Mesh(new THREE.PlaneGeometry(132, 178), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
-        card.position.set(0, 0, -1200);
-        card.userData = { index, name: title, desc, baseX: 0, baseY: 0, baseZ: 0, rotX: 0, rotY: 0, rotZ: 0, settledAt: performance.now() + 1150 };
+        const card = new THREE.Group();
+        const photoMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide, transparent: true, opacity: 0 });
+        const photoMesh = new THREE.Mesh(new THREE.PlaneGeometry(104, 138), photoMat);
+        photoMesh.position.z = 0.25;
+        photoMesh.userData.isPhotoFace = true;
+        card.add(photoMesh);
+        if (albumFrameTemplate) {
+            const frame = albumFrameTemplate.clone(true);
+            frame.name = 'BlenderFrame';
+            frame.traverse(ch => {
+                if (ch.isMesh && ch.material && /Ribbon/i.test(ch.material.name || '')) {
+                    ch.visible = (params.albumLayout === 'xmastree');
+                }
+            });
+            card.add(frame);
+            card.userData.hasBlenderFrame = true;
+        }
+        card.position.set(0, 0, -1000);
+        card.userData = Object.assign(card.userData, {
+            index, name: title, desc, baseX: 0, baseY: 0, baseZ: 0, rotX: 0, rotY: 0, rotZ: 0, baseScale: 1, photoMat, settledAt: performance.now() + 1150
+        });
         albumGroup.add(card); arrangeAlbumLayout(card, index, total);
-        new MicroTween.Tween(card.material).to({ opacity: 1 }, 900).start();
+        new MicroTween.Tween(photoMat).to({ opacity: 1 }, 900).start();
     }
 
     function handleAlbumUpload(e) {
         const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length === 0) return;
         unfocusCard(true); clearAlbumGroup(); buildAmbientGlowEngine();
+        ensureAlbumRigAndSnow();
         albumGroup.visible = true; ambientGlowGroup.visible = albumFX.ringGlow;
         hasCustomAlbumPhotos = true;
         if (params.mode !== 'album') { params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false; }
         albumGroup.position.set(0, 0, 0); albumGroup.rotation.set(0, 0, 0); albumVelocityX = 0; albumVelocityY = 0;
-        const totalSlots = Math.max(files.length, 10), loadedTexCache = []; let doneCount = 0;
+        syncAlbumEnvironmentVisibility();
+        loadAlbumBlenderAssets();
+        const totalSlots = Math.max(files.length, params.albumLayout === 'xmastree' ? 18 : 12), loadedTexCache = []; let doneCount = 0;
         const finalizeAlbum = () => {
             if (loadedTexCache.length === 0) { showNotification('⚠️ 图片解码失败，请选择常见 JPG/PNG 格式'); return; }
             for (let slot = 0; slot < totalSlots; slot++) {
-                const item = loadedTexCache[slot % loadedTexCache.length], cardTex = slot < loadedTexCache.length ? item.tex : item.tex.clone();
-                cardTex.needsUpdate = true; spawnAlbumCard(cardTex, slot, totalSlots, item.title, item.desc);
+                const item = loadedTexCache[slot % loadedTexCache.length];
+                const cardTex = slot < loadedTexCache.length ? item.tex : item.tex.clone();
+                cardTex.encoding = THREE.sRGBEncoding;
+                applyCoverCrop(cardTex);
+                spawnAlbumCard(cardTex, slot, totalSlots, item.title, item.desc);
             }
-            showNotification(`🌌 成功载入 ${loadedTexCache.length} 张照片，已构建 ${totalSlots} 卡位全息阵列`);
+            showNotification(`🎄 成功挂上 ${loadedTexCache.length} 张照片（共 ${totalSlots} 个鎏金相框挂位）`);
         };
         files.forEach((file, fIdx) => {
             const url = URL.createObjectURL(file);
             new THREE.TextureLoader().load(url, tex => {
                 URL.revokeObjectURL(url);
-                loadedTexCache.push({ tex, title: file.name.replace(/\.[^/.]+$/, '') || `美好瞬间 #${fIdx + 1}`, desc: `全息珍藏原图 · ${(file.size / 1024).toFixed(1)} KB · 2026 ZHANG ❤️ MING` });
+                tex.encoding = THREE.sRGBEncoding;
+                loadedTexCache.push({ tex, title: file.name.replace(/\.[^/.]+$/, '') || `美好瞬间 #${fIdx + 1}`, desc: `Blender 雕花相框珍藏 · ${(file.size / 1024).toFixed(1)} KB · 2026 ZHANG ❤️ MING` });
                 if (++doneCount === files.length) finalizeAlbum();
             }, undefined, () => {
                 URL.revokeObjectURL(url);
@@ -2829,46 +3056,60 @@ function startApp() {
 
     const layoutDummy = new THREE.Object3D();
     function arrangeAlbumLayout(card, index, total) {
-        let targetX = 0, targetY = 0, targetZ = 0, targetRotX = 0, targetRotY = 0, targetRotZ = 0;
-        if (params.albumLayout === 'cylinder') {
-            const radius = 430, angle = (index / total) * Math.PI * 2;
-            targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = ((index % 3) - 1) * 95; targetRotY = angle;
+        let targetX = 0, targetY = 0, targetZ = 0, targetRotX = 0, targetRotY = 0, targetRotZ = 0, baseScale = 1.0;
+        if (params.albumLayout === 'xmastree') {
+            // Spiral gracefully down 9 sculpted spruce tiers — cleanly OUTSIDE needles!
+            const u = total > 1 ? index / (total - 1) : 0.5;
+            const localY = 92 + u * 238; // 92..330 (above gifts, below star!)
+            const angle = index * 2.39996; // Golden angle ensures balanced 360° distribution!
+            const r = treeRadiusAtLocalY(localY) + 34.0;
+            targetX = Math.sin(angle) * r;
+            targetZ = Math.cos(angle) * r;
+            targetY = localY + ALBUM_TREE_OFFSET_Y;
+            targetRotY = angle;
+            targetRotX = -0.19;
+            baseScale = 0.56 - u * 0.21; // Larger frames on wide bottom boughs, delicate near top!
+        } else if (params.albumLayout === 'cylinder') {
+            const radius = 385, angle = (index / total) * Math.PI * 2;
+            targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = ((index % 3) - 1) * 110; targetRotY = angle; baseScale = 0.85;
         } else if (params.albumLayout === 'sphere') {
-            const radius = 440, phi = Math.acos(1 - 2 * (index + 0.5) / total), theta = Math.PI * (1 + Math.sqrt(5)) * (index + 0.5);
+            const radius = 390, phi = Math.acos(1 - 2 * (index + 0.5) / total), theta = Math.PI * (1 + Math.sqrt(5)) * (index + 0.5);
             targetX = radius * Math.sin(phi) * Math.cos(theta); targetY = radius * Math.cos(phi); targetZ = radius * Math.sin(phi) * Math.sin(theta);
             layoutDummy.position.set(targetX, targetY, targetZ); layoutDummy.lookAt(targetX * 2, targetY * 2, targetZ * 2);
-            targetRotX = layoutDummy.rotation.x; targetRotY = layoutDummy.rotation.y; targetRotZ = layoutDummy.rotation.z;
+            targetRotX = layoutDummy.rotation.x; targetRotY = layoutDummy.rotation.y; targetRotZ = layoutDummy.rotation.z; baseScale = 0.78;
         } else if (params.albumLayout === 'helix') {
-            const radius = 410, angle = index * 0.65;
-            targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = (index - (total - 1) * 0.5) * 44; targetRotY = angle;
-        } else if (params.albumLayout === 'grid3d') {
-            const cols = 4, col = index % cols, row = Math.floor(index / cols);
-            targetX = (col - 1.5) * 185; targetY = (1 - row) * 210; targetZ = (Math.sin(index) * 80);
+            const radius = 365, angle = index * 0.65;
+            targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = (index - (total - 1) * 0.5) * 34; targetRotY = angle; baseScale = 0.78;
         } else if (params.albumLayout === 'ferris') {
-            const radius = 380, angle = (index / total) * Math.PI * 2;
-            targetX = Math.cos(angle) * radius; targetY = Math.sin(angle) * radius; targetZ = 0; targetRotZ = angle - Math.PI * 0.5;
+            const radius = 340, angle = (index / total) * Math.PI * 2;
+            targetX = Math.cos(angle) * radius; targetY = Math.sin(angle) * radius; targetZ = 0; targetRotZ = angle - Math.PI * 0.5; baseScale = 0.72;
         } else {
-            const t = (index / total) * Math.PI * 2, scale = 22;
+            const t = (index / total) * Math.PI * 2, scale = 19;
             targetX = 16 * Math.pow(Math.sin(t), 3) * scale;
             targetY = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * scale;
-            targetZ = Math.sin(t * 2) * 75;
+            targetZ = Math.sin(t * 2) * 70; baseScale = 0.72;
         }
         card.userData.baseX = targetX; card.userData.baseY = targetY; card.userData.baseZ = targetZ;
         card.userData.rotX = targetRotX; card.userData.rotY = targetRotY; card.userData.rotZ = targetRotZ;
+        card.userData.baseScale = baseScale;
         card.userData.settledAt = performance.now() + 1150;
-        new MicroTween.Tween(card.position).to({ x: targetX, y: targetY, z: targetZ }, 1100).easing(MicroTween.Easing.Cubic.Out).start();
-        new MicroTween.Tween(card.rotation).to({ x: targetRotX, y: targetRotY, z: targetRotZ }, 1100).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(card.position).to({ x: targetX, y: targetY, z: targetZ }, 1050).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(card.rotation).to({ x: targetRotX, y: targetRotY, z: targetRotZ }, 1050).easing(MicroTween.Easing.Cubic.Out).start();
+        new MicroTween.Tween(card.scale).to({ x: baseScale, y: baseScale, z: baseScale }, 950).easing(MicroTween.Easing.Cubic.Out).start();
     }
 
     function switchAlbumLayout() {
         unfocusCard(true);
-        const order = ['cylinder', 'sphere', 'helix', 'grid3d', 'ferris', 'heart3d'];
-        const names = { cylinder: '圆柱', sphere: '球体', helix: '螺旋', grid3d: '魔方矩阵', ferris: '摩天轮环', heart3d: '立体爱心' };
+        const order = ['xmastree', 'cylinder', 'sphere', 'helix', 'ferris', 'heart3d'];
+        const names = { xmastree: '圣诞树', cylinder: '圆柱画廊', sphere: '星球星环', helix: '螺旋画廊', ferris: '摩天轮环', heart3d: '立体爱心' };
+        const icons = { xmastree: '🎄', cylinder: '🏛️', sphere: '🌐', helix: '🌀', ferris: '🎡', heart3d: '💖' };
         params.albumLayout = order[(order.indexOf(params.albumLayout) + 1) % order.length];
-        document.getElementById('layoutToggleBtn').innerText = `🔄 布局：${names[params.albumLayout]}`;
+        document.getElementById('layoutToggleBtn').innerText = `${icons[params.albumLayout]} 布局：${names[params.albumLayout]}`;
         const total = albumGroup.children.length;
         albumGroup.children.forEach((card, idx) => arrangeAlbumLayout(card, idx, total));
-        showNotification(`全息阵列已切换为：${names[params.albumLayout]}模式`);
+        syncRibbonVisibility();
+        syncAlbumEnvironmentVisibility();
+        showNotification(`${icons[params.albumLayout]} 已切换至 Blender + Three.js：${names[params.albumLayout]}模式`);
     }
 
     function focusCard(card) {
@@ -2880,22 +3121,29 @@ function startApp() {
         let targetGroupRy = -cardYaw;
         while (targetGroupRy - albumGroup.rotation.y > Math.PI) targetGroupRy -= Math.PI * 2;
         while (targetGroupRy - albumGroup.rotation.y < -Math.PI) targetGroupRy += Math.PI * 2;
-        const rXZ = Math.hypot(baseX, baseZ), viewDist = window.innerWidth < 600 ? 290 : 250;
+        const rXZ = Math.hypot(baseX, baseZ), viewDist = window.innerWidth < 600 ? 310 : 265;
         const targetGroupZ = (camera.position.z - viewDist) - rXZ, targetGroupY = 22 - baseY;
         let targetCardRy = -targetGroupRy;
         while (targetCardRy - card.rotation.y > Math.PI) targetCardRy -= Math.PI * 2;
         while (targetCardRy - card.rotation.y < -Math.PI) targetCardRy += Math.PI * 2;
         new MicroTween.Tween(albumGroup.rotation).to({ x: 0, y: targetGroupRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
         new MicroTween.Tween(albumGroup.position).to({ x: 0, y: targetGroupY, z: targetGroupZ }, 900).easing(MicroTween.Easing.Cubic.Out).start();
-        new MicroTween.Tween(card.position).to({ x: baseX, y: baseY, z: baseZ }, 900).start();
+        if (albumWorldGroup) {
+            new MicroTween.Tween(albumWorldGroup.rotation).to({ x: 0, y: targetGroupRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
+            new MicroTween.Tween(albumWorldGroup.position).to({ x: 0, y: targetGroupY, z: targetGroupZ }, 900).easing(MicroTween.Easing.Cubic.Out).start();
+        }
+        const pull = (params.albumLayout === 'xmastree') ? 1.24 : 1.08;
+        new MicroTween.Tween(card.position).to({ x: baseX * pull, y: baseY, z: baseZ * pull }, 900).easing(MicroTween.Easing.Cubic.Out).start();
         new MicroTween.Tween(card.rotation).to({ x: 0, y: targetCardRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
-        new MicroTween.Tween(card.scale).to({ x: 1.15, y: 1.15, z: 1.15 }, 600).start();
+        new MicroTween.Tween(card.scale).to({ x: 1.25, y: 1.25, z: 1.25 }, 650).start();
     }
 
     function restoreCardOrientation(card) {
         if (!card) return;
+        const bs = card.userData.baseScale || 1;
+        new MicroTween.Tween(card.position).to({ x: card.userData.baseX, y: card.userData.baseY, z: card.userData.baseZ }, 800).start();
         new MicroTween.Tween(card.rotation).to({ x: card.userData.rotX, y: card.userData.rotY, z: card.userData.rotZ }, 800).start();
-        new MicroTween.Tween(card.scale).to({ x: 1, y: 1, z: 1 }, 600).start();
+        new MicroTween.Tween(card.scale).to({ x: bs, y: bs, z: bs }, 600).start();
     }
 
     function unfocusCard(silent = false) {
@@ -2903,7 +3151,10 @@ function startApp() {
         restoreCardOrientation(focusedCard); focusedCard = null;
         document.getElementById('unfocusBtn').style.display = 'none'; dom.caption.classList.remove('visible');
         new MicroTween.Tween(albumGroup.position).to({ x: 0, y: 0, z: 0 }, 850).easing(MicroTween.Easing.Cubic.Out).start();
-        if (!silent) showNotification('已恢复全景环绕视角');
+        if (albumWorldGroup) {
+            new MicroTween.Tween(albumWorldGroup.position).to({ x: 0, y: 0, z: 0 }, 850).easing(MicroTween.Easing.Cubic.Out).start();
+        }
+        if (!silent) showNotification('已恢复 360° 全景视角');
     }
 
     function exitAlbumMode() {
@@ -2919,13 +3170,36 @@ function startApp() {
         particles.visible = true;
         albumGroup.visible = false;
         ambientGlowGroup.visible = false;
+        syncAlbumEnvironmentVisibility();
+        scene.environment = null;
+        if (renderer) {
+            renderer.outputEncoding = THREE.LinearEncoding;
+            renderer.toneMapping = THREE.NoToneMapping;
+        }
+        camera.position.set(0, 0, 600); camera.lookAt(0, 0, 0);
         if (!hasCustomAlbumPhotos) clearAlbumGroup();
         showNotification('已返回中央粒子舞台');
     }
 
     function clearAlbumGroup() {
-        while (albumGroup.children.length > 0) { const obj = albumGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); albumGroup.remove(obj); }
-        while (ambientGlowGroup.children.length > 0) { const obj = ambientGlowGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); ambientGlowGroup.remove(obj); }
+        while (albumGroup.children.length > 0) {
+            const obj = albumGroup.children[0];
+            if (obj.userData && obj.userData.photoMat) {
+                if (obj.userData.photoMat.map) obj.userData.photoMat.map.dispose();
+                obj.userData.photoMat.dispose();
+            }
+            obj.traverse(ch => {
+                if (ch.isMesh && ch.userData && ch.userData.isPhotoFace && ch.geometry) ch.geometry.dispose();
+            });
+            albumGroup.remove(obj);
+        }
+        while (ambientGlowGroup.children.length > 0) {
+            const obj = ambientGlowGroup.children[0];
+            if (obj.material && obj.material.map) obj.material.map.dispose();
+            if (obj.material) obj.material.dispose();
+            if (obj.geometry) obj.geometry.dispose();
+            ambientGlowGroup.remove(obj);
+        }
     }
 
     // === GLTF 模型加载与建筑点云采样工具（供世界著名建筑馆使用） ===
@@ -5110,10 +5384,11 @@ function startApp() {
             ambientGlowGroup.visible = albumFX.ringGlow;
             showNotification(albumFX.ringGlow ? '🌌 星环粒子光环已开启' : '已切换为主页同款纯净星空');
         });
-        document.getElementById('albumMirrorBtn').addEventListener('click', e => {
-            albumFX.mirrorFlip = !albumFX.mirrorFlip;
-            e.currentTarget.classList.toggle('active-toggle', albumFX.mirrorFlip);
-            showNotification(albumFX.mirrorFlip ? '🪞 3D 镜像翻转律动已开启' : '镜像翻转已关闭');
+        document.getElementById('albumSnowBtn').addEventListener('click', e => {
+            albumFX.snow = !albumFX.snow;
+            e.currentTarget.classList.toggle('active-toggle', albumFX.snow);
+            syncAlbumEnvironmentVisibility();
+            showNotification(albumFX.snow ? '❄️ 圣诞飘雪已开启' : '飘雪已关闭');
         });
         document.getElementById('unfocusBtn').addEventListener('click', () => unfocusCard(false));
         document.getElementById('closeAlbumBtn').addEventListener('click', exitAlbumMode);
@@ -5275,7 +5550,12 @@ function startApp() {
             const dx = e.clientX - prevPointerPos.x, dy = e.clientY - prevPointerPos.y;
             pointerTravel += Math.hypot(dx, dy); prevPointerPos = { x: e.clientX, y: e.clientY };
             if (params.mode === 'album') {
-                if (!focusedCard) { albumVelocityY = dx * 0.0055; albumVelocityX = dy * 0.0035; albumGroup.rotation.y += albumVelocityY; albumGroup.rotation.x = Math.max(-0.55, Math.min(0.55, albumGroup.rotation.x + albumVelocityX)); }
+                if (!focusedCard) {
+                    albumVelocityY = dx * 0.0058; albumVelocityX = dy * 0.0040;
+                    albumGroup.rotation.y += albumVelocityY;
+                    albumGroup.rotation.x = Math.max(-0.62, Math.min(0.62, albumGroup.rotation.x + albumVelocityX));
+                    if (albumWorldGroup) albumWorldGroup.rotation.copy(albumGroup.rotation);
+                }
             } else if (params.mode === 'landmark') {
                 lmVelYaw = -dx * 0.0068; lmVelPitch = dy * 0.0058;
                 lmYaw += lmVelYaw;
@@ -5286,9 +5566,14 @@ function startApp() {
             if (!isPointerDown) return; isPointerDown = false; if (!gestureActive) params.isTouching = false;
             if (params.mode === 'album' && pointerTravel < 12) {
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-                raycaster.setFromCamera(mouse, camera); const hits = raycaster.intersectObjects(albumGroup.children);
-                if (hits.length > 0) { const hitCard = hits[0].object; if (focusedCard === hitCard) unfocusCard(false); else focusCard(hitCard); }
-                else if (focusedCard) unfocusCard(false);
+                raycaster.setFromCamera(mouse, camera); const hits = raycaster.intersectObjects(albumGroup.children, true);
+                if (hits.length > 0) {
+                    let hitCard = hits[0].object;
+                    while (hitCard && hitCard.parent && hitCard.parent !== albumGroup) hitCard = hitCard.parent;
+                    if (hitCard && hitCard.parent === albumGroup) {
+                        if (focusedCard === hitCard) unfocusCard(false); else focusCard(hitCard);
+                    }
+                } else if (focusedCard) unfocusCard(false);
             }
         };
         dom.canvas.addEventListener('pointerup', endPointer);
@@ -5416,25 +5701,60 @@ function startApp() {
                 const spinDir = albumFX.reverseSpin ? -2.2 : 1.0;
                 if (!isPointerDown && !focusedCard) {
                     albumVelocityY *= 0.94; albumVelocityX *= 0.92;
-                    albumGroup.rotation.y += albumVelocityY + 0.0032 * spinDir * params.rotationSpeed * audioBassIntensity;
-                    albumGroup.rotation.x += (0 - albumGroup.rotation.x) * 0.03;
+                    albumGroup.rotation.y += albumVelocityY + 0.0030 * spinDir * params.rotationSpeed * audioBassIntensity;
+                    albumGroup.rotation.x += (0 - albumGroup.rotation.x) * 0.035;
+                    if (albumWorldGroup) {
+                        albumWorldGroup.rotation.copy(albumGroup.rotation);
+                        albumWorldGroup.position.copy(albumGroup.position);
+                    }
                 }
                 const bassDelta = audioBassIntensity - 1.0;
                 const highDelta = audioHighIntensity - 1.0;
-                const radialBurst = albumFX.beatBurst ? (1.0 + bassDelta * 0.28) : (1.0 + bassDelta * 0.12);
+                const isTree = (params.albumLayout === 'xmastree');
+                const radialBurst = isTree ? (1.0 + bassDelta * 0.04) : (albumFX.beatBurst ? (1.0 + bassDelta * 0.24) : (1.0 + bassDelta * 0.08));
                 const cards = albumGroup.children;
                 for (let i = 0; i < cards.length; i++) {
                     const card = cards[i];
                     if (card !== focusedCard && now > (card.userData.settledAt || 0)) {
-                        const wave = Math.sin(t * 2.6 + i * 0.7) * (14 + highDelta * 28);
-                        card.position.x = card.userData.baseX * radialBurst;
-                        card.position.z = card.userData.baseZ * radialBurst;
-                        card.position.y = card.userData.baseY + wave;
-                        card.rotation.y = card.userData.rotY + Math.sin(t * 1.8 + i) * (0.09 + highDelta * 0.14) + (albumFX.mirrorFlip ? Math.PI : 0);
-                        card.rotation.z = card.userData.rotZ + Math.cos(t * 3.2 + i) * highDelta * 0.16;
-                        const s = 1.0 + bassDelta * (albumFX.beatBurst ? 0.36 : 0.20);
-                        card.scale.set(s, s, s);
+                        const bs = card.userData.baseScale || 1.0;
+                        if (isTree) {
+                            // Gentle hung-ornament sway on tree branches!
+                            card.position.x = card.userData.baseX * radialBurst;
+                            card.position.z = card.userData.baseZ * radialBurst;
+                            card.position.y = card.userData.baseY + Math.sin(t * 2.0 + i * 0.9) * (2.2 + highDelta * 3.5);
+                            card.rotation.z = card.userData.rotZ + Math.sin(t * 1.9 + i * 1.3) * (0.045 + highDelta * 0.05);
+                            const s = bs * (1.0 + bassDelta * 0.10);
+                            card.scale.set(s, s, s);
+                        } else {
+                            const wave = Math.sin(t * 2.4 + i * 0.7) * (12 + highDelta * 22);
+                            card.position.x = card.userData.baseX * radialBurst;
+                            card.position.z = card.userData.baseZ * radialBurst;
+                            card.position.y = card.userData.baseY + wave;
+                            card.rotation.y = card.userData.rotY + Math.sin(t * 1.6 + i) * (0.08 + highDelta * 0.12);
+                            card.rotation.z = card.userData.rotZ + Math.cos(t * 2.8 + i) * highDelta * 0.12;
+                            const s = bs * (1.0 + bassDelta * (albumFX.beatBurst ? 0.22 : 0.10));
+                            card.scale.set(s, s, s);
+                        }
                     }
+                }
+                // Live twinkling fairy lights & Bethlehem Star pulse synced to music!
+                const twW = 1.6 + 0.9 * Math.sin(t * 3.2) + bassDelta * 2.6;
+                const twC = 1.4 + 0.85 * Math.cos(t * 4.1 + 1.2) + highDelta * 2.8;
+                const twS = 2.0 + 0.9 * Math.sin(t * 2.4) + bassDelta * 3.2;
+                albumLightMats.warm.forEach(m => { m.emissiveIntensity = twW; });
+                albumLightMats.cool.forEach(m => { m.emissiveIntensity = twC; });
+                albumLightMats.star.forEach(m => { m.emissiveIntensity = twS; });
+                if (albumStarLight) albumStarLight.intensity = 2.4 + bassDelta * 3.0 + 0.5 * Math.sin(t * 2.8);
+                // Live drifting 3D snowflakes!
+                if (albumSnowPoints && albumSnowPoints.visible) {
+                    const sp = albumSnowPoints.geometry.attributes.position.array;
+                    const sv = albumSnowPoints.userData.vel;
+                    for (let i = 0; i < sv.length; i++) {
+                        sp[i * 3 + 1] -= sv[i] * 1.35;
+                        sp[i * 3] += Math.sin(t * 0.8 + i) * 0.35;
+                        if (sp[i * 3 + 1] < -260) sp[i * 3 + 1] = 460;
+                    }
+                    albumSnowPoints.geometry.attributes.position.needsUpdate = true;
                 }
                 if (ambientGlowGroup.visible) {
                     ambientGlowGroup.rotation.y += 0.0018 * spinDir * audioHighIntensity;

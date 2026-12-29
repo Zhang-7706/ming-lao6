@@ -411,6 +411,7 @@ button:active, .ui-btn:active {
 }
 .landmark-mode-active #holographic-caption h3 { margin: 0; font-size: 13px; letter-spacing: 0.6px; }
 .landmark-mode-active #holographic-caption p { margin: 0; font-size: 11px; color: rgba(255,255,255,0.68); overflow: hidden; text-overflow: ellipsis; }
+.landmark-mode-active #musicPill { top: calc(74px + var(--safe-top)); z-index: 840; }
 .landmark-mode-active {
     background: radial-gradient(circle at 50% 42%, #141c2f 0%, #090d18 52%, #04060b 100%) !important;
 }
@@ -796,28 +797,6 @@ button:active, .ui-btn:active {
     outline: none;
     margin-bottom: 12px;
 }
-#holoClockOverlay {
-    position: fixed;
-    top: calc(74px + var(--safe-top));
-    left: 14px;
-    z-index: 150;
-    display: none;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 16px;
-    border-radius: 16px;
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
-    cursor: pointer;
-    pointer-events: auto;
-}
-#holoClockOverlay.active { display: flex; }
-#holoClockTime { font-size: 22px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-#holoClockDate { font-size: 11px; color: var(--text-secondary); }
-#holoClockAnniv { font-size: 12px; color: #64D2FF; font-weight: 500; margin-top: 2px; }
 .guide-card {
     width: min(680px, 94vw);
     max-height: 84vh;
@@ -928,13 +907,6 @@ body.mode-mobile .module-card {
 
 <div id="notification"></div>
 
-<!-- 全息纪念日电子时钟浮层 -->
-<div id="holoClockOverlay" title="点击修改纪念日设置">
-    <div id="holoClockTime">00:00:00</div>
-    <div id="holoClockDate">2026.12.09</div>
-    <div id="holoClockAnniv">相伴第 1 天</div>
-</div>
-
 <!-- 悬浮音乐状态与快捷控制胶囊 -->
 <div id="musicPill">
     <div class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></div>
@@ -972,8 +944,9 @@ body.mode-mobile .module-card {
         <button id="landmarkNextBtn">⏭️ 下一座</button>
         <button id="landmarkAutoTourBtn">✨ 自动巡游</button>
         <button id="landmarkColorBtn">🌈 炫彩流光</button>
-        <button id="landmarkRenderModeBtn" class="active-toggle">✨ 实景+粒子</button>
+        <button id="landmarkRenderModeBtn" class="active-toggle">🧊 纯Blender 3D</button>
         <button id="landmarkOpen1to1Btn" onclick="window.openCurrentLandmark1to1()" style="background: rgba(54, 120, 192, 0.42); border-color: rgba(158, 203, 255, 0.72); color: #dceeff;">🌍 进入1:1实景</button>
+        <label for="audioInput" class="ui-btn" id="landmarkUploadAudioBtn" style="background: rgba(255, 149, 0, 0.30); border-color: rgba(255, 189, 89, 0.65); color: #ffe7bf;">🎵 上传音乐</label>
         <button id="landmarkDensityBtn">🔢 密度:5.0W</button>
         <div class="landmark-tune-pill">
             <span>大小</span>
@@ -1002,20 +975,6 @@ body.mode-mobile .module-card {
         <button id="cosmosSkyBtn">🌌 宇宙星空</button>
         <button id="albumModeBtn">🌌 3D相册</button>
         <button id="landmarkModeBtn">🏛️ 著名建筑</button>
-        <button id="gugong3dBtn" onclick="window.location.href='gugong.html'" style="background: rgba(168, 36, 28, 0.42); border-color: rgba(243, 198, 95, 0.65); color: #f7d98e;">🏯 3D故宫</button>
-        <button id="eiffel1to1Btn" onclick="window.location.href='eiffel.html'" style="background: rgba(143, 98, 50, 0.44); border-color: rgba(242, 202, 125, 0.72); color: #f6ddb0;">🗼 1:1埃菲尔</button>
-        <button id="liberty1to1Btn" onclick="window.location.href='liberty.html'" style="background: rgba(44, 109, 92, 0.46); border-color: rgba(156, 224, 200, 0.72); color: #d6f5ea;">🗽 1:1自由女神</button>
-        <button id="greatwall1to1Btn" onclick="window.location.href='greatwall.html'" style="background: rgba(143, 71, 38, 0.46); border-color: rgba(236, 201, 146, 0.72); color: #f6e1c0;">🧱 1:1长城</button>
-        <button id="pearl1to1Btn" onclick="window.location.href='pearl.html'" style="background: rgba(168, 40, 100, 0.44); border-color: rgba(246, 164, 207, 0.72); color: #fbd7ea;">🔮 1:1东方明珠</button>
-        <button id="burj1to1Btn" onclick="window.location.href='burj.html'" style="background: rgba(30, 98, 143, 0.46); border-color: rgba(154, 216, 248, 0.72); color: #d6effd;">🏙️ 1:1哈利法塔</button>
-        <button id="taj1to1Btn" onclick="window.location.href='taj.html'" style="background: rgba(143, 67, 50, 0.46); border-color: rgba(246, 226, 190, 0.72); color: #f8e8cf;">🕌 1:1泰姬陵</button>
-        <button id="colosseum1to1Btn" onclick="window.location.href='colosseum.html'" style="background: rgba(142, 82, 38, 0.46); border-color: rgba(242, 204, 140, 0.72); color: #f8e2bd;">🏟️ 1:1斗兽场</button>
-        <button id="sydney1to1Btn" onclick="window.location.href='sydney.html'" style="background: rgba(30, 98, 143, 0.46); border-color: rgba(154, 216, 248, 0.72); color: #d6effd;">🎭 1:1悉尼歌剧院</button>
-        <button id="pyramid1to1Btn" onclick="window.location.href='pyramid.html'" style="background: rgba(168, 116, 36, 0.46); border-color: rgba(247, 213, 142, 0.72); color: #f8e5b8;">🔺 1:1金字塔</button>
-        <button id="allLandmarks1to1Btn" onclick="window.location.href='landmark.html?id=bigben'" style="background: rgba(54, 95, 150, 0.48); border-color: rgba(158, 203, 255, 0.76); color: #e2f0ff;">🌍 全部52座1:1</button>
-        <label for="glbInput" class="ui-btn" id="uploadGlbBtn" title="导入 Blender 导出的 .glb/.gltf 3D模型">📦 Blender模型</label>
-        <button id="textParticleBtn">✍️ 3D文字</button>
-        <button id="holoClockBtn">⏱️ 时钟</button>
         <button id="gestureToggleBtn">👋 手势控</button>
         <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
         <button id="toggleUiBtn">👁️ 隐藏UI</button>
@@ -1145,7 +1104,7 @@ body.mode-mobile .module-card {
             </div>
             <div class="guide-item">
                 <strong>🏛️ 世界著名建筑馆（52 座地标）</strong>
-                内置埃菲尔铁塔、泰姬陵、故宫太和殿等 52 座世界建筑 Blender 3D 实景与点云，支持自动巡游、炫彩流光、实景+粒子 / 纯粒子 / 纯Blender 3D 切换以及粒子大小/集中度/5-6W 密度调节。
+                内置埃菲尔铁塔、泰姬陵、故宫太和殿等 52 座世界建筑 Blender 3D 实景（含周边街区/水系/园林），进入后自动暂停主舞台粒子，支持 360° 无死角拖拽旋转、滚轮/双指自由放大缩小、上传音乐以及一键进入 1:1 实景页面。
             </div>
             <div class="guide-item">
                 <strong>🎵 本地音乐 &amp; 🎹 电音律动</strong>
@@ -1153,64 +1112,12 @@ body.mode-mobile .module-card {
             </div>
             <div class="guide-item">
                 <strong>⌨️ 快捷操作 &amp; 🖐️ 触控交互</strong>
-                • <b>拖拽</b>：旋转视角 / 拨动粒子；<b>滚轮/双指</b>：缩放远近<br>
-                • <b>双击画布</b>：随机切换粒子特效<br>
+                • <b>拖拽</b>：建筑馆 360° 无死角旋转 / 主舞台拨动粒子；<b>滚轮/双指</b>：自由放大缩小<br>
+                • <b>双击画布</b>：建筑馆复位视角 / 主舞台随机切换特效<br>
                 • <b>A / D 键</b>：主舞台切特效；建筑馆内左右切建筑<br>
                 • <b>空格键</b>：暂停 / 恢复；<b>👋 手势控</b>：摄像头隔空手势<br>
                 • <b>⚙️ 菜单</b>：调大小/光感/速度/旋转、霓虹轨迹、调色、截图、💻/📱双端切换
             </div>
-            <div class="guide-item">
-                <strong>✍️ 3D 立体粒子文字（6 种动态玩法）· ⏱️ 全息时钟</strong>
-                • <b>3D文字</b>：输入任意文字，支持悬浮波浪、环绕星环、赛博闪烁、聚散呼吸、螺旋扭转、流星光雨 6 种玩法与多款配色（文字模式内按 A/D 键可直接切换玩法）<br>
-                • <b>全息时钟</b>：实时显示时间与重要纪念日天数（点击时钟可改日期）
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- 3D 粒子文字设置弹窗 -->
-<div id="textModal" class="custom-modal">
-    <div class="guide-card" style="width:min(460px, 92vw);">
-        <div class="guide-header">
-            <h2>✍️ 3D 立体粒子文字 · 多玩法</h2>
-            <button class="mini-btn" id="closeTextModalBtn">✕ 关闭</button>
-        </div>
-        <input type="text" id="textParticleInput" class="modal-input" maxlength="24" placeholder="输入文字，如：ZHANG ❤️ MING" value="ZHANG ❤️ MING">
-        <div style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;">选择文字动态玩法（生成后按 A / D 键也可切换）：</div>
-        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-bottom:12px;" id="textFxGrid">
-            <button class="text-fx-btn active-toggle" data-fx="wave">🌊 悬浮波浪</button>
-            <button class="text-fx-btn" data-fx="orbit">🌌 环绕星环</button>
-            <button class="text-fx-btn" data-fx="glitch">⚡ 赛博闪烁</button>
-            <button class="text-fx-btn" data-fx="burst">🎆 聚散呼吸</button>
-            <button class="text-fx-btn" data-fx="spiral">🌀 螺旋扭转</button>
-            <button class="text-fx-btn" data-fx="meteor">🌠 流星光雨</button>
-        </div>
-        <div style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;">选择文字配色：</div>
-        <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:14px;" id="textThemeGrid">
-            <button class="text-theme-btn active-toggle" data-theme="ice">极光冰蓝</button>
-            <button class="text-theme-btn" data-theme="gold">鎏金奢华</button>
-            <button class="text-theme-btn" data-theme="rose">玫瑰星云</button>
-            <button class="text-theme-btn" data-theme="white">钛金纯白</button>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="applyTextParticleBtn" style="flex:1; background:rgba(10,132,255,0.32); border-color:rgba(10,132,255,0.7);">✨ 生成 3D 文字</button>
-            <button id="exitTextParticleBtn" style="flex:1;">↩️ 恢复原画面</button>
-        </div>
-    </div>
-</div>
-
-<!-- 纪念日时钟设置弹窗 -->
-<div id="clockModal" class="custom-modal">
-    <div class="guide-card" style="width:min(400px, 92vw);">
-        <div class="guide-header">
-            <h2>⏱️ 纪念日全息时钟设置</h2>
-            <button class="mini-btn" id="closeClockModalBtn">✕ 关闭</button>
-        </div>
-        <input type="text" id="annivTitleInput" class="modal-input" maxlength="16" placeholder="纪念日名称，如：相伴纪念" value="相伴纪念">
-        <input type="date" id="annivDateInput" class="modal-input" value="2024-05-20">
-        <div style="display:flex; gap:8px;">
-            <button id="saveClockBtn" style="flex:1; background:rgba(10,132,255,0.32); border-color:rgba(10,132,255,0.7);">保存设置</button>
-            <button id="hideClockBtn" style="flex:1;">隐藏时钟</button>
         </div>
     </div>
 </div>
@@ -1219,7 +1126,6 @@ body.mode-mobile .module-card {
 <input type="file" id="videoInput" multiple accept="video/*,.mp4,.mov,.webm,.m4v">
 <input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac">
 <input type="file" id="albumInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
-<input type="file" id="glbInput" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
 
 <script>
 const MicroTween = (() => {
@@ -2677,7 +2583,6 @@ function startApp() {
         createParticleSpriteTexture();
         createParticles();
         createStarField();
-        initHoloClock();
         createProceduralTextures();
         renderModuleGrid();
         loadFavorites();
@@ -2985,90 +2890,7 @@ function startApp() {
         while (ambientGlowGroup.children.length > 0) { const obj = ambientGlowGroup.children[0]; if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); obj.geometry.dispose(); ambientGlowGroup.remove(obj); }
     }
 
-    // === 1. 3D 粒子文字引擎（6种动态玩法 + 多配色） ===
-    let textParticleTargets = null, textParticleColors = null;
-    let textFxMode = 'wave', textThemeMode = 'ice';
-    const TEXT_FX_ORDER = [
-        { id: 'wave', name: '🌊 悬浮波浪' },
-        { id: 'orbit', name: '🌌 环绕星环' },
-        { id: 'glitch', name: '⚡ 赛博闪烁' },
-        { id: 'burst', name: '🎆 聚散呼吸' },
-        { id: 'spiral', name: '🌀 螺旋扭转' },
-        { id: 'meteor', name: '🌠 流星光雨' }
-    ];
-    function generate3DTextTargets(text) {
-        const cleanText = (text || 'ZHANG ❤️ MING').trim() || 'LIMING';
-        const c = document.createElement('canvas'); c.width = 768; c.height = 256;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
-        const fontSize = cleanText.length > 10 ? 74 : (cleanText.length > 5 ? 98 : 124);
-        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const grad = ctx.createLinearGradient(120, 40, 640, 210);
-        if (textThemeMode === 'gold') {
-            grad.addColorStop(0, '#fff5cc'); grad.addColorStop(0.5, '#ffd166'); grad.addColorStop(1, '#ff9f1c');
-        } else if (textThemeMode === 'rose') {
-            grad.addColorStop(0, '#ffe0f0'); grad.addColorStop(0.5, '#ff4d6d'); grad.addColorStop(1, '#c77dff');
-        } else if (textThemeMode === 'white') {
-            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#e5e7eb'); grad.addColorStop(1, '#a1a1aa');
-        } else {
-            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#64d2ff'); grad.addColorStop(1, '#ffd166');
-        }
-        ctx.fillStyle = grad;
-        ctx.fillText(cleanText, c.width * 0.5, c.height * 0.5);
-        const imgData = ctx.getImageData(0, 0, c.width, c.height).data;
-        const pts = [];
-        for (let y = 0; y < c.height; y += 2) {
-            for (let x = 0; x < c.width; x += 2) {
-                const idx = (y * c.width + x) * 4;
-                if (imgData[idx] + imgData[idx + 1] + imgData[idx + 2] > 75) {
-                    pts.push([
-                        (x - c.width * 0.5) * 0.72,
-                        -(y - c.height * 0.5) * 0.72,
-                        imgData[idx] / 255, imgData[idx + 1] / 255, imgData[idx + 2] / 255
-                    ]);
-                }
-            }
-        }
-        const count = params.particleCount;
-        textParticleTargets = new Float32Array(count * 3);
-        textParticleColors = new Float32Array(count * 3);
-        if (pts.length === 0) return;
-        for (let i = 0; i < count; i++) {
-            const i3 = i * 3;
-            const pt = pts[i % pts.length];
-            const jitter = (i >= pts.length) ? (Math.sin(i * 1.7) * 2.0) : 0;
-            textParticleTargets[i3] = pt[0] + jitter;
-            textParticleTargets[i3 + 1] = pt[1] + Math.cos(i * 1.3) * 1.5;
-            textParticleTargets[i3 + 2] = ((i % 7) - 3) * 5.5;
-            textParticleColors[i3] = pt[2]; textParticleColors[i3 + 1] = pt[3]; textParticleColors[i3 + 2] = pt[4];
-        }
-    }
-
-    function activate3DText(text) {
-        if (params.mode === 'album') exitAlbumMode();
-        if (params.mode === 'landmark') exitLandmarkMode(true);
-        if (params.mode === 'skyVideo') stopSkyVideo();
-        if (params.mode !== 'text3d' && params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
-        generate3DTextTargets(text);
-        params.mode = 'text3d';
-        particles.visible = true;
-        document.getElementById('textParticleBtn').classList.add('active-toggle');
-        const fxName = (TEXT_FX_ORDER.find(f => f.id === textFxMode) || TEXT_FX_ORDER[0]).name;
-        showNotification(`✍️ 已生成 3D 文字「${text}」· ${fxName}`);
-    }
-
-    function exit3DText() {
-        if (params.mode !== 'text3d') return;
-        textParticleTargets = null; textParticleColors = null;
-        params.mode = params.lastBaseMode || 'photo';
-        document.getElementById('textParticleBtn').classList.remove('active-toggle');
-        restoreColors();
-        showNotification('已退出 3D 粒子文字');
-    }
-
-    // === Blender 5.3.1 (.glb/.gltf) 3D 模型表面采样点云引擎 ===
-    let blenderTargets = null, blenderColors = null;
+    // === GLTF 模型加载与建筑点云采样工具（供世界著名建筑馆使用） ===
     const GLTF_CDNS = [
         './assets/GLTFLoader.js',
         'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js',
@@ -3156,61 +2978,6 @@ function startApp() {
         });
         }
         return { pos: outPos, col: outCol };
-    }
-
-    function sampleGltfToParticles(gltfScene, fileName) {
-        const res = sampleGltfSceneToBuffers(gltfScene, params.particleCount);
-        if (!res) { showNotification('⚠️ 未在模型中检测到有效三角面网格'); return; }
-        blenderTargets = res.pos;
-        blenderColors = res.col;
-        if (params.mode === 'album') exitAlbumMode();
-        if (params.mode === 'landmark') exitLandmarkMode(true);
-        if (params.mode === 'skyVideo') stopSkyVideo();
-        params.mode = 'blender3d';
-        particles.visible = true;
-        showNotification(`📦 已将 Blender 模型「${fileName}」采样为 ${params.particleCount} 点 3D 粒子！`);
-    }
-
-    function handleGlbUpload(e) {
-        const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
-        showNotification('📦 正在解析 Blender 3D 模型...');
-        loadScriptWithFallback(
-            GLTF_CDNS,
-            () => typeof THREE.GLTFLoader !== 'undefined',
-            () => {
-                const url = URL.createObjectURL(file);
-                const loader = new THREE.GLTFLoader();
-                loader.load(url, gltf => {
-                    URL.revokeObjectURL(url);
-                    sampleGltfToParticles(gltf.scene, file.name.replace(/\.[^/.]+$/, ''));
-                }, undefined, () => {
-                    URL.revokeObjectURL(url);
-                    showNotification('⚠️ 模型解析失败，请在 Blender 中导出为标准 .glb 格式');
-                });
-            },
-            () => showNotification('⚠️ 3D 模型解析组件加载超时，请检查网络连接')
-        );
-    }
-
-    // === 2. 全息纪念日时钟 ===
-    let holoClockActive = false;
-    function updateHoloClock() {
-        if (!holoClockActive) return;
-        const now = new Date();
-        const pad = n => String(n).padStart(2, '0');
-        document.getElementById('holoClockTime').innerText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-        document.getElementById('holoClockDate').innerText = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
-        let title = '相伴纪念', dateStr = '2024-05-20';
-        try {
-            title = localStorage.getItem('liming_anniv_title') || title;
-            dateStr = localStorage.getItem('liming_anniv_date') || dateStr;
-        } catch (e) {}
-        const target = new Date(dateStr + 'T00:00:00');
-        const diffDays = Math.floor((now.setHours(0, 0, 0, 0) - target.getTime()) / 86400000);
-        document.getElementById('holoClockAnniv').innerText = diffDays >= 0 ? `${title} · 第 ${diffDays + 1} 天` : `距离 ${title} 还有 ${Math.abs(diffDays)} 天`;
-    }
-    function initHoloClock() {
-        setInterval(updateHoloClock, 1000);
     }
 
     // === 世界著名建筑 3D 粒子引擎（52座经典地标）===
@@ -4428,9 +4195,11 @@ function startApp() {
     };
 
     // === 博物馆级 Three.js 实时展示渲染引擎（中性影棚柔光箱 + 程序化 PBR 纹理 + 多层展台 + 轮廓逆光）===
-    let landmarkRenderMode = 'hybrid'; // 'hybrid' | 'particles' | 'hdr'
+    let landmarkRenderMode = 'hdr'; // 'hdr' (default pure 3D, particles paused) | 'hybrid' | 'particles'
     let landmarkHdrGroup = null, landmarkMeshHolder = null, landmarkStudioEnvMap = null, landmarkPbrTex = null;
-    let landmarkZoom = 520;
+    let lmYaw = 0.56, lmPitch = 0.28, lmVelYaw = 0, lmVelPitch = 0;
+    let lmDist = 520, lmTargetDist = 520, lmTargetY = -10;
+    let wasPausedBeforeLandmark = false, wasTrailBeforeLandmark = false;
 
     function createStudioSoftboxEnvMap() {
         // 干净中性影棚柔光箱环境（零橙粉杂光！仅提供金属、玻璃、琉璃瓦真实高光反射）
@@ -4635,6 +4404,8 @@ function startApp() {
         const scale = 335 / maxDim;
         root.scale.setScalar(scale);
         root.position.set(-center.x * scale, -box.min.y * scale - 98, -center.z * scale);
+        lmTargetY = (size.y * scale) * 0.42 - 98;
+        lmTargetDist = 500;
         root.traverse(obj => {
             if (obj.isMesh) {
                 obj.castShadow = true;
@@ -4676,8 +4447,8 @@ function startApp() {
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         }
         scene.environment = showHdr ? landmarkStudioEnvMap : null;
-        if (showHdr && particles.rotation.x < 0.08) particles.rotation.x = 0.22;
-        if (showHdr && Math.abs(particles.rotation.y) < 0.02) particles.rotation.y = 0.56;
+        if (landmarkHdrGroup) landmarkHdrGroup.rotation.set(0, 0, 0);
+        if (particles) particles.rotation.set(0, 0, 0);
     }
 
     window.openCurrentLandmark1to1 = function() {
@@ -4737,8 +4508,26 @@ function startApp() {
         if (params.mode === 'skyVideo') stopSkyVideo();
         if (params.mode === 'album') exitAlbumMode();
         if (params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+        // 进入著名建筑时，自动暂停全部主舞台粒子特效与自动巡演
+        wasPausedBeforeLandmark = params.isPaused;
+        wasTrailBeforeLandmark = params.showTrail;
+        params.isPaused = true;
+        params.showTrail = false;
+        if (renderer) renderer.autoClearColor = true;
+        if (params.autoPlay) {
+            params.autoPlay = false;
+            clearInterval(params.autoPlayInterval);
+            const apBtn = document.getElementById('autoPlayBtn');
+            if (apBtn) apBtn.classList.remove('active-toggle');
+        }
+        const ppBtn = document.getElementById('playPauseBtn');
+        if (ppBtn) { ppBtn.innerHTML = '▶️ 播放'; ppBtn.classList.add('active-toggle'); }
         prevDensityBeforeLandmark = params.densityIndex;
-        // 默认开启 5.0W 高密集中粒子以呈现极致的建筑细节
+        // 默认开启纯 Blender 3D 实景（零背景粒子干扰），可按需切换模式
+        landmarkRenderMode = 'hdr';
+        const rmBtn = document.getElementById('landmarkRenderModeBtn');
+        if (rmBtn) { rmBtn.innerText = '🧊 纯Blender 3D'; rmBtn.classList.add('active-toggle'); }
+        lmYaw = 0.56; lmPitch = 0.28; lmVelYaw = 0; lmVelPitch = 0; lmDist = 520; lmTargetDist = 500;
         if (params.densityIndex < 5) {
             params.densityIndex = 5;
             const opt = DENSITY_OPTIONS[5];
@@ -4757,7 +4546,7 @@ function startApp() {
         material.size = landmarkParticleSize * 1.45;
         renderLandmarkDock();
         selectLandmark(currentLandmarkIdx);
-        showNotification(`🏛️ 已开启 Blender 3D 世界建筑馆`);
+        showNotification(`🏛️ 已进入建筑馆（粒子特效已暂停 · 360°拖拽旋转/滚轮缩放）`);
     }
 
     function exitLandmarkMode(silent = false) {
@@ -4779,6 +4568,13 @@ function startApp() {
         landmarkTargets = null;
         landmarkColors = null;
         params.mode = params.lastBaseMode || 'photo';
+        params.isPaused = wasPausedBeforeLandmark;
+        params.showTrail = wasTrailBeforeLandmark;
+        if (renderer) renderer.autoClearColor = !params.showTrail;
+        const ppBtn = document.getElementById('playPauseBtn');
+        if (ppBtn) { ppBtn.innerHTML = params.isPaused ? '▶️ 播放' : '⏸️ 暂停'; ppBtn.classList.toggle('active-toggle', params.isPaused); }
+        camera.position.set(0, 0, 600);
+        camera.lookAt(0, 0, 0);
         if (prevDensityBeforeLandmark !== null && prevDensityBeforeLandmark !== params.densityIndex) {
             params.densityIndex = prevDensityBeforeLandmark;
             const opt = DENSITY_OPTIONS[params.densityIndex];
@@ -5132,64 +4928,6 @@ function startApp() {
         document.getElementById('cosmosSkyBtn').addEventListener('click', toggleCosmosSkyMode);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
         document.getElementById('landmarkModeBtn').addEventListener('click', enterLandmarkMode);
-        document.getElementById('glbInput').addEventListener('change', handleGlbUpload);
-        const textModal = document.getElementById('textModal');
-        document.getElementById('textParticleBtn').addEventListener('click', () => textModal.classList.add('active'));
-        document.getElementById('closeTextModalBtn').addEventListener('click', () => textModal.classList.remove('active'));
-        textModal.addEventListener('click', e => { if (e.target === textModal) textModal.classList.remove('active'); });
-        document.querySelectorAll('.text-fx-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                textFxMode = btn.dataset.fx;
-                document.querySelectorAll('.text-fx-btn').forEach(b => b.classList.toggle('active-toggle', b === btn));
-                if (params.mode === 'text3d') showNotification(`✨ 文字玩法：${btn.innerText}`);
-            });
-        });
-        document.querySelectorAll('.text-theme-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                textThemeMode = btn.dataset.theme;
-                document.querySelectorAll('.text-theme-btn').forEach(b => b.classList.toggle('active-toggle', b === btn));
-                if (params.mode === 'text3d') generate3DTextTargets(document.getElementById('textParticleInput').value);
-            });
-        });
-        document.getElementById('applyTextParticleBtn').addEventListener('click', () => {
-            activate3DText(document.getElementById('textParticleInput').value);
-            textModal.classList.remove('active');
-        });
-        document.getElementById('exitTextParticleBtn').addEventListener('click', () => {
-            exit3DText();
-            textModal.classList.remove('active');
-        });
-
-        const clockModal = document.getElementById('clockModal');
-        const holoOverlay = document.getElementById('holoClockOverlay');
-        document.getElementById('holoClockBtn').addEventListener('click', e => {
-            holoClockActive = !holoClockActive;
-            e.currentTarget.classList.toggle('active-toggle', holoClockActive);
-            holoOverlay.classList.toggle('active', holoClockActive);
-            if (holoClockActive) { updateHoloClock(); showNotification('⏱️ 全息纪念日时钟已开启（点击时钟可改日期）'); }
-            else showNotification('已隐藏全息时钟');
-        });
-        holoOverlay.addEventListener('click', () => {
-            try {
-                document.getElementById('annivTitleInput').value = localStorage.getItem('liming_anniv_title') || '相伴纪念';
-                document.getElementById('annivDateInput').value = localStorage.getItem('liming_anniv_date') || '2024-05-20';
-            } catch (e) {}
-            clockModal.classList.add('active');
-        });
-        document.getElementById('closeClockModalBtn').addEventListener('click', () => clockModal.classList.remove('active'));
-        clockModal.addEventListener('click', e => { if (e.target === clockModal) clockModal.classList.remove('active'); });
-        document.getElementById('saveClockBtn').addEventListener('click', () => {
-            try {
-                localStorage.setItem('liming_anniv_title', document.getElementById('annivTitleInput').value.trim() || '相伴纪念');
-                localStorage.setItem('liming_anniv_date', document.getElementById('annivDateInput').value || '2024-05-20');
-            } catch (e) {}
-            updateHoloClock(); clockModal.classList.remove('active'); showNotification('✅ 纪念日设置已保存');
-        });
-        document.getElementById('hideClockBtn').addEventListener('click', () => {
-            holoClockActive = false; holoOverlay.classList.remove('active');
-            document.getElementById('holoClockBtn').classList.remove('active-toggle');
-            clockModal.classList.remove('active');
-        });
         document.getElementById('landmarkPrevBtn').addEventListener('click', () => {
             selectLandmark(currentLandmarkIdx - 1);
             showNotification(`⏮️ ${LANDMARKS[currentLandmarkIdx].icon} ${LANDMARKS[currentLandmarkIdx].name}`);
@@ -5316,24 +5054,6 @@ function startApp() {
         });
 
         window.addEventListener('keydown', e => {
-            if (params.mode === 'text3d') {
-                if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
-                    const idx = TEXT_FX_ORDER.findIndex(f => f.id === textFxMode);
-                    const next = TEXT_FX_ORDER[(idx - 1 + TEXT_FX_ORDER.length) % TEXT_FX_ORDER.length];
-                    textFxMode = next.id;
-                    document.querySelectorAll('.text-fx-btn').forEach(b => b.classList.toggle('active-toggle', b.dataset.fx === textFxMode));
-                    showNotification(`✍️ [A键] 文字玩法：${next.name}`);
-                    return;
-                }
-                if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
-                    const idx = TEXT_FX_ORDER.findIndex(f => f.id === textFxMode);
-                    const next = TEXT_FX_ORDER[(idx + 1) % TEXT_FX_ORDER.length];
-                    textFxMode = next.id;
-                    document.querySelectorAll('.text-fx-btn').forEach(b => b.classList.toggle('active-toggle', b.dataset.fx === textFxMode));
-                    showNotification(`✍️ [D键] 文字玩法：${next.name}`);
-                    return;
-                }
-            }
             if (params.mode === 'landmark') {
                 if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
                     selectLandmark(currentLandmarkIdx - 1);
@@ -5452,7 +5172,12 @@ function startApp() {
         dom.canvas.addEventListener('pointerdown', e => {
             isPointerDown = true; pointerTravel = 0; prevPointerPos = { x: e.clientX, y: e.clientY };
             if (params.mode === 'album') { albumVelocityX = 0; albumVelocityY = 0; }
-            else {
+            else if (params.mode === 'landmark') {
+                lmVelYaw = 0; lmVelPitch = 0;
+                const now = Date.now();
+                if (now - params.lastTap < 280) { lmYaw = 0.56; lmPitch = 0.28; lmTargetDist = 500; showNotification('🎯 已复位 360° 视角'); }
+                params.lastTap = now;
+            } else {
                 params.touchNDCX = (e.clientX / window.innerWidth) * 2 - 1; params.touchNDCY = -(e.clientY / window.innerHeight) * 2 + 1; params.isTouching = true;
                 const now = Date.now();
                 if (now - params.lastTap < 280) { const rand = modules[Math.floor(Math.random() * modules.length)]; switchModule(rand.id); showNotification(`⚡ 双击画布切换：${rand.name}`); }
@@ -5465,6 +5190,10 @@ function startApp() {
             pointerTravel += Math.hypot(dx, dy); prevPointerPos = { x: e.clientX, y: e.clientY };
             if (params.mode === 'album') {
                 if (!focusedCard) { albumVelocityY = dx * 0.0055; albumVelocityX = dy * 0.0035; albumGroup.rotation.y += albumVelocityY; albumGroup.rotation.x = Math.max(-0.55, Math.min(0.55, albumGroup.rotation.x + albumVelocityX)); }
+            } else if (params.mode === 'landmark') {
+                lmVelYaw = -dx * 0.0068; lmVelPitch = dy * 0.0058;
+                lmYaw += lmVelYaw;
+                lmPitch = Math.max(-1.50, Math.min(1.50, lmPitch + lmVelPitch));
             } else { params.touchNDCX = (e.clientX / window.innerWidth) * 2 - 1; params.touchNDCY = -(e.clientY / window.innerHeight) * 2 + 1; }
         });
         const endPointer = e => {
@@ -5482,16 +5211,22 @@ function startApp() {
             if (e.touches.length === 2) {
                 isPointerDown = false; params.isTouching = false;
                 pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-                pinchStartCamZ = camera.position.z;
+                pinchStartCamZ = (params.mode === 'landmark') ? lmTargetDist : camera.position.z;
             }
         }, { passive: true });
         dom.canvas.addEventListener('touchmove', e => {
             if (e.touches.length === 2 && pinchStartDist > 10) {
                 const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-                camera.position.z = Math.max(240, Math.min(1350, pinchStartCamZ * (pinchStartDist / Math.max(20, dist))));
+                const scaled = pinchStartCamZ * (pinchStartDist / Math.max(20, dist));
+                if (params.mode === 'landmark') lmTargetDist = Math.max(75, Math.min(1600, scaled));
+                else camera.position.z = Math.max(240, Math.min(1350, scaled));
             }
         }, { passive: true });
-        dom.canvas.addEventListener('wheel', e => { e.preventDefault(); camera.position.z = Math.max(240, Math.min(1350, camera.position.z + e.deltaY * 0.45)); }, { passive: false });
+        dom.canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            if (params.mode === 'landmark') lmTargetDist = Math.max(75, Math.min(1600, lmTargetDist + e.deltaY * 0.55));
+            else camera.position.z = Math.max(240, Math.min(1350, camera.position.z + e.deltaY * 0.45));
+        }, { passive: false });
     }
 
     function animate(now = performance.now()) {
@@ -5556,76 +5291,7 @@ function startApp() {
                     updateParticleTexture(skyVideoTexture);
                 }
             }
-            if (params.mode === 'blender3d' && blenderTargets) {
-                const positions = geometry.attributes.position.array;
-                const colors = geometry.attributes.color.array;
-                const count = params.particleCount;
-                for (let i = 0; i < count; i++) {
-                    const i3 = i * 3;
-                    positions[i3] += (blenderTargets[i3] - positions[i3]) * 0.1;
-                    positions[i3 + 1] += (blenderTargets[i3 + 1] - positions[i3 + 1]) * 0.1;
-                    positions[i3 + 2] += (blenderTargets[i3 + 2] - positions[i3 + 2]) * 0.1;
-                    if (blenderColors) {
-                        colors[i3] += (blenderColors[i3] - colors[i3]) * 0.12;
-                        colors[i3 + 1] += (blenderColors[i3 + 1] - colors[i3 + 1]) * 0.12;
-                        colors[i3 + 2] += (blenderColors[i3 + 2] - colors[i3 + 2]) * 0.12;
-                    }
-                }
-                applyTouchForce(positions);
-                geometry.attributes.position.needsUpdate = true;
-                geometry.attributes.color.needsUpdate = true;
-            } else if (params.mode === 'text3d' && textParticleTargets) {
-                const positions = geometry.attributes.position.array;
-                const colors = geometry.attributes.color.array;
-                const count = params.particleCount;
-                const burstPhase = Math.max(0, Math.sin(t * 1.15) - 0.35) * 1.54;
-                const scanX = Math.sin(t * 2.2) * 260;
-                for (let i = 0; i < count; i++) {
-                    const i3 = i * 3;
-                    const bx = textParticleTargets[i3], by = textParticleTargets[i3 + 1], bz = textParticleTargets[i3 + 2];
-                    let tx = bx, ty = by, tz = bz;
-                    if (textFxMode === 'orbit') {
-                        const ang = (bx / 260) * 1.4 + t * 0.7;
-                        const R = 210 + bz;
-                        tx = Math.sin(ang) * R;
-                        tz = Math.cos(ang) * R - 110;
-                        ty = by + Math.sin(t * 2 + i * 0.01) * 5;
-                    } else if (textFxMode === 'glitch') {
-                        const near = Math.abs(bx - scanX) < 35;
-                        tx = bx + (near ? Math.sin(t * 45 + i) * 14 : 0);
-                        ty = by;
-                        tz = bz + (near ? 36 : 0);
-                    } else if (textFxMode === 'burst') {
-                        const spread = 1 + burstPhase * 1.8;
-                        tx = bx * spread + Math.sin(i * 1.7 + t) * burstPhase * 65;
-                        ty = by * spread + Math.cos(i * 2.3 + t) * burstPhase * 55;
-                        tz = bz + Math.sin(i * 3.1) * burstPhase * 120;
-                    } else if (textFxMode === 'spiral') {
-                        const twist = (bx / 250) * 1.2 + Math.sin(t * 1.4) * 0.6;
-                        const c = Math.cos(twist), s = Math.sin(twist);
-                        tx = bx;
-                        ty = by * c - bz * s;
-                        tz = by * s + bz * c;
-                    } else if (textFxMode === 'meteor') {
-                        const fall = (i % 5 === 0) ? ((t * 140 + i) % 360) - 180 : 0;
-                        ty = (i % 5 === 0) ? (by - Math.abs(fall) * 0.75) : by;
-                        tz = bz + Math.sin(t * 2 + bx * 0.02) * 10;
-                    } else {
-                        tz = bz + Math.sin(t * 2.2 + bx * 0.025) * 16;
-                    }
-                    positions[i3] += (tx - positions[i3]) * 0.1;
-                    positions[i3 + 1] += (ty - positions[i3 + 1]) * 0.1;
-                    positions[i3 + 2] += (tz - positions[i3 + 2]) * 0.1;
-                    if (textParticleColors) {
-                        colors[i3] += (textParticleColors[i3] - colors[i3]) * 0.12;
-                        colors[i3 + 1] += (textParticleColors[i3 + 1] - colors[i3 + 1]) * 0.12;
-                        colors[i3 + 2] += (textParticleColors[i3 + 2] - colors[i3 + 2]) * 0.12;
-                    }
-                }
-                applyTouchForce(positions);
-                geometry.attributes.position.needsUpdate = true;
-                geometry.attributes.color.needsUpdate = true;
-            } else if (params.mode === 'landmark' && landmarkTargets) {
+            if (params.mode === 'landmark' && landmarkTargets && particles && particles.visible) {
                 const positions = geometry.attributes.position.array;
                 const colors = geometry.attributes.color.array;
                 const count = params.particleCount;
@@ -5656,7 +5322,7 @@ function startApp() {
                 applyTouchForce(positions);
                 geometry.attributes.position.needsUpdate = true;
                 geometry.attributes.color.needsUpdate = true;
-            } else if (params.mode !== 'album') {
+            } else if (params.mode !== 'album' && params.mode !== 'landmark') {
                 const positions = geometry.attributes.position.array;
                 (moduleUpdates[params.currentModule] || moduleUpdates.aggregate)(positions, params.particleCount, t, params.speed);
                 applyTouchForce(positions); geometry.attributes.position.needsUpdate = true;
@@ -5691,16 +5357,54 @@ function startApp() {
                 }
             }
         }
-        if (params.mode === 'sky') {
+        if (params.mode === 'landmark') {
+            // 360° 无死角自由旋转 + 自由缩放（即使主舞台粒子已暂停，交互与镜头始终丝滑响应）
+            if (!isPointerDown) {
+                lmVelYaw *= 0.92; lmVelPitch *= 0.90;
+                lmYaw += lmVelYaw;
+                if (landmarkAutoTour) lmYaw += 0.0025;
+                lmPitch = Math.max(-1.50, Math.min(1.50, lmPitch + lmVelPitch));
+            }
+            lmDist += (lmTargetDist - lmDist) * 0.16;
+            camera.position.set(
+                Math.cos(lmPitch) * Math.sin(lmYaw) * lmDist,
+                lmTargetY + Math.sin(lmPitch) * lmDist,
+                Math.cos(lmPitch) * Math.cos(lmYaw) * lmDist
+            );
+            camera.lookAt(0, lmTargetY, 0);
+            if (landmarkHdrGroup) landmarkHdrGroup.rotation.set(0, 0, 0);
+            if (particles) particles.rotation.set(0, 0, 0);
+            // 若用户手动切回“实景+粒子”或“纯粒子”，仍平滑聚合建筑点云（主舞台特效始终保持暂停）
+            if (landmarkTargets && particles && particles.visible) {
+                const positions = geometry.attributes.position.array;
+                const colors = geometry.attributes.color.array;
+                const count = params.particleCount;
+                const t = params.internalTime;
+                for (let i = 0; i < count; i++) {
+                    const i3 = i * 3;
+                    positions[i3] += (landmarkTargets[i3] - positions[i3]) * 0.10;
+                    positions[i3 + 1] += (landmarkTargets[i3 + 1] - positions[i3 + 1]) * 0.10;
+                    positions[i3 + 2] += (landmarkTargets[i3 + 2] - positions[i3 + 2]) * 0.10;
+                    if (landmarkRainbow) {
+                        const hue = (t * 0.25 + (landmarkTargets[i3 + 1] + 180) / 360) % 1;
+                        colors[i3] += ((0.55 + 0.45 * Math.sin(hue * 6.283)) - colors[i3]) * 0.12;
+                        colors[i3 + 1] += ((0.55 + 0.45 * Math.sin(hue * 6.283 + 2.094)) - colors[i3 + 1]) * 0.12;
+                        colors[i3 + 2] += ((0.55 + 0.45 * Math.sin(hue * 6.283 + 4.188)) - colors[i3 + 2]) * 0.12;
+                    } else if (landmarkColors) {
+                        colors[i3] += (landmarkColors[i3] - colors[i3]) * 0.12;
+                        colors[i3 + 1] += (landmarkColors[i3 + 1] - colors[i3 + 1]) * 0.12;
+                        colors[i3 + 2] += (landmarkColors[i3 + 2] - colors[i3 + 2]) * 0.12;
+                    }
+                }
+                geometry.attributes.position.needsUpdate = true;
+                geometry.attributes.color.needsUpdate = true;
+            }
+        } else if (params.mode === 'sky') {
             starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale;
             if (particles.visible) { particles.rotation.y += 0.008 * params.rotationSpeed * params.timeScale; particles.rotation.z += 0.003 * params.rotationSpeed * params.timeScale; }
         } else {
             starField.rotation.y += 0.0003 * params.timeScale;
-            if (particles.visible || params.mode === 'landmark') { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
-            if (params.mode === 'landmark' && landmarkHdrGroup && landmarkHdrGroup.visible) {
-                landmarkHdrGroup.rotation.y = particles.rotation.y;
-                landmarkHdrGroup.rotation.x = particles.rotation.x;
-            }
+            if (particles.visible) { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
         }
         if (params.showTrail) { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
         renderer.render(scene, camera);

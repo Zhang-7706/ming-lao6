@@ -2,7 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="format-detection" content="telephone=no" /> />
   <title>每个人，都是一条线 · 致挫折与清梦</title>
   <style>
     * {
@@ -598,7 +603,112 @@
       border: none;
       font-weight: 600;
     }
+  
+    /* GLOBAL_LIFELINES_MOBILE_PC_V1 */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    #viewport {
+      height: 100vh;
+      height: 100dvh;
+    }
+    #viewport.ratio-9-16 {
+      width: min(100vw, calc(100dvh * 9 / 16));
+      height: min(100dvh, calc(100vw * 16 / 9));
+    }
+    #viewport.ratio-16-9 {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+    }
+    #stage { touch-action: none; }
+    button, .ctrl-btn, .epi-btn, .c-btn { touch-action: manipulation; }
+    #controls {
+      top: calc(10px + var(--sat));
+      right: calc(10px + var(--sar));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #formula-hud {
+      left: max(3.8%, calc(12px + var(--sal)));
+      bottom: calc(14.5% + var(--sab));
+    }
+    #subtitle-box {
+      padding-bottom: calc(6px + var(--sab));
+    }
+    body.mode-mobile #controls {
+      opacity: 0.94 !important;
+      left: calc(10px + var(--sal));
+      right: calc(10px + var(--sar));
+      max-width: none;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      justify-content: flex-start;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+      padding: 5px 10px;
+      gap: 6px;
+    }
+    body.mode-mobile #controls::-webkit-scrollbar { display: none; }
+    body.mode-mobile .ctrl-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    body.mode-mobile .custom-input,
+    body.mode-mobile .custom-textarea {
+      font-size: 16px;
+    }
+    body.mode-mobile .epilogue-card {
+      max-height: calc(100dvh - 36px - var(--sat) - var(--sab));
+    }
+
   </style>
+  <script>
+  /* GLOBAL_DEVICE_DETECT_V1 */
+  (function () {
+    function detectOS() {
+      var ua = navigator.userAgent || '';
+      var isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+      if (/iPhone|iPad|iPod/i.test(ua) || isIPadOS) return 'ios';
+      if (/Android|HarmonyOS|Mobile|MicroMessenger/i.test(ua)) return 'android';
+      return 'pc';
+    }
+    function applyDevice() {
+      var os = detectOS();
+      var vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      var isMobile = (os === 'ios' || os === 'android') || (vw <= 820 && coarse) || (coarse && vh <= 520 && vw <= 960);
+      var mode = isMobile ? 'mobile' : 'pc';
+      document.documentElement.dataset.os = os;
+      document.documentElement.dataset.device = mode;
+      var applyBody = function () {
+        if (!document.body) return;
+        document.body.classList.remove('mode-mobile', 'mode-pc', 'os-ios', 'os-android', 'os-pc');
+        document.body.classList.add('mode-' + mode, 'os-' + os);
+      };
+      if (document.body) applyBody();
+      else document.addEventListener('DOMContentLoaded', applyBody, { once: true });
+    }
+    applyDevice();
+    window.addEventListener('resize', applyDevice);
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { applyDevice(); window.dispatchEvent(new Event('resize')); }, 150);
+    });
+  })();
+  </script>
 </head>
 <body>
   <div id="viewport">

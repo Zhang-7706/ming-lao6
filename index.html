@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
 <title>力铭.曜音镜</title>
 <style>
 :root {
@@ -19,6 +24,8 @@
     --panel-bg: rgba(20, 20, 24, 0.88);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
 }
 
 * {
@@ -33,12 +40,17 @@ html, body {
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     overflow-x: clip;
     overscroll-behavior: none;
     background: #000;
     font-family: var(--font-sans);
     color: var(--text-primary);
+    -webkit-text-size-adjust: 100%;
+}
+button, .ui-btn, label.ui-btn, .module-card, .landmark-chip {
+    touch-action: manipulation;
 }
 h2, h3 {
     overflow-wrap: break-word;
@@ -850,14 +862,20 @@ body.mode-pc .settings-panel {
 
 body.mode-mobile .top-bar {
     justify-content: flex-start;
+    flex-wrap: nowrap;
     overflow-x: auto;
-    padding: 6px 4px;
+    max-width: calc(100vw - 16px - var(--safe-left) - var(--safe-right));
+    padding: 5px 8px;
+    gap: 5px;
+    -webkit-overflow-scrolling: touch;
 }
 body.mode-mobile button,
 body.mode-mobile .ui-btn {
-    min-height: 38px;
-    padding: 9px 13px;
-    font-size: 12.5px;
+    min-height: 36px;
+    padding: 7px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 body.mode-mobile .mini-btn {
     min-height: 28px;
@@ -865,8 +883,103 @@ body.mode-mobile .mini-btn {
     font-size: 11px;
 }
 body.mode-mobile .module-card {
-    min-width: 78px;
-    height: 74px;
+    min-width: 74px;
+    height: 70px;
+}
+body.mode-mobile .bottom-console {
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: calc(12px + var(--safe-bottom));
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+}
+body.mode-mobile .playback-controls {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100vw;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+body.mode-mobile .playback-controls::-webkit-scrollbar { display: none; }
+/* 手机端相册 & 建筑馆单行横滑沉浸顶栏（避免 3 行遮挡画面） */
+body.mode-mobile .album-controls,
+body.mode-mobile .landmark-controls {
+    top: calc(10px + var(--safe-top));
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+}
+body.mode-mobile .album-ctrl-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    padding-bottom: 2px;
+}
+body.mode-mobile .album-ctrl-group::-webkit-scrollbar { display: none; }
+body.mode-mobile #closeAlbumBtn,
+body.mode-mobile #closeLandmarkBtn {
+    flex-shrink: 0;
+    padding: 7px 10px;
+    font-size: 11.5px;
+}
+body.mode-mobile.album-mode-active #musicPill,
+body.mode-mobile.landmark-mode-active #musicPill {
+    top: calc(58px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+    padding: 5px 10px;
+}
+body.mode-mobile #musicPill {
+    top: calc(62px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+}
+body.mode-mobile #musicTitle { max-width: 88px; }
+body.mode-mobile #holographic-caption {
+    width: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
+    padding: 10px 14px;
+    bottom: calc(14px + var(--safe-bottom));
+}
+body.mode-mobile.landmark-mode-active #holographic-caption {
+    bottom: calc(66px + var(--safe-bottom));
+    white-space: normal;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 14px;
+    padding: 7px 14px;
+}
+body.mode-mobile #landmarkSpecsCard {
+    top: calc(104px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+    width: min(320px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    max-height: calc(100dvh - 210px - var(--safe-top) - var(--safe-bottom));
+}
+body.mode-mobile .landmark-dock {
+    bottom: calc(10px + var(--safe-bottom));
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    padding: 6px 8px;
+}
+body.mode-mobile .settings-panel {
+    width: min(94vw, 420px);
+    max-height: calc(100dvh - 44px - var(--safe-top) - var(--safe-bottom));
+    padding: 16px 14px;
+}
+body.mode-mobile .settings-panel input[type="text"],
+body.mode-mobile .settings-panel input[type="number"],
+body.mode-mobile .modal-input {
+    font-size: 16px;
+}
+@media (max-width: 767px) {
+    .album-controls, .landmark-controls { flex-wrap: nowrap; }
+    .album-ctrl-group { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+    .album-ctrl-group::-webkit-scrollbar { display: none; }
+    .landmark-mode-active #holographic-caption { white-space: normal; flex-direction: column; gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -2408,34 +2521,49 @@ function startApp() {
         }
     }
 
+    function detectOS() {
+        const ua = navigator.userAgent || '';
+        const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+        if (/iPhone|iPad|iPod/i.test(ua) || isIPadOS) return 'ios';
+        if (/Android|HarmonyOS|Mobile|MicroMessenger/i.test(ua)) return 'android';
+        return 'pc';
+    }
+
     function detectDeviceMode() {
-        const isMobileUA = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent);
+        const os = detectOS();
+        const isMobileUA = os === 'ios' || os === 'android';
         const isNarrow = window.innerWidth < 768;
-        const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        return (isMobileUA || (isNarrow && isTouch)) ? 'mobile' : 'pc';
+        const isTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1;
+        const isLandscapePhone = isTouch && window.innerHeight <= 520 && window.innerWidth <= 960;
+        return (isMobileUA || (isNarrow && isTouch) || isLandscapePhone) ? 'mobile' : 'pc';
     }
 
     function updateDeviceModeUI() {
         const mode = params.activeDeviceMode;
+        const os = detectOS();
         const topBtn = document.getElementById('deviceModeBtn');
         const menuBtn = document.getElementById('deviceModeMenuBtn');
         const statusBar = document.getElementById('status-bar');
-        if (topBtn) topBtn.innerHTML = mode === 'mobile' ? '📱 手机版' : '💻 电脑版';
+        const osTag = os === 'ios' ? 'iOS' : (os === 'android' ? 'Android' : 'PC');
+        if (topBtn) topBtn.innerHTML = mode === 'mobile' ? `📱 手机版` : `💻 电脑版`;
         if (menuBtn) {
             const prefLabel = params.devicePreference === 'auto' ? '自动' : (params.devicePreference === 'mobile' ? '手机' : '电脑');
             menuBtn.querySelector('i').innerText = mode === 'mobile' ? '📱' : '💻';
             menuBtn.querySelector('span').innerText = `版本:${prefLabel}`;
         }
         if (statusBar) {
-            statusBar.innerText = `2026 ZHANG ❤️ MING | ${mode === 'mobile' ? '📱 手机极速版' : '💻 电脑高清版'} v6.0 Pro`;
+            statusBar.innerText = `2026 ZHANG ❤️ MING | ${mode === 'mobile' ? `📱 ${osTag === 'PC' ? '移动' : osTag}适配版` : '💻 电脑高清版'} v6.1`;
         }
     }
 
     function applyDeviceMode(mode, rebuild = true) {
         const resolved = (mode === 'mobile' || mode === 'pc') ? mode : detectDeviceMode();
+        const os = detectOS();
         params.activeDeviceMode = resolved;
-        document.body.classList.remove('mode-pc', 'mode-mobile');
-        document.body.classList.add(resolved === 'mobile' ? 'mode-mobile' : 'mode-pc');
+        document.documentElement.dataset.device = resolved;
+        document.documentElement.dataset.os = os;
+        document.body.classList.remove('mode-pc', 'mode-mobile', 'os-ios', 'os-android', 'os-pc');
+        document.body.classList.add(resolved === 'mobile' ? 'mode-mobile' : 'mode-pc', `os-${os}`);
 
         if (renderer) {
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, resolved === 'mobile' ? 1.5 : 2));
@@ -5327,15 +5455,20 @@ function startApp() {
     }
 
     function bindEvents() {
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
+        const handleViewportResize = () => {
+            const vw = (window.visualViewport && window.visualViewport.width) ? window.visualViewport.width : window.innerWidth;
+            const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+            camera.aspect = vw / Math.max(1, vh);
             camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setSize(vw, vh);
             if (params.devicePreference === 'auto') {
                 const nextMode = detectDeviceMode();
                 if (nextMode !== params.activeDeviceMode) applyDeviceMode(nextMode, true);
             }
-        });
+        };
+        window.addEventListener('resize', handleViewportResize);
+        window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 150));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', handleViewportResize);
         document.getElementById('deviceModeBtn').addEventListener('click', () => {
             const next = params.activeDeviceMode === 'mobile' ? 'pc' : 'mobile';
             params.devicePreference = next;

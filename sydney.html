@@ -396,7 +396,8 @@
     const beaconR = beaconL.clone(); beaconR.position.z = -7; bridgeGroup.add(beaconR);
     bridgeGroup.position.set(520, -2, -520);
     bridgeGroup.rotation.y = Math.PI * 0.22;
-    scene.add(bridgeGroup);
+    // Bridge is now built directly inside sydney.glb (Sydney_District); keep disabled here to avoid duplicates
+    // scene.add(bridgeGroup);
 
     // Subtle distant Circular Quay & North Sydney skyline bokeh lights (night only)
     const cityN = 180;
@@ -491,7 +492,7 @@
     }
 
     new GLTFLoader().load(
-      './landmarks/sydney.glb?v=20261229i',
+      './landmarks/sydney.glb?v=20261229l',
       (gltf) => {
         gltf.scene.traverse(ch => {
           if(ch.isMesh){ ch.castShadow = true; ch.receiveShadow = true; if(Array.isArray(ch.material)) ch.material.forEach(patchMaterial); else patchMaterial(ch.material); }

@@ -235,7 +235,7 @@
 
     const params = new URLSearchParams(window.location.search);
     const id = (params.get('id') || 'bigben').toLowerCase();
-    const meta = await fetch('./landmarks_meta.json?v=20261229k').then(r => r.json());
+    const meta = await fetch('./landmarks_meta.json?v=20261229l').then(r => r.json());
     if (meta.bespoke && meta.bespoke[id]) { window.location.replace(meta.bespoke[id]); }
     const info = meta.items[id] || meta.items.bigben;
     const order = meta.order;
@@ -386,7 +386,7 @@
     }
 
     new GLTFLoader().load(
-      `./landmarks/${id}.glb?v=20261229k`,
+      `./landmarks/${id}.glb?v=20261229l`,
       (gltf) => {
         gltf.scene.traverse(ch => {
           if (ch.isMesh) {

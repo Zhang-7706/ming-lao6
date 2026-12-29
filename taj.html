@@ -301,7 +301,7 @@
     // Seamless Indian plains ground + gentle Yamuna River curving behind North side (-Z!)
     const plainsMat = new THREE.MeshStandardMaterial({ color: 0x7b755b, roughness: 0.94, metalness: 0.0 });
     const plains = new THREE.Mesh(new THREE.CircleGeometry(4600, 64), plainsMat);
-    plains.rotation.x = -Math.PI/2; plains.position.y = -0.8; plains.receiveShadow = true;
+    plains.rotation.x = -Math.PI/2; plains.position.y = -1.4; plains.receiveShadow = true;
     scene.add(plains);
 
     function makeWaterNormal(){
@@ -311,9 +311,9 @@
       const tex=new THREE.CanvasTexture(c); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(8, 12); return tex;
     }
     const waterNormal = makeWaterNormal();
-    const yamunaMat = new THREE.MeshStandardMaterial({ color: 0x1a4654, roughness: 0.12, metalness: 0.56, normalMap: waterNormal, normalScale: new THREE.Vector2(0.18, 0.18) });
+    const yamunaMat = new THREE.MeshStandardMaterial({ color: 0x265d86, roughness: 0.14, metalness: 0.42, normalMap: waterNormal, normalScale: new THREE.Vector2(0.18, 0.18) });
     const yamuna = new THREE.Mesh(new THREE.PlaneGeometry(4200, 1200), yamunaMat);
-    yamuna.rotation.x = -Math.PI/2; yamuna.position.set(0, -0.55, -660);
+    yamuna.rotation.x = -Math.PI/2; yamuna.position.set(0, -0.95, -660); yamuna.receiveShadow = true;
     scene.add(yamuna);
 
     // Physical Sky, Night Dome, Stars, Moon, Clouds & Lights
@@ -390,7 +390,7 @@
     }
 
     new GLTFLoader().load(
-      './landmarks/tajmahal.glb?v=20261229g',
+      './landmarks/tajmahal.glb?v=20261229l',
       (gltf) => {
         gltf.scene.traverse(ch => {
           if(ch.isMesh){ ch.castShadow = !ch.name.includes('Garden'); ch.receiveShadow = true; if(Array.isArray(ch.material)) ch.material.forEach(patchMaterial); else patchMaterial(ch.material); }

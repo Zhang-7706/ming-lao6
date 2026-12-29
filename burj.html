@@ -453,7 +453,7 @@
     }
 
     new GLTFLoader().load(
-      './landmarks/burj.glb?v=20261229f',
+      './landmarks/burj.glb?v=20261229l',
       (gltf) => {
         gltf.scene.traverse(ch => {
           if (ch.isMesh) { ch.castShadow = !ch.name.includes('Lake'); ch.receiveShadow = true; if (Array.isArray(ch.material)) ch.material.forEach(patchMaterial); else patchMaterial(ch.material); }

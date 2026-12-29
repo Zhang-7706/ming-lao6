@@ -2792,13 +2792,25 @@ function startApp() {
     let albumRigGroup = null, albumWorldGroup = null, albumXmasTree = null, albumStageMesh = null;
     let albumFrameTemplate = null, albumSnowPoints = null, albumStarLight = null;
     let albumLightMats = { warm: [], cool: [], star: [] };
-    let albumDist = 660, albumTargetDist = 660, albumPitchOffset = 0;
+    let albumDist = 740, albumTargetDist = 740, albumPitchOffset = 0;
     let albumAssetsRequested = false, albumAssetsReady = false;
     const ALBUM_TREE_OFFSET_Y = -195;
 
     function treeRadiusAtLocalY(localY) {
-        const t = Math.max(0, Math.min(1, (localY - 54.0) / 348.0));
-        return 168.0 * Math.pow(1.0 - t, 0.88) + 8.0 * t;
+        // Real measured max needle-tip envelope of album_xmastree.glb (no clipping!)
+        const env = [
+            [40, 184], [75, 187], [112, 181], [150, 171],
+            [200, 152], [250, 135], [300, 111], [340, 102], [380, 94], [410, 76]
+        ];
+        if (localY <= env[0][0]) return env[0][1];
+        for (let i = 0; i < env.length - 1; i++) {
+            const [y0, r0] = env[i], [y1, r1] = env[i + 1];
+            if (localY <= y1) {
+                const t = (localY - y0) / (y1 - y0);
+                return r0 + (r1 - r0) * t;
+            }
+        }
+        return env[env.length - 1][1];
     }
 
     function ensureAlbumRigAndSnow() {
@@ -2807,19 +2819,28 @@ function startApp() {
             albumRigGroup = new THREE.Group();
             albumRigGroup.visible = false;
 
-            const keyL = new THREE.DirectionalLight(0xfff1d8, 1.9);
-            keyL.position.set(320, 420, 360);
+            // 精品酒店级暖香槟 + 冷月光三点布光（深邃翡翠冷杉质感，零塑料强光！）
+            const keyL = new THREE.DirectionalLight(0xffefd2, 2.15);
+            keyL.position.set(320, 420, 380);
             albumRigGroup.add(keyL);
-            const rimL = new THREE.DirectionalLight(0x8cc2ff, 1.35);
+            const rimL = new THREE.DirectionalLight(0x9ac6ff, 1.45);
             rimL.position.set(-340, 260, -320);
             albumRigGroup.add(rimL);
-            const fillL = new THREE.DirectionalLight(0xffe1bd, 0.65);
-            fillL.position.set(-240, 80, 260);
+            const fillL = new THREE.DirectionalLight(0xffe0bc, 0.68);
+            fillL.position.set(-240, 90, 280);
             albumRigGroup.add(fillL);
-            albumRigGroup.add(new THREE.HemisphereLight(0xd4e6ff, 0x261d18, 0.65));
+            albumRigGroup.add(new THREE.HemisphereLight(0xd2e0f8, 0x2a1d14, 0.68));
 
-            albumStarLight = new THREE.PointLight(0xffcf6a, 2.8, 720, 1.3);
-            albumStarLight.position.set(0, 229, 0);
+            // 树芯深层 2700K 暖光透出（让针叶由内而外泛起真实暖辉）
+            const coreLow = new THREE.PointLight(0xffbe5c, 2.6, 560, 1.35);
+            coreLow.position.set(0, -85, 80);
+            albumRigGroup.add(coreLow);
+            const coreMid = new THREE.PointLight(0xffc668, 2.3, 520, 1.35);
+            coreMid.position.set(0, 30, 60);
+            albumRigGroup.add(coreMid);
+
+            albumStarLight = new THREE.PointLight(0xffcf6a, 3.2, 760, 1.25);
+            albumStarLight.position.set(0, 243, 0);
             albumRigGroup.add(albumStarLight);
 
             albumWorldGroup = new THREE.Group();
@@ -2900,13 +2921,13 @@ function startApp() {
             () => typeof THREE.GLTFLoader !== 'undefined',
             () => {
                 const loader = new THREE.GLTFLoader();
-                const ver = '?v=20261229n';
+                const ver = '?v=20261229q';
                 let loaded = 0;
                 const onOne = () => {
                     loaded++;
                     if (loaded === 3) {
                         albumAssetsReady = true;
-                        showNotification('🎄 Blender 3D 圣诞树与雕花画廊已就绪');
+                        showNotification('🎄 Blender 4.2m 诺德曼冷杉圣诞树与画廊已就绪');
                     }
                     syncAlbumEnvironmentVisibility();
                 };
@@ -2918,11 +2939,26 @@ function startApp() {
                         if (!ch.isMesh || !ch.material) return;
                         const ms = Array.isArray(ch.material) ? ch.material : [ch.material];
                         ms.forEach(m => {
-                            if ('envMapIntensity' in m) m.envMapIntensity = 0.95;
                             const n = m.name || '';
-                            if (n.includes('XM_LightWarm')) albumLightMats.warm.push(m);
-                            else if (n.includes('XM_LightCool')) albumLightMats.cool.push(m);
-                            else if (n.includes('XM_StarGold')) albumLightMats.star.push(m);
+                            if (n.includes('XM_Needle')) {
+                                // Crisp alpha-cutout botanical spruce needles (no sorting flicker, natural matte needle sheen!)
+                                m.transparent = false;
+                                m.alphaTest = 0.40;
+                                m.depthWrite = true;
+                                m.side = THREE.DoubleSide;
+                                m.roughness = 0.80;
+                                if (m.color) m.color.setRGB(0.96, 1.04, 0.94);
+                                if ('envMapIntensity' in m) m.envMapIntensity = 0.35;
+                                m.needsUpdate = true;
+                            } else if (n.includes('XM_Velvet') || n.includes('XM_Gift')) {
+                                if ('envMapIntensity' in m) m.envMapIntensity = 0.30;
+                            } else if (n.includes('XM_LightWarm') || n.includes('XM_LightIvory')) {
+                                albumLightMats.warm.push(m);
+                            } else if (n.includes('XM_StarGold')) {
+                                albumLightMats.star.push(m);
+                            } else if ('envMapIntensity' in m) {
+                                m.envMapIntensity = 0.92;
+                            }
                         });
                     });
                     albumWorldGroup.add(albumXmasTree);
@@ -2975,7 +3011,7 @@ function startApp() {
         params.mode = 'album'; document.body.classList.add('album-mode-active'); particles.visible = false;
         albumGroup.visible = true;
         ambientGlowGroup.visible = albumFX.ringGlow;
-        albumDist = 660; albumTargetDist = 660; albumPitchOffset = 0;
+        albumDist = 740; albumTargetDist = 740; albumPitchOffset = 0;
         albumGroup.position.set(0, 0, 0); albumGroup.rotation.set(0, 0, 0); albumVelocityX = 0; albumVelocityY = 0;
         if (albumWorldGroup) albumWorldGroup.rotation.set(0, 0, 0);
         camera.position.set(0, 28, albumDist); camera.lookAt(0, 0, 0);
@@ -3058,17 +3094,17 @@ function startApp() {
     function arrangeAlbumLayout(card, index, total) {
         let targetX = 0, targetY = 0, targetZ = 0, targetRotX = 0, targetRotY = 0, targetRotZ = 0, baseScale = 1.0;
         if (params.albumLayout === 'xmastree') {
-            // Spiral gracefully down 9 sculpted spruce tiers — cleanly OUTSIDE needles!
+            // Spiral gracefully down 20 sculpted Nordmann fir whorls — plumb-hung cleanly outside real needle tips!
             const u = total > 1 ? index / (total - 1) : 0.5;
-            const localY = 92 + u * 238; // 92..330 (above gifts, below star!)
-            const angle = index * 2.39996; // Golden angle ensures balanced 360° distribution!
-            const r = treeRadiusAtLocalY(localY) + 34.0;
+            const localY = 92 + u * 238; // 92..330 (above gifts, below filigree star!)
+            const angle = index * 2.39996;
+            const r = treeRadiusAtLocalY(localY) + 18.0;
             targetX = Math.sin(angle) * r;
             targetZ = Math.cos(angle) * r;
             targetY = localY + ALBUM_TREE_OFFSET_Y;
             targetRotY = angle;
-            targetRotX = -0.19;
-            baseScale = 0.56 - u * 0.21; // Larger frames on wide bottom boughs, delicate near top!
+            targetRotX = 0.0;
+            baseScale = 0.48 - u * 0.14;
         } else if (params.albumLayout === 'cylinder') {
             const radius = 385, angle = (index / total) * Math.PI * 2;
             targetX = Math.sin(angle) * radius; targetZ = Math.cos(angle) * radius; targetY = ((index % 3) - 1) * 110; targetRotY = angle; baseScale = 0.85;
@@ -3132,7 +3168,7 @@ function startApp() {
             new MicroTween.Tween(albumWorldGroup.rotation).to({ x: 0, y: targetGroupRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
             new MicroTween.Tween(albumWorldGroup.position).to({ x: 0, y: targetGroupY, z: targetGroupZ }, 900).easing(MicroTween.Easing.Cubic.Out).start();
         }
-        const pull = (params.albumLayout === 'xmastree') ? 1.24 : 1.08;
+        const pull = (params.albumLayout === 'xmastree') ? 1.36 : 1.08;
         new MicroTween.Tween(card.position).to({ x: baseX * pull, y: baseY, z: baseZ * pull }, 900).easing(MicroTween.Easing.Cubic.Out).start();
         new MicroTween.Tween(card.rotation).to({ x: 0, y: targetCardRy, z: 0 }, 900).easing(MicroTween.Easing.Cubic.Out).start();
         new MicroTween.Tween(card.scale).to({ x: 1.25, y: 1.25, z: 1.25 }, 650).start();

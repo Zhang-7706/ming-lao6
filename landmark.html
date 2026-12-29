@@ -99,6 +99,16 @@
       position: fixed; bottom: 16px; right: 16px; z-index: 12;
       padding: 9px 13px; font-size: 11px; color: #cad4e0; text-align: right; line-height: 1.5;
     }
+    #specs-drawer {
+      position: fixed; top: 186px; left: 16px; z-index: 14;
+      width: min(360px, calc(100vw - 32px)); max-height: 52vh; overflow-y: auto;
+      padding: 12px 14px; font-size: 12px; line-height: 1.55; display: none;
+    }
+    #specs-drawer.open { display: block; }
+    #specs-drawer .sp-sec { font-size: 11px; color: #f6dc9c; font-weight: 600; margin: 7px 0 3px; }
+    #specs-drawer ul { margin: 0; padding-left: 16px; }
+    #specs-drawer li { margin: 2px 0; color: #e8eef6; }
+    #specs-drawer .sp-note { margin-top: 8px; font-size: 10px; color: #9eacbe; }
     #loading-overlay {
       position: fixed; inset: 0; z-index: 30;
       background: radial-gradient(circle at center, #1b2434 0%, #080d16 100%);
@@ -141,6 +151,7 @@
       <button class="panel-toggle" onclick="window.location.href='index.html'" style="border-color:rgba(220,200,160,0.45);color:#f6dc9c;">← 返回主页面</button>
       <button class="panel-toggle" id="btn-prev-lm">‹ 上一座</button>
       <button class="panel-toggle" id="btn-next-lm">下一座 ›</button>
+      <button class="panel-toggle" id="btn-specs-toggle" style="border-color:rgba(243,198,95,0.62);color:#fae3a2;">📋 用料与档案</button>
       <span id="lm-index-tag" style="font-size:10.5px;color:#9eacbe;margin-left:auto;">-- / 52</span>
     </div>
     <div class="hud-title-row">
@@ -225,6 +236,19 @@
     右键拖拽：平移视角
   </div>
 
+  <div id="specs-drawer" class="glass">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+      <strong id="sp-title" style="color:#f6dc9c;font-size:13px;">建筑用料与档案</strong>
+      <button class="panel-toggle" id="btn-specs-close">✕</button>
+    </div>
+    <div id="sp-meta" style="font-size:11px;color:#a9d6ff;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.1);"></div>
+    <div class="sp-sec">🏗️ 主要材料与工程用量</div>
+    <ul id="sp-materials"></ul>
+    <div class="sp-sec">🗺️ 现实周边建筑与景观</div>
+    <div id="sp-surroundings" style="color:#d8e4f0;"></div>
+    <div class="sp-note" id="sp-note"></div>
+  </div>
+
   <div id="canvas-container"></div>
 
   <script type="module">
@@ -235,7 +259,8 @@
 
     const params = new URLSearchParams(window.location.search);
     const id = (params.get('id') || 'bigben').toLowerCase();
-    const meta = await fetch('./landmarks_meta.json?v=20261229l').then(r => r.json());
+    const meta = await fetch('./landmarks_meta.json?v=20261229m').then(r => r.json());
+    const specsDb = await fetch('./landmarks_specs.json?v=20261229m').then(r => r.json()).catch(() => null);
     if (meta.bespoke && meta.bespoke[id]) { window.location.replace(meta.bespoke[id]); }
     const info = meta.items[id] || meta.items.bigben;
     const order = meta.order;
@@ -246,6 +271,17 @@
     document.getElementById('lm-title').textContent = `${info.name} · 1:1 实景`;
     document.getElementById('lm-spec').textContent = info.spec;
     document.getElementById('lm-index-tag').textContent = `${curIdx + 1} / ${order.length}`;
+    if (specsDb && specsDb.items && specsDb.items[id]) {
+      const sp = specsDb.items[id];
+      document.getElementById('sp-title').textContent = `${info.name} · 用料与档案`;
+      document.getElementById('sp-meta').textContent = `${sp.year} · ${sp.dim}`;
+      document.getElementById('sp-materials').innerHTML = sp.materials.map(m => `<li>${m}</li>`).join('');
+      document.getElementById('sp-surroundings').textContent = sp.surroundings || '';
+      document.getElementById('sp-note').textContent = specsDb.note || '';
+    }
+    const specsDrawer = document.getElementById('specs-drawer');
+    document.getElementById('btn-specs-toggle').onclick = () => specsDrawer.classList.toggle('open');
+    document.getElementById('btn-specs-close').onclick = () => specsDrawer.classList.remove('open');
     document.getElementById('panel-title').textContent = `${info.city}昼夜 · 照明与天气`;
     document.getElementById('chip-sunset').dataset.time = String(info.sunset || 16.8);
     document.getElementById('chip-night').dataset.time = String(info.night || 21.5);
@@ -386,7 +422,7 @@
     }
 
     new GLTFLoader().load(
-      `./landmarks/${id}.glb?v=20261229l`,
+      `./landmarks/${id}.glb?v=20261229m`,
       (gltf) => {
         gltf.scene.traverse(ch => {
           if (ch.isMesh) {

@@ -412,6 +412,34 @@ button:active, .ui-btn:active {
 .landmark-mode-active #holographic-caption h3 { margin: 0; font-size: 13px; letter-spacing: 0.6px; }
 .landmark-mode-active #holographic-caption p { margin: 0; font-size: 11px; color: rgba(255,255,255,0.68); overflow: hidden; text-overflow: ellipsis; }
 .landmark-mode-active #musicPill { top: calc(74px + var(--safe-top)); z-index: 840; }
+#landmarkSpecsCard {
+    position: fixed;
+    top: calc(118px + var(--safe-top));
+    right: 14px;
+    width: min(326px, calc(100vw - 28px));
+    max-height: min(56vh, 440px);
+    overflow-y: auto;
+    z-index: 846;
+    display: none;
+    padding: 13px 15px;
+    border-radius: 16px;
+    background: rgba(12, 16, 26, 0.86);
+    border: 1px solid rgba(243, 198, 95, 0.42);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    color: #eef3fa;
+    font-size: 12px;
+    line-height: 1.55;
+    pointer-events: auto;
+}
+.landmark-mode-active #landmarkSpecsCard.open { display: block; }
+#landmarkSpecsCard h4 { margin: 0 0 6px; font-size: 13px; color: #f7d98e; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#landmarkSpecsCard .sp-meta { font-size: 11px; color: #a9d6ff; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+#landmarkSpecsCard .sp-sec { font-size: 11px; color: #f7d98e; font-weight: 600; margin: 7px 0 3px; }
+#landmarkSpecsCard ul { margin: 0; padding-left: 16px; }
+#landmarkSpecsCard li { margin: 2px 0; color: #e4eaf2; }
+#landmarkSpecsCard .sp-note { margin-top: 8px; font-size: 10px; color: rgba(255,255,255,0.52); }
 .landmark-mode-active {
     background: radial-gradient(circle at 50% 42%, #141c2f 0%, #090d18 52%, #04060b 100%) !important;
 }
@@ -947,6 +975,7 @@ body.mode-mobile .module-card {
         <button id="landmarkRenderModeBtn" class="active-toggle">🧊 纯Blender 3D</button>
         <button id="landmarkOpen1to1Btn" onclick="window.openCurrentLandmark1to1()" style="background: rgba(54, 120, 192, 0.42); border-color: rgba(158, 203, 255, 0.72); color: #dceeff;">🌍 进入1:1实景</button>
         <label for="audioInput" class="ui-btn" id="landmarkUploadAudioBtn" style="background: rgba(255, 149, 0, 0.30); border-color: rgba(255, 189, 89, 0.65); color: #ffe7bf;">🎵 上传音乐</label>
+        <button id="landmarkSpecsBtn" style="background: rgba(182, 138, 42, 0.28); border-color: rgba(243, 198, 95, 0.65); color: #fae3a2;">📋 用料与档案</button>
         <button id="landmarkDensityBtn">🔢 密度:5.0W</button>
         <div class="landmark-tune-pill">
             <span>大小</span>
@@ -961,6 +990,15 @@ body.mode-mobile .module-card {
     <button id="closeLandmarkBtn" style="pointer-events:auto; background: rgba(255, 69, 58, 0.22); border-color: rgba(255, 69, 58, 0.55);">❌ 退出建筑</button>
 </div>
 <div class="landmark-dock" id="landmarkDock"></div>
+<div id="landmarkSpecsCard">
+    <h4><span id="spTitle">建筑用料与档案</span><button class="mini-btn" id="closeSpecsBtn">✕</button></h4>
+    <div class="sp-meta" id="spMeta">正在读取数据...</div>
+    <div class="sp-sec">🏗️ 主要材料与工程用量</div>
+    <ul id="spMaterials"></ul>
+    <div class="sp-sec">🗺️ 现实周边建筑与景观</div>
+    <div id="spSurroundings" style="color:#d6e4f0;"></div>
+    <div class="sp-note" id="spNote"></div>
+</div>
 
 <!-- 主控交互界面 -->
 <div class="ui-layer" id="ui">
@@ -4401,11 +4439,19 @@ function startApp() {
         const center = new THREE.Vector3(), size = new THREE.Vector3();
         box.getCenter(center); box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const scale = 335 / maxDim;
+        const horizRatio = Math.max(size.x, size.z) / Math.max(size.y, 0.001);
+        const targetSpan = horizRatio > 4 ? 380 : 335;
+        const scale = targetSpan / maxDim;
         root.scale.setScalar(scale);
         root.position.set(-center.x * scale, -box.min.y * scale - 98, -center.z * scale);
         lmTargetY = (size.y * scale) * 0.42 - 98;
-        lmTargetDist = 500;
+        if (horizRatio > 4) {
+            lmPitch = 0.48;
+            lmTargetDist = Math.max(295, Math.min(440, 415 - Math.min(horizRatio, 18) * 4));
+        } else {
+            lmPitch = 0.28;
+            lmTargetDist = 500;
+        }
         root.traverse(obj => {
             if (obj.isMesh) {
                 obj.castShadow = true;
@@ -4441,8 +4487,9 @@ function startApp() {
         if (landmarkHdrGroup) landmarkHdrGroup.visible = showHdr;
         if (particles) particles.visible = showPts;
         if (renderer) {
+            renderer.outputEncoding = showHdr ? THREE.sRGBEncoding : THREE.LinearEncoding;
             renderer.toneMapping = showHdr ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-            renderer.toneMappingExposure = showHdr ? 1.02 : 1.0;
+            renderer.toneMappingExposure = showHdr ? 0.92 : 1.0;
             renderer.shadowMap.enabled = showHdr;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         }
@@ -4457,6 +4504,31 @@ function startApp() {
         window.location.href = bespoke[lm.id] || `landmark.html?id=${lm.id}`;
     };
 
+    let landmarkSpecsData = null;
+    function ensureLandmarkSpecsLoaded(cb) {
+        if (landmarkSpecsData) { if (cb) cb(); return; }
+        fetch('./landmarks_specs.json?v=20261229m')
+            .then(r => r.json())
+            .then(d => { landmarkSpecsData = d; if (cb) cb(); })
+            .catch(() => {});
+    }
+    function renderLandmarkSpecsCard() {
+        const lm = LANDMARKS[currentLandmarkIdx];
+        if (!lm || !landmarkSpecsData || !landmarkSpecsData.items) return;
+        const sp = landmarkSpecsData.items[lm.id];
+        const titleEl = document.getElementById('spTitle');
+        const metaEl = document.getElementById('spMeta');
+        const listEl = document.getElementById('spMaterials');
+        const surEl = document.getElementById('spSurroundings');
+        const noteEl = document.getElementById('spNote');
+        if (!titleEl || !sp) return;
+        titleEl.innerText = `${lm.icon} ${lm.name} · 档案`;
+        metaEl.innerText = `${sp.year} · ${sp.dim}`;
+        listEl.innerHTML = sp.materials.map(m => `<li>${m}</li>`).join('');
+        surEl.innerText = sp.surroundings || '';
+        noteEl.innerText = landmarkSpecsData.note || '';
+    }
+
     function selectLandmark(idx) {
         currentLandmarkIdx = ((idx % LANDMARKS.length) + LANDMARKS.length) % LANDMARKS.length;
         buildLandmarkTargets(currentLandmarkIdx);
@@ -4465,6 +4537,7 @@ function startApp() {
         document.getElementById('caption-title').innerText = `${lm.icon} ${lm.name} (${currentLandmarkIdx + 1}/${LANDMARKS.length})`;
         document.getElementById('caption-desc').innerText = `${lm.country} · ${lm.desc}`;
         if (dom.caption) dom.caption.classList.add('visible');
+        ensureLandmarkSpecsLoaded(renderLandmarkSpecsCard);
         const dock = document.getElementById('landmarkDock');
         if (dock) {
             Array.from(dock.children).forEach((el, i) => el.classList.toggle('active', i === currentLandmarkIdx));
@@ -4478,7 +4551,7 @@ function startApp() {
                 GLTF_CDNS,
                 () => typeof THREE.GLTFLoader !== 'undefined',
                 () => {
-                    new THREE.GLTFLoader().load(glbFile + '?v=20261229l', gltf => {
+                    new THREE.GLTFLoader().load(glbFile + '?v=20261229m', gltf => {
                         if (params.mode !== 'landmark' || LANDMARKS[currentLandmarkIdx].id !== lm.id) return;
                         mountHdrLandmarkScene(gltf.scene);
                         if (landmarkGlbCache[cacheKey]) {
@@ -4557,11 +4630,14 @@ function startApp() {
             if (btn) btn.classList.remove('active-toggle');
         }
         document.body.classList.remove('landmark-mode-active');
+        const spCard = document.getElementById('landmarkSpecsCard'); if (spCard) spCard.classList.remove('open');
+        const spBtn = document.getElementById('landmarkSpecsBtn'); if (spBtn) spBtn.classList.remove('active-toggle');
         if (dom.caption) dom.caption.classList.remove('visible');
         if (landmarkHdrGroup) landmarkHdrGroup.visible = false;
         clearLandmarkHdrMesh();
         scene.environment = null;
         if (renderer) {
+            renderer.outputEncoding = THREE.LinearEncoding;
             renderer.toneMapping = THREE.NoToneMapping;
             renderer.shadowMap.enabled = false;
         }
@@ -4988,6 +5064,16 @@ function startApp() {
             if (params.mode === 'landmark') buildLandmarkTargets(currentLandmarkIdx);
         });
         document.getElementById('closeLandmarkBtn').addEventListener('click', () => exitLandmarkMode(false));
+        document.getElementById('landmarkSpecsBtn').addEventListener('click', e => {
+            const card = document.getElementById('landmarkSpecsCard');
+            const open = card.classList.toggle('open');
+            e.currentTarget.classList.toggle('active-toggle', open);
+            if (open) ensureLandmarkSpecsLoaded(renderLandmarkSpecsCard);
+        });
+        document.getElementById('closeSpecsBtn').addEventListener('click', () => {
+            document.getElementById('landmarkSpecsCard').classList.remove('open');
+            document.getElementById('landmarkSpecsBtn').classList.remove('active-toggle');
+        });
         document.getElementById('gestureToggleBtn').addEventListener('click', toggleGestureControl);
         document.getElementById('toggleUiBtn').addEventListener('click', toggleUI);
         dom.restoreUiBtn.addEventListener('click', toggleUI);
@@ -5218,13 +5304,13 @@ function startApp() {
             if (e.touches.length === 2 && pinchStartDist > 10) {
                 const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
                 const scaled = pinchStartCamZ * (pinchStartDist / Math.max(20, dist));
-                if (params.mode === 'landmark') lmTargetDist = Math.max(75, Math.min(1600, scaled));
+                if (params.mode === 'landmark') lmTargetDist = Math.max(28, Math.min(1600, scaled));
                 else camera.position.z = Math.max(240, Math.min(1350, scaled));
             }
         }, { passive: true });
         dom.canvas.addEventListener('wheel', e => {
             e.preventDefault();
-            if (params.mode === 'landmark') lmTargetDist = Math.max(75, Math.min(1600, lmTargetDist + e.deltaY * 0.55));
+            if (params.mode === 'landmark') lmTargetDist = Math.max(28, Math.min(1600, lmTargetDist + e.deltaY * 0.55));
             else camera.position.z = Math.max(240, Math.min(1350, camera.position.z + e.deltaY * 0.45));
         }, { passive: false });
     }

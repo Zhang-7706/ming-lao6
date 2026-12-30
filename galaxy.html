@@ -215,7 +215,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCinemaEnvironment } from './fusion-pbr.js?v=20261230c';
-import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js?v=20261230d';
+import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js?v=20261230e';
 mountFusionNav('galaxy');
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -770,5 +770,6 @@ function animate() {
 animate();
 </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./video-recorder.js?v=20261230f"></script>
 </body>
 </html>

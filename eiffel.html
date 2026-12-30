@@ -408,7 +408,7 @@
     // 1. RENDERER, SCENE, 360° ORBIT CONTROLS (1 unit = 1 meter)
     // =========================================================
     const container = document.getElementById('canvas-container');
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
@@ -1424,5 +1424,6 @@
     animate();
   </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./video-recorder.js?v=20261230f" data-auto-btn="1"></script>
 </body>
 </html>

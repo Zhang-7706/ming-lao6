@@ -242,7 +242,6 @@
 
 <div class="g-right">
   <button class="g-pill" id="openMakerBtn">✍️ 定制盲盒</button>
-  <button class="g-pill" id="recBtn">⏺️ 录15s</button>
 </div>
 
 <div id="sealHint">
@@ -298,7 +297,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { mountFusionNav } from './fusion-nav.js?v=20261230d';
+import { mountFusionNav } from './fusion-nav.js?v=20261230e';
 
 mountFusionNav('gift');
 
@@ -522,7 +521,8 @@ function resealGift() {
 
 canvas.addEventListener('pointerdown', openGift);
 document.getElementById('resealBtn').addEventListener('click', resealGift);
-document.getElementById('recBtn').addEventListener('click', () => { if (window.__lmRecorder) window.__lmRecorder.open(); });
+const recBtnEl = document.getElementById('recBtn');
+if (recBtnEl) recBtnEl.addEventListener('click', () => { if (window.__lmRecorder) window.__lmRecorder.open(); });
 
 // Maker Modal
 const maker = document.getElementById('makerModal');
@@ -692,7 +692,7 @@ function animate() {
 }
 animate();
 </script>
-<script src="./video-recorder.js?v=20261230d"></script>
+<script src="./video-recorder.js?v=20261230f"></script>
 <script src="./webgl-guard.js?v=20261230d"></script>
 </body>
 </html>

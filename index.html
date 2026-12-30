@@ -1155,6 +1155,7 @@ body.mode-mobile .modal-input {
         <button id="albumBeatBurstBtn" class="active-toggle">💥 音乐爆裂</button>
         <button id="albumReverseBtn">🌪️ 反向旋转</button>
         <button id="albumRingGlowBtn">🌌 星环光粒</button>
+        <button id="albumRecBtn" onclick="window.__lmRecorder && window.__lmRecorder.open()">🎬 录4K</button>
         <button id="unfocusBtn" style="display:none;">🔍 退出聚焦</button>
     </div>
     <button id="closeAlbumBtn">❌ 退出相册</button>
@@ -1171,6 +1172,7 @@ body.mode-mobile .modal-input {
         <button id="landmarkOpen1to1Btn" onclick="window.openCurrentLandmark1to1()" style="background: rgba(54, 120, 192, 0.42); border-color: rgba(158, 203, 255, 0.72); color: #dceeff;">🌍 进入1:1实景</button>
         <label for="audioInput" class="ui-btn" id="landmarkUploadAudioBtn" style="background: rgba(255, 149, 0, 0.30); border-color: rgba(255, 189, 89, 0.65); color: #ffe7bf;">🎵 上传音乐</label>
         <button id="landmarkSpecsBtn" style="background: rgba(182, 138, 42, 0.28); border-color: rgba(243, 198, 95, 0.65); color: #fae3a2;">📋 用料与档案</button>
+        <button id="landmarkRecBtn" onclick="window.__lmRecorder && window.__lmRecorder.open()">🎬 录4K</button>
         <button id="landmarkDensityBtn">🔢 密度:5.0W</button>
         <div class="landmark-tune-pill">
             <span>大小</span>
@@ -1216,7 +1218,7 @@ body.mode-mobile .modal-input {
             <button id="prevBtn">⏮️ 上一特效</button>
             <button id="playPauseBtn">⏸️ 暂停</button>
             <button id="nextBtn">⏭️ 下一特效</button>
-            <button id="recordClipBtn" title="一键录制 15 秒 9:16/16:9 高清卡点视频">🎬 录15s</button>
+            <button id="recordClipBtn" title="全局 4K / 最长 60 秒超清视频录制">🎬 录4K</button>
             <button id="openSettingsBtn" class="breath" style="background: rgba(0,122,255,0.35); border-color: #007aff;">⚙️ 菜单</button>
         </div>
         <div id="status-bar">2026 ZHANG ❤️ MING | Full-Stack Ultimate Core v6.0 Pro</div>
@@ -2728,6 +2730,24 @@ function startApp() {
         loadFavorites();
         bindEvents();
         if (typeof bindMusicPillAvoidance === 'function') bindMusicPillAvoidance();
+        // 4K 录屏时临时拉高 WebGL 渲染像素比（桌面最高 2.5~3.0），结束自动还原，确保真正 4K 清晰度
+        let _savedDpr = null;
+        window.__lmSetRecQuality = function (enabled, boostFactor) {
+            if (!renderer) return;
+            try {
+                if (enabled) {
+                    if (_savedDpr === null) _savedDpr = renderer.getPixelRatio();
+                    const isMob = window.innerWidth < 768;
+                    const cap = isMob ? 2.0 : 2.75;
+                    const target = Math.min(cap, Math.max(window.devicePixelRatio || 1, boostFactor || 2.25));
+                    renderer.setPixelRatio(target);
+                } else if (_savedDpr !== null) {
+                    renderer.setPixelRatio(_savedDpr);
+                    _savedDpr = null;
+                }
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            } catch (e) {}
+        };
 
         const skipIntro = (() => { try { return sessionStorage.getItem('lm_intro_done') === '1'; } catch (e) { return false; } })();
         if (skipIntro) {
@@ -6417,7 +6437,7 @@ function bindMusicPillAvoidance() {
     setTimeout(syncMusicPillPos, 1000);
 }
 </script>
-<script src="./video-recorder.js?v=20261230d"></script>
+<script src="./video-recorder.js?v=20261230f"></script>
 <script>
 (function(){
   const rb = document.getElementById('recordClipBtn');

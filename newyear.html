@@ -188,7 +188,6 @@
 <div class="ny-right">
   <button class="ny-pill active" id="autoBeatBtn" title="自动跟随背景音乐放烟花">🎵 自动烟花</button>
   <button class="ny-pill" id="previewBtn" title="立即预演 2027 跨年 10 秒倒计时与终场大秀">🎬 预演跨年</button>
-  <button class="ny-pill" id="recBtn" title="录制 15 秒高清烟花视频">⏺️ 录15s</button>
 </div>
 
 <div id="countdownBox">
@@ -215,7 +214,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { mountFusionNav } from './fusion-nav.js?v=20261230d';
+import { mountFusionNav } from './fusion-nav.js?v=20261230e';
 
 mountFusionNav('newyear');
 
@@ -613,7 +612,8 @@ document.getElementById('previewBtn').addEventListener('click', () => {
   launchRocket(44, 42, 'gold', 'willow');
 });
 
-document.getElementById('recBtn').addEventListener('click', () => {
+const recBtnEl = document.getElementById('recBtn');
+if (recBtnEl) recBtnEl.addEventListener('click', () => {
   if (window.__lmRecorder) window.__lmRecorder.open();
 });
 
@@ -739,7 +739,7 @@ function animate() {
 }
 animate();
 </script>
-<script src="./video-recorder.js?v=20261230d"></script>
+<script src="./video-recorder.js?v=20261230f"></script>
 <script src="./webgl-guard.js?v=20261230d"></script>
 </body>
 </html>

@@ -69,6 +69,7 @@ export function mountFusionNav(activeId) {
   wrap.innerHTML = `
     <button class="fn-btn" id="fnBackBtn">← 返回上一页</button>
     <button class="fn-btn menu-trigger" id="fnMenuBtn">✨ 融合工坊 ▾</button>
+    <button class="fn-btn" id="fnRecBtn" title="全局 4K / 最长 60 秒超清录制">🎬 录4K</button>
   `;
   document.body.appendChild(wrap);
 
@@ -91,6 +92,7 @@ export function mountFusionNav(activeId) {
 
   const backBtn = wrap.querySelector('#fnBackBtn');
   const menuBtn = wrap.querySelector('#fnMenuBtn');
+  const recBtn = wrap.querySelector('#fnRecBtn');
 
   backBtn.addEventListener('click', () => {
     menu.classList.remove('open');
@@ -100,6 +102,16 @@ export function mountFusionNav(activeId) {
     e.stopPropagation();
     menu.classList.toggle('open');
   });
+  if (recBtn) {
+    recBtn.addEventListener('click', () => {
+      menu.classList.remove('open');
+      if (isEmbeddedInShell() && window.parent.__lmRecorder) {
+        window.parent.__lmRecorder.open();
+      } else if (window.__lmRecorder) {
+        window.__lmRecorder.open();
+      }
+    });
+  }
   document.addEventListener('click', e => {
     if (!menu.contains(e.target) && !wrap.contains(e.target)) menu.classList.remove('open');
   });

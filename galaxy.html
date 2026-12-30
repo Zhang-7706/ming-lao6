@@ -144,6 +144,7 @@
     #musicName { display: none; }
   }
 </style>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230b">
 </head>
 <body>
 <canvas id="webgl"></canvas>
@@ -203,8 +204,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
   }
 }
 </script>
@@ -213,8 +214,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createCinemaEnvironment } from './fusion-pbr.js';
-import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js';
+import { createCinemaEnvironment } from './fusion-pbr.js?v=20261230b';
+import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js?v=20261230b';
 mountFusionNav('galaxy');
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -768,5 +769,6 @@ function animate() {
 }
 animate();
 </script>
+<script src="./webgl-guard.js?v=20261230b"></script>
 </body>
 </html>

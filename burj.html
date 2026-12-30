@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#080d16" />
-  <meta name="format-detection" content="telephone=no" /> />
+  <meta name="format-detection" content="telephone=no" />
   <title>哈利法塔 2010 · 1:1 真实比例数字孪生（迪拜实时昼夜、喷泉与灯光秀）</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -239,8 +239,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
       }
     }
   </script>
@@ -291,6 +291,7 @@
     }, { once: true });
   })();
   </script>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230b">
 </head>
 <body>
   <div id="loading-overlay">
@@ -817,5 +818,6 @@
     }
     animate();
   </script>
+<script src="./webgl-guard.js?v=20261230b"></script>
 </body>
 </html>

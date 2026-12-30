@@ -9,6 +9,18 @@
 <meta name="theme-color" content="#000000">
 <meta name="format-detection" content="telephone=no">
 <title>力铭.曜音镜</title>
+<meta name="description" content="3D 实时粒子全息、故宫与 52 座世界著名建筑 1:1 实景、3D 立体相册与六大融合工坊，内置不断流沉浸背景音乐。">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230b">
+<link rel="apple-touch-icon" href="./og-cover.png?v=20261230b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="力铭 · 曜音镜 | 3D 粒子全息 & 世界地标数字孪生">
+<meta property="og:description" content="6.0W 实时粒子、故宫与 52 座世界地标 1:1 实景、Blender 3D 相册与六大融合工坊。">
+<meta property="og:url" content="https://ming-lao6.onrender.com/">
+<meta property="og:image" content="https://ming-lao6.onrender.com/og-cover.png?v=20261230b">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="力铭 · 曜音镜">
+<meta name="twitter:description" content="3D 粒子全息、故宫与 52 座世界地标 1:1 实景、六大融合工坊。">
+<meta name="twitter:image" content="https://ming-lao6.onrender.com/og-cover.png?v=20261230b">
 <style>
 :root {
     --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", Roboto, sans-serif;
@@ -878,7 +890,9 @@ body.mode-mobile .top-bar {
     flex-wrap: nowrap;
     overflow-x: auto;
     max-width: calc(100vw - 16px - var(--safe-left) - var(--safe-right));
-    padding: 5px 8px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    scroll-padding: 12px;
     gap: 5px;
     -webkit-overflow-scrolling: touch;
 }
@@ -989,6 +1003,7 @@ body.mode-mobile .modal-input {
     font-size: 16px;
 }
 @media (max-width: 767px) {
+    .top-bar { border-radius: 20px; padding: 5px 12px; scroll-padding: 12px; }
     .album-controls, .landmark-controls { flex-wrap: nowrap; }
     .album-ctrl-group { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
     .album-ctrl-group::-webkit-scrollbar { display: none; }
@@ -2687,6 +2702,7 @@ function startApp() {
         renderModuleGrid();
         loadFavorites();
         bindEvents();
+        if (typeof bindMusicPillAvoidance === 'function') bindMusicPillAvoidance();
 
         const skipIntro = (() => { try { return sessionStorage.getItem('lm_intro_done') === '1'; } catch (e) { return false; } })();
         if (skipIntro) {
@@ -3254,7 +3270,7 @@ function startApp() {
 
         ensureAlbumRigAndSnow();
         params.mode = 'album';
-        document.body.classList.add('album-mode-active');
+        document.body.classList.add('album-mode-active'); if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         albumGroup.visible = true;
         ambientGlowGroup.visible = albumFX.ringGlow;
         const meta = ALBUM_SCENE_META[params.albumLayout] || ALBUM_SCENE_META.xmastree;
@@ -3477,7 +3493,7 @@ function startApp() {
         MicroTween.killTarget(albumGroup.position); MicroTween.killTarget(albumGroup.rotation);
         if (albumWorldGroup) { MicroTween.killTarget(albumWorldGroup.position); MicroTween.killTarget(albumWorldGroup.rotation); }
         params.mode = params.lastBaseMode || 'photo';
-        document.body.classList.remove('album-mode-active');
+        document.body.classList.remove('album-mode-active'); if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         albumGroup.visible = false;
         ambientGlowGroup.visible = false;
         syncAlbumEnvironmentVisibility();
@@ -5219,7 +5235,7 @@ function startApp() {
         }
         ensureLandmarkHdrRig();
         params.mode = 'landmark';
-        document.body.classList.add('landmark-mode-active');
+        document.body.classList.add('landmark-mode-active'); if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         syncLandmarkRenderVisibility();
         material.size = landmarkParticleSize * 1.45;
         renderLandmarkDock();
@@ -5234,7 +5250,7 @@ function startApp() {
             const btn = document.getElementById('landmarkAutoTourBtn');
             if (btn) btn.classList.remove('active-toggle');
         }
-        document.body.classList.remove('landmark-mode-active');
+        document.body.classList.remove('landmark-mode-active'); if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         const spCard = document.getElementById('landmarkSpecsCard'); if (spCard) spCard.classList.remove('open');
         const spBtn = document.getElementById('landmarkSpecsBtn'); if (spBtn) spBtn.classList.remove('active-toggle');
         if (dom.caption) dom.caption.classList.remove('visible');
@@ -6334,6 +6350,29 @@ function startApp() {
     <button class="fm-item" data-furl="galaxy.html"><span class="fm-ico">🪐</span><span class="fm-txt"><span class="fm-title">06 · 个人星系纪念馆</span><span class="fm-sub">6W 旋臂银河 · 水晶星泡与拍立得</span></span></button>
 </div>
 <div id="fusionOverlay"><iframe id="fusionFrame" allow="autoplay; fullscreen"></iframe></div>
+<script>
+function syncMusicPillPos() {
+    const pill = document.getElementById('musicPill');
+    if (!pill) return;
+    const skip = document.body.classList.contains('album-mode-active')
+        || document.body.classList.contains('landmark-mode-active')
+        || document.body.classList.contains('ui-hidden')
+        || document.body.classList.contains('mode-mobile');
+    if (skip) { pill.style.top = ''; return; }
+    const tb = document.querySelector('#ui .top-bar');
+    if (!tb) return;
+    const rect = tb.getBoundingClientRect();
+    pill.style.top = (rect.height > 0 && rect.bottom > 62) ? (Math.round(rect.bottom) + 10) + 'px' : '';
+}
+function bindMusicPillAvoidance() {
+    window.addEventListener('resize', syncMusicPillPos);
+    const tb = document.querySelector('#ui .top-bar');
+    if (tb && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncMusicPillPos).observe(tb);
+    setTimeout(syncMusicPillPos, 200);
+    setTimeout(syncMusicPillPos, 1000);
+}
+</script>
+<script src="./webgl-guard.js?v=20261230b"></script>
 <script>
 (() => {
     window.__lmShell = true;

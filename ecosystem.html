@@ -141,6 +141,7 @@
     #musicName { display: none; }
   }
 </style>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230b">
 </head>
 <body>
 <canvas id="webgl"></canvas>
@@ -201,8 +202,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
   }
 }
 </script>
@@ -216,8 +217,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
-import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js';
+import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js?v=20261230b';
+import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js?v=20261230b';
 mountFusionNav('ecosystem');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -836,5 +837,6 @@ function animate() {
 loadArch('forbidden');
 animate();
 </script>
+<script src="./webgl-guard.js?v=20261230b"></script>
 </body>
 </html>

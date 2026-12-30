@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#03050d" />
+<meta name="format-detection" content="telephone=no" />
+<title>时空穿越大门 · 星环传送门（Blender 5.3 + Three.js）</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --amber: #ffae42;
+    --cyan: #3ee2ff;
+    --glass: rgba(8, 10, 20, 0.72);
+    --border: rgba(255, 174, 66, 0.30);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: #02040c; color: #f5f2ff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none; touch-action: manipulation;
+  }
+  #webgl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #webgl:active { cursor: grabbing; }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 42%, rgba(36, 22, 12, 0.96), rgba(2, 4, 12, 0.99));
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader-ring {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2px solid rgba(255, 174, 66, 0.18);
+    border-top-color: var(--amber); border-right-color: var(--cyan);
+    animation: spin 0.95s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loaderTitle { font-size: 14px; letter-spacing: 2px; color: #fff2dc; font-weight: 600; }
+  #loaderSub { font-size: 11.5px; color: rgba(226, 206, 184, 0.78); }
+
+  .top-bar {
+    position: fixed;
+    top: calc(10px + var(--safe-top)); left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right));
+    z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .pill-group {
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    pointer-events: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  }
+  .pill-group::-webkit-scrollbar { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4efe8; font-size: 12px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: rgba(255, 174, 66, 0.18); border-color: rgba(255, 174, 66, 0.55); }
+  .btn:active { transform: scale(0.95); }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(255, 162, 54, 0.34), rgba(62, 226, 255, 0.28));
+    border-color: rgba(255, 206, 122, 0.88);
+    color: #fff; box-shadow: 0 0 14px rgba(255, 174, 66, 0.28);
+  }
+  .btn.warp {
+    background: linear-gradient(135deg, rgba(255, 146, 36, 0.42), rgba(46, 198, 255, 0.38));
+    border-color: rgba(255, 222, 152, 0.85); color: #fff; font-weight: 600;
+  }
+  .btn.icon-only { padding: 6px 9px; }
+
+  .eq { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; width: 13px; }
+  .eq i { display: block; width: 2px; height: 3px; border-radius: 1px; background: var(--amber); transition: height 0.08s; }
+
+  .info-badge {
+    position: fixed; top: calc(60px + var(--safe-top)); left: calc(14px + var(--safe-left));
+    z-index: 15; padding: 8px 13px; border-radius: 14px;
+    background: rgba(8, 10, 20, 0.58); border: 1px solid rgba(255, 174, 66, 0.24);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: none; max-width: 320px;
+  }
+  .info-kicker { font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--amber); font-weight: 700; white-space: nowrap; }
+  .info-name { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+  .info-stats { font-size: 10.5px; color: rgba(232, 220, 202, 0.84); margin-top: 3px; }
+
+  .dock {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 20;
+    width: min(680px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    padding: 10px 13px 11px; border-radius: 18px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.54);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .dock-row {
+    display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; scrollbar-width: none; justify-content: center;
+  }
+  .dock-row::-webkit-scrollbar { display: none; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-label { font-size: 11px; color: #ffe8c8; font-weight: 600; white-space: nowrap; }
+  #sizeSlider {
+    flex: 1; height: 6px; appearance: none; -webkit-appearance: none;
+    border-radius: 999px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg, rgba(62, 226, 255, 0.55), rgba(255, 174, 66, 0.72));
+  }
+  #sizeSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 17px; height: 17px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--amber); box-shadow: 0 0 12px rgba(255, 174, 66, 0.9);
+  }
+  #sizeVal { font-size: 11.5px; color: var(--cyan); font-weight: 700; min-width: 36px; text-align: right; }
+
+  #toast {
+    position: fixed; bottom: calc(134px + var(--safe-bottom)); left: 50%;
+    transform: translate(-50%, 10px); z-index: 40; padding: 7px 14px; border-radius: 999px;
+    background: rgba(12, 12, 22, 0.90); border: 1px solid rgba(255, 174, 66, 0.50);
+    color: #fff2dc; font-size: 12px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease; backdrop-filter: blur(10px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  body.hud-hidden .info-badge,
+  body.hud-hidden .dock { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    .top-bar { gap: 6px; }
+    .pill-group { padding: 4px 6px; gap: 4px; }
+    .btn { padding: 5px 9px; font-size: 11px; }
+    .info-badge { top: calc(56px + var(--safe-top)); left: calc(10px + var(--safe-left)); padding: 6px 10px; }
+    .info-name { font-size: 13.5px; }
+    .info-stats { font-size: 9.8px; }
+    .dock { padding: 9px 10px; border-radius: 16px; gap: 7px; }
+    .dock-row { justify-content: flex-start; }
+    #musicName { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="webgl"></canvas>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div id="loaderTitle">正在开启时空星环传送门</div>
+  <div id="loaderSub">双世界实时渲染目标 + 旋转火花涡流初始化中…</div>
+</div>
+
+<div class="top-bar">
+  <div class="pill-group">
+    <button class="btn" onclick="window.location.href='index.html'">← 主舞台</button>
+    <button class="btn" onclick="window.location.href='quantum.html'">⚡ 量子解构</button>
+    <button class="btn" onclick="window.location.href='stardust.html'">✨ 星尘塑像</button>
+    <button class="btn" onclick="window.location.href='theater.html'">🎵 音乐剧场</button>
+  </div>
+  <div class="pill-group" style="flex-shrink:0;">
+    <button class="btn icon-only" id="musicBtn" title="播放/暂停音乐">
+      <span class="eq" id="eq"><i></i><i></i><i></i></span>
+      <span id="musicName" style="max-width:86px;overflow:hidden;text-overflow:ellipsis;">Dehors</span>
+      <span id="musicIcon">▶️</span>
+    </button>
+    <label class="btn active icon-only" for="audioUpload" title="上传本地音乐">📂</label>
+    <button class="btn icon-only" id="hideHudBtn" title="纯净模式">👁️</button>
+  </div>
+</div>
+
+<div class="info-badge">
+  <div class="info-kicker">SPACETIME PARTICLE PORTAL · MODE 04</div>
+  <div class="info-name" id="infoName">落日紫禁城 · 冬日雪霁</div>
+  <div class="info-stats">双世界真实视差 · 引力透镜边缘 · 旋转火花星环</div>
+</div>
+
+<div id="toast"></div>
+
+<div class="dock">
+  <div class="dock-row">
+    <button class="btn active" data-world="forbidden">🏯 落日紫禁城</button>
+    <button class="btn" data-world="pyramid">🔺 吉萨黄昏</button>
+    <button class="btn" data-world="eiffel">🗼 塞纳铁塔</button>
+    <button class="btn" data-world="island">❄️ 雪夜浮空岛</button>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">星环孔径</span>
+    <input type="range" id="sizeSlider" min="55" max="145" step="1" value="100" />
+    <span id="sizeVal">100%</span>
+  </div>
+  <div class="dock-row">
+    <button class="btn warp" id="warpBtn">🌀 穿门跃迁</button>
+    <button class="btn active" data-tod="sunset">🌅 落日余晖</button>
+    <button class="btn" data-tod="noon">☀️ 晴空朗日</button>
+    <button class="btn" data-tod="night">🌌 蓝调星夜</button>
+    <button class="btn" id="saveShotBtn">📷 存壁纸</button>
+  </div>
+</div>
+
+<input type="file" id="audioUpload" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" style="display:none;" />
+<audio id="defaultBgm" src="./assets/bgm.mp3?v=20261230c" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const SPARK_COUNT = IS_MOBILE ? 9000 : 16000;
+
+/* ==================== Destinations ==================== */
+const WORLDS = {
+  forbidden: {
+    name: '落日紫禁城 · 冬日雪霁',
+    url: './landmarks/forbidden.glb',
+    scale: 1.0,
+    camPos: [92, 64, 212],
+    target: [0, 12, 48],
+    baseYaw: 0.0,
+    fogColor: 0xe8a878, fogDensity: 0.0018
+  },
+  pyramid: {
+    name: '吉萨金字塔 · 沙漠黄昏',
+    url: './landmarks/pyramid.glb',
+    scale: 1.0,
+    camPos: [105, 42, 132],
+    target: [0, 16, 0],
+    baseYaw: 0.3,
+    fogColor: 0xffbd86, fogDensity: 0.0018
+  },
+  eiffel: {
+    name: '塞纳河畔 · 巴黎铁塔',
+    url: './landmarks/eiffel.glb',
+    scale: 1.0,
+    camPos: [108, 48, 128],
+    target: [0, 42, 0],
+    baseYaw: 0.0,
+    fogColor: 0xdca8b8, fogDensity: 0.0015
+  },
+  island: {
+    name: '雪夜紫禁 · 浮空宫城',
+    url: './assets/theater_forbidden_island.glb',
+    scale: 1.0,
+    camPos: [7.6, 4.4, 10.6],
+    target: [0, 0.35, 0],
+    baseYaw: 0.0,
+    fogColor: 0x162448, fogDensity: 0.016
+  }
+};
+const WORLD_KEYS = Object.keys(WORLDS);
+let curWorldKey = 'forbidden';
+
+const TOD = {
+  sunset: { top: 0x20305a, mid: 0xdc7e4c, bot: 0xffd894, sunCol: 0xffbe74, sunInt: 1.55, hemiSky: 0xffcfa0, hemiGnd: 0x3a2836, fogMul: 1.0 },
+  noon:   { top: 0x1c68c4, mid: 0x72b6f0, bot: 0xeaf4ff, sunCol: 0xfff6e8, sunInt: 1.75, hemiSky: 0xb8d8ff, hemiGnd: 0x4e4e4e, fogMul: 0.55 },
+  night:  { top: 0x050a1e, mid: 0x122652, bot: 0x2e4e82, sunCol: 0x8cc2ff, sunInt: 1.05, hemiSky: 0x5c86d8, hemiGnd: 0x10182a, fogMul: 0.75 },
+};
+let curTodKey = 'sunset';
+
+/* ==================== Renderer + Dual-World RenderTarget ==================== */
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+const DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2);
+renderer.setPixelRatio(DPR);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+// Inner Portal World RenderTarget (crisp real-time 3D scene behind the portal window!)
+const portalRT = new THREE.WebGLRenderTarget(
+  Math.max(2, Math.floor(window.innerWidth * DPR)),
+  Math.max(2, Math.floor(window.innerHeight * DPR)),
+  { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }
+);
+
+/* ==================== Soft Radial Dot Texture ==================== */
+const softDotTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0.0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.28, 'rgba(255,255,255,0.88)');
+  g.addColorStop(0.62, 'rgba(255,255,255,0.28)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+/* ==================== OUTER SCENE: Midnight Cosmos + Vortex Portal ==================== */
+const outerScene = new THREE.Scene();
+outerScene.background = new THREE.Color(0x02040c);
+
+const outerCam = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
+outerCam.position.set(0, 0, IS_MOBILE ? 10.8 : 8.6);
+const controls = new OrbitControls(outerCam, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 4.2;
+controls.maxDistance = 15.0;
+controls.enablePan = false;
+controls.maxPolarAngle = Math.PI * 0.72;
+controls.minPolarAngle = Math.PI * 0.28;
+controls.maxAzimuthAngle = Math.PI * 0.36;
+controls.minAzimuthAngle = -Math.PI * 0.36;
+
+// Cosmic starfield & faint sapphire-silver nebula dust
+const cStarN = IS_MOBILE ? 2200 : 4200;
+const csPos = new Float32Array(cStarN * 3), csCol = new Float32Array(cStarN * 3);
+const csPal = [new THREE.Color(0xffffff), new THREE.Color(0xa6ccff), new THREE.Color(0xd2e4ff), new THREE.Color(0xffd8b0)];
+for (let i = 0; i < cStarN; i++) {
+  const r = 18 + Math.random() * 44;
+  const th = Math.random() * Math.PI * 2;
+  const ph = Math.acos(2 * Math.random() - 1);
+  csPos[i*3] = r*Math.sin(ph)*Math.cos(th); csPos[i*3+1] = r*Math.cos(ph); csPos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+  const c = csPal[Math.floor(Math.random()*csPal.length)]; const b = 0.3 + Math.random()*0.7;
+  csCol[i*3] = c.r*b; csCol[i*3+1] = c.g*b; csCol[i*3+2] = c.b*b;
+}
+const cStarGeo = new THREE.BufferGeometry();
+cStarGeo.setAttribute('position', new THREE.BufferAttribute(csPos, 3));
+cStarGeo.setAttribute('color', new THREE.BufferAttribute(csCol, 3));
+const outerStars = new THREE.Points(cStarGeo, new THREE.PointsMaterial({
+  size: IS_MOBILE ? 0.24 : 0.20, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.90,
+  depthWrite: false, blending: THREE.AdditiveBlending
+}));
+outerScene.add(outerStars);
+
+// Subtle blue nebula wisps flanking left & right of portal
+const nebulaGeo = new THREE.PlaneGeometry(36, 20);
+const nebulaMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    varying vec2 vUv; uniform float uTime;
+    void main() {
+      vec2 p = vUv * 2.0 - 1.0;
+      float band = exp(-pow(p.y + sin(p.x * 2.4 + uTime * 0.08) * 0.14, 2.0) * 5.0);
+      float sides = smoothstep(0.15, 0.85, abs(p.x)) * (1.0 - smoothstep(0.85, 1.0, abs(p.x)));
+      float tex = 0.55 + 0.45 * sin(p.x * 11.0 + uTime * 0.15) * cos(p.y * 9.0 - uTime * 0.12);
+      vec3 col = mix(vec3(0.08, 0.18, 0.36), vec3(0.28, 0.46, 0.72), tex);
+      gl_FragColor = vec4(col, band * sides * tex * 0.32);
+    }
+  `,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const nebula = new THREE.Mesh(nebulaGeo, nebulaMat);
+nebula.position.set(0, 0, -14);
+outerScene.add(nebula);
+
+// Hyperspace warp streaks (shown during 🌀 穿门跃迁!)
+const warpN = 450;
+const warpPos = new Float32Array(warpN * 6);
+for (let i = 0; i < warpN; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = 0.9 + Math.random() * 5.5;
+  const z = -22 + Math.random() * 28;
+  warpPos[i*6] = Math.cos(a)*r; warpPos[i*6+1] = Math.sin(a)*r; warpPos[i*6+2] = z;
+  warpPos[i*6+3] = Math.cos(a)*r; warpPos[i*6+4] = Math.sin(a)*r; warpPos[i*6+5] = z - 2.6;
+}
+const warpGeo = new THREE.BufferGeometry();
+warpGeo.setAttribute('position', new THREE.BufferAttribute(warpPos, 3));
+const warpMat = new THREE.LineBasicMaterial({ color: 0xffe4ad, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const warpLines = new THREE.LineSegments(warpGeo, warpMat);
+warpLines.visible = false;
+outerScene.add(warpLines);
+
+/* ==================== Portal Group: Window + Swirling Plasma Halo + 16K Sparks ==================== */
+const portalGroup = new THREE.Group();
+outerScene.add(portalGroup);
+
+const portalUniforms = {
+  uTime: { value: 0 },
+  uPulse: { value: 0 },
+  uTex: { value: portalRT.texture },
+  uResolution: { value: new THREE.Vector2(window.innerWidth * DPR, window.innerHeight * DPR) },
+  uWarpFlash: { value: 0 },
+  uDpr: { value: DPR }
+};
+
+// Portal aperture mesh sampling the real-time Inner World RenderTarget with edge gravitational lens!
+const portalWindow = new THREE.Mesh(
+  new THREE.CircleGeometry(2.65, 96),
+  new THREE.ShaderMaterial({
+    uniforms: portalUniforms,
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D uTex;
+      uniform vec2 uResolution;
+      uniform float uTime;
+      uniform float uPulse;
+      uniform float uWarpFlash;
+      varying vec2 vUv;
+      void main() {
+        vec2 c = vUv * 2.0 - 1.0;
+        float r = length(c);
+        vec2 screenUv = gl_FragCoord.xy / uResolution;
+        // Subtle interstellar gravitational lens ripple near rim!
+        float rimWarp = smoothstep(0.66, 1.0, r) * 0.036 * (1.0 + uPulse * 0.65);
+        float swirl = sin(atan(c.y, c.x) * 8.0 - uTime * 3.8) * 0.008 * smoothstep(0.7, 1.0, r);
+        vec2 sampleUv = clamp(screenUv + normalize(c + 0.0001) * (rimWarp + swirl), 0.002, 0.998);
+        vec3 col = texture2D(uTex, sampleUv).rgb;
+        // Inner incandescent amber-to-cyan portal edge glow
+        float innerGold = pow(smoothstep(0.78, 1.0, r), 2.4);
+        float outerCyan = pow(smoothstep(0.88, 1.0, r), 3.0);
+        col += vec3(1.0, 0.66, 0.22) * innerGold * (0.72 + uPulse * 0.55);
+        col += vec3(0.28, 0.86, 1.0) * outerCyan * 0.45;
+        col = mix(col, vec3(1.0, 0.94, 0.82), uWarpFlash * 0.72);
+        float alpha = 1.0 - smoothstep(0.94, 1.0, r);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true
+  })
+);
+portalGroup.add(portalWindow);
+
+// Fiery amber-gold + sapphire-cyan swirling plasma ring halo!
+const vortexHalo = new THREE.Mesh(
+  new THREE.RingGeometry(2.35, 3.85, 128, 12),
+  new THREE.ShaderMaterial({
+    uniforms: portalUniforms,
+    vertexShader: `varying vec2 vUv; varying vec3 vPos; void main() { vUv = uv; vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uPulse;
+      varying vec3 vPos;
+      void main() {
+        float r = length(vPos.xy);
+        float a = atan(vPos.y, vPos.x);
+        float normR = (r - 2.35) / (3.85 - 2.35);
+        // Core bright ring + sweeping spiral flame tendrils!
+        float ringCore = exp(-pow((r - 2.66) * 6.8, 2.0));
+        float wave1 = sin(a * 6.0 - uTime * 3.1 + normR * 7.5) * 0.5 + 0.5;
+        float wave2 = sin(a * 9.0 + uTime * 2.4 - normR * 9.0) * 0.5 + 0.5;
+        float wisp = pow(wave1 * 0.6 + wave2 * 0.4, 1.8) * (1.0 - smoothstep(0.18, 1.0, normR));
+        float blueArc = pow(sin(a * 4.0 + uTime * 2.0 - normR * 5.2) * 0.5 + 0.5, 2.4) * smoothstep(0.05, 0.45, normR) * (1.0 - smoothstep(0.55, 1.0, normR));
+        vec3 amber = mix(vec3(1.0, 0.50, 0.08), vec3(1.0, 0.90, 0.58), ringCore);
+        vec3 cyan = vec3(0.22, 0.80, 1.0);
+        vec3 col = amber * (ringCore * 1.45 + wisp * 1.05) + cyan * blueArc * 1.25;
+        float alpha = clamp((ringCore * 0.95 + wisp * 0.72 + blueArc * 0.68) * (0.88 + uPulse * 0.35), 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+  })
+);
+vortexHalo.position.z = 0.04;
+portalGroup.add(vortexHalo);
+
+// 16K / 9K Doctor-Strange Tangential Flying Sparks GPU Shader!
+const sMeta = new Float32Array(SPARK_COUNT * 4);
+const sPosDummy = new Float32Array(SPARK_COUNT * 3);
+for (let i = 0; i < SPARK_COUNT; i++) {
+  sMeta[i * 4] = Math.random() * Math.PI * 2; // base angle
+  sMeta[i * 4 + 1] = Math.random(); // radial life phase
+  sMeta[i * 4 + 2] = Math.random(); // speed & size variance
+  sMeta[i * 4 + 3] = Math.random() > 0.34 ? 0.0 : 1.0; // 0 = amber gold, 1 = sapphire cyan
+}
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sPosDummy, 3));
+sparkGeo.setAttribute('aMeta', new THREE.BufferAttribute(sMeta, 4));
+const sparkMat = new THREE.ShaderMaterial({
+  uniforms: portalUniforms,
+  vertexShader: `
+    attribute vec4 aMeta;
+    uniform float uTime;
+    uniform float uPulse;
+    uniform float uDpr;
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main() {
+      float life = fract(aMeta.y + uTime * (0.45 + aMeta.z * 0.65) * (0.85 + uPulse * 0.45));
+      float isCyan = aMeta.w;
+      float dir = isCyan > 0.5 ? -1.0 : 1.0;
+      float ang = aMeta.x + dir * (uTime * (0.75 + aMeta.z * 0.5) + life * 1.65);
+      // Sparks hug rim at birth, fling outward tangentially as they cool!
+      float rad = 2.58 + pow(life, 1.35) * (0.95 + aMeta.z * 0.95) * (1.0 + uPulse * 0.16);
+      float zOff = (aMeta.z - 0.5) * 0.42 + sin(ang * 4.0 + uTime * 2.0) * 0.08;
+      vec3 p = vec3(cos(ang) * rad, sin(ang) * rad, zOff + 0.06);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float sz = (1.5 + aMeta.z * 2.2) * (1.0 - life * 0.55) * (1.0 + uPulse * 0.42);
+      gl_PointSize = clamp(sz * uDpr * (10.5 / max(-mv.z, 1.0)), 1.3, 16.0);
+      vec3 amber = mix(vec3(1.0, 0.94, 0.72), vec3(1.0, 0.42, 0.05), life);
+      vec3 cyan = mix(vec3(0.75, 0.98, 1.0), vec3(0.14, 0.56, 1.0), life);
+      vColor = isCyan > 0.5 ? cyan : amber;
+      vAlpha = (1.0 - pow(life, 1.8)) * (0.65 + 0.35 * sin(uTime * 8.0 + aMeta.x * 12.0));
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vColor;
+    varying float vAlpha;
+    void main() {
+      vec2 uv = gl_PointCoord - vec2(0.5);
+      float d = length(uv);
+      if (d > 0.5) discard;
+      float g = smoothstep(0.5, 0.0, d);
+      gl_FragColor = vec4(vColor * (1.1 + g * 0.5), g * vAlpha);
+    }
+  `,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+portalGroup.add(new THREE.Points(sparkGeo, sparkMat));
+
+/* ==================== INNER SCENE: Real Live 3D Destination World ==================== */
+const innerScene = new THREE.Scene();
+innerScene.fog = new THREE.FogExp2(0xffc694, 0.0020);
+const pmrem = new THREE.PMREMGenerator(renderer);
+innerScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+innerScene.environmentIntensity = 0.36;
+
+const innerCam = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.2, 1200);
+
+// Warm gradient sky dome inside portal!
+const skyUniforms = {
+  uTop: { value: new THREE.Color(TOD.sunset.top) },
+  uMid: { value: new THREE.Color(TOD.sunset.mid) },
+  uBot: { value: new THREE.Color(TOD.sunset.bot) },
+};
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(620, 32, 24),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false,
+    vertexShader: `varying vec3 vWorld; void main() { vWorld = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec3 vWorld; uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uBot;
+      void main() {
+        float h = normalize(vWorld).y;
+        vec3 col = h > 0.0 ? mix(uMid, uTop, pow(clamp(h, 0.0, 1.0), 0.68)) : mix(uMid, uBot, clamp(-h * 2.0, 0.0, 1.0));
+        // Golden sunset solar glow
+        float sunGlow = pow(max(0.0, dot(normalize(vWorld), normalize(vec3(0.45, 0.16, -0.88)))), 14.0);
+        col += uBot * sunGlow * 0.55;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  })
+);
+innerScene.add(skyDome);
+
+const innerHemi = new THREE.HemisphereLight(TOD.sunset.hemiSky, TOD.sunset.hemiGnd, 0.56);
+innerScene.add(innerHemi);
+const innerSun = new THREE.DirectionalLight(TOD.sunset.sunCol, TOD.sunset.sunInt);
+innerSun.position.set(120, 68, -140);
+innerScene.add(innerSun);
+const innerFill = new THREE.DirectionalLight(0xffdcb0, 0.42);
+innerFill.position.set(-90, 50, 140);
+innerScene.add(innerFill);
+
+const loader = new GLTFLoader();
+let innerModel = null;
+let loadToken = 0;
+
+function loadWorld(key, quiet = false) {
+  const cfg = WORLDS[key];
+  if (!cfg) return;
+  curWorldKey = key;
+  const tok = ++loadToken;
+  document.querySelectorAll('[data-world]').forEach(b => b.classList.toggle('active', b.dataset.world === key));
+  document.getElementById('loader').classList.remove('hide');
+
+  loader.load(cfg.url, gltf => {
+    if (tok !== loadToken) return;
+    if (innerModel) {
+      innerModel.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (Array.isArray(o.material)) o.material.forEach(m => m.dispose()); else o.material?.dispose(); } });
+      innerScene.remove(innerModel);
+    }
+    innerModel = gltf.scene;
+    innerModel.scale.setScalar(cfg.scale);
+    innerModel.traverse(o => {
+      if (o.isMesh && o.material && o.material.color) {
+        const mn = (o.material.name || '').toLowerCase();
+        if (mn.includes('white_marble') || mn.includes('snow')) o.material.color.multiplyScalar(0.76);
+      }
+    });
+    innerScene.add(innerModel);
+    applyTod(curTodKey, false);
+    document.getElementById('infoName').textContent = cfg.name;
+    document.getElementById('loader').classList.add('hide');
+    if (!quiet) showToast(`已连通时空门：${cfg.name}`);
+  }, undefined, err => {
+    console.error(err);
+    document.getElementById('loaderSub').textContent = '目标世界加载失败';
+  });
+}
+
+function applyTod(key, toast = true) {
+  curTodKey = key;
+  const td = TOD[key];
+  const cfg = WORLDS[curWorldKey];
+  document.querySelectorAll('[data-tod]').forEach(b => b.classList.toggle('active', b.dataset.tod === key));
+  skyUniforms.uTop.value.setHex(td.top);
+  skyUniforms.uMid.value.setHex(td.mid);
+  skyUniforms.uBot.value.setHex(td.bot);
+  innerSun.color.setHex(td.sunCol);
+  innerSun.intensity = td.sunInt;
+  innerHemi.color.setHex(td.hemiSky);
+  innerHemi.groundColor.setHex(td.hemiGnd);
+  innerScene.fog.color.setHex(key === 'night' ? 0x0c1a38 : (key === 'noon' ? 0xb4d6f8 : cfg.fogColor));
+  innerScene.fog.density = cfg.fogDensity * td.fogMul;
+  if (toast) showToast(`已切换门内天色：${key === 'sunset' ? '落日余晖' : (key === 'noon' ? '晴空朗日' : '蓝调星夜')}`);
+}
+
+/* ==================== UI, Size Slider, & Hyperspace Warp Transition ==================== */
+let portalScaleTarget = 1.0;
+let warpAnim = null;
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+document.querySelectorAll('[data-world]').forEach(b => b.addEventListener('click', () => loadWorld(b.dataset.world)));
+document.querySelectorAll('[data-tod]').forEach(b => b.addEventListener('click', () => applyTod(b.dataset.tod)));
+
+const sizeSlider = document.getElementById('sizeSlider');
+const sizeVal = document.getElementById('sizeVal');
+sizeSlider.addEventListener('input', () => {
+  portalScaleTarget = Number(sizeSlider.value) / 100;
+  sizeVal.textContent = `${sizeSlider.value}%`;
+});
+
+function triggerWarp() {
+  if (warpAnim) return;
+  const nextIdx = (WORLD_KEYS.indexOf(curWorldKey) + 1) % WORLD_KEYS.length;
+  const nextKey = WORLD_KEYS[nextIdx];
+  warpAnim = { t0: performance.now(), swapped: false, nextKey, startZ: outerCam.position.z };
+  showToast(`🌀 正在穿越时空门 → ${WORLDS[nextKey].name}`);
+}
+document.getElementById('warpBtn').addEventListener('click', triggerWarp);
+document.getElementById('hideHudBtn').addEventListener('click', () => document.body.classList.toggle('hud-hidden'));
+document.getElementById('saveShotBtn').addEventListener('click', () => {
+  renderFrame();
+  const a = document.createElement('a'); a.download = `portal_${curWorldKey}.png`; a.href = canvas.toDataURL('image/png'); a.click();
+  showToast('📷 已保存时空门壁纸');
+});
+
+/* ==================== Default Looping BGM ==================== */
+const bgm = document.getElementById('defaultBgm');
+const musicBtn = document.getElementById('musicBtn');
+const musicIcon = document.getElementById('musicIcon');
+const musicName = document.getElementById('musicName');
+const eqBars = document.getElementById('eq').querySelectorAll('i');
+let audioCtx = null, analyser = null, freqData = null;
+let bgmSource = null, bgmConnected = false, uploadSource = null;
+let activeAudio = bgm, isDefault = true, userPaused = false, uploadUrl = null, unlockBound = false;
+
+function ensureCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    audioCtx = new AC(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.8;
+    freqData = new Uint8Array(analyser.frequencyBinCount); analyser.connect(audioCtx.destination);
+  }
+}
+function connectDefault() {
+  if (!isDefault || !audioCtx || audioCtx.state !== 'running') return;
+  try { if (!bgmSource) bgmSource = audioCtx.createMediaElementSource(bgm); if (!bgmConnected) { bgmSource.connect(analyser); bgmConnected = true; } } catch (e) {}
+}
+function unlockDefault() {
+  if (!isDefault) return; ensureCtx();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().then(connectDefault).catch(() => {}); else connectDefault();
+}
+function bindUnlock() {
+  if (unlockBound) return; unlockBound = true;
+  const evs = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  const fn = e => {
+    if (!isDefault) { evs.forEach(v => document.removeEventListener(v, fn, true)); return; }
+    if (e.target && e.target.closest && e.target.closest('#musicBtn, label[for="audioUpload"]')) return;
+    unlockDefault();
+    if (!userPaused && bgm.paused) bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => {});
+    if (bgmConnected && (!bgm.paused || userPaused)) evs.forEach(v => document.removeEventListener(v, fn, true));
+  };
+  evs.forEach(v => document.addEventListener(v, fn, { capture: true, passive: true }));
+}
+bgm.volume = 0.70;
+bgm.addEventListener('play', () => { if (isDefault) musicIcon.textContent = '⏸️'; });
+bgm.addEventListener('pause', () => { if (isDefault) musicIcon.textContent = '▶️'; });
+bindUnlock();
+bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+
+musicBtn.addEventListener('click', () => {
+  if (activeAudio.paused) {
+    userPaused = false; if (isDefault) unlockDefault(); else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    activeAudio.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+  } else {
+    if (isDefault) userPaused = true; activeAudio.pause(); musicIcon.textContent = '▶️';
+  }
+});
+document.getElementById('audioUpload').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+  isDefault = false; userPaused = false; bgm.pause();
+  if (bgmSource && bgmConnected) { try { bgmSource.disconnect(); } catch (err) {} bgmConnected = false; }
+  if (uploadSource) { try { uploadSource.disconnect(); } catch (err) {} uploadSource = null; }
+  if (uploadUrl) { URL.revokeObjectURL(uploadUrl); uploadUrl = null; }
+  ensureCtx(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  uploadUrl = URL.createObjectURL(file); const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el;
+  try { uploadSource = audioCtx.createMediaElementSource(el); uploadSource.connect(analyser); } catch (err) {}
+  const title = file.name.replace(/\.[^/.]+$/, ''); musicName.textContent = title;
+  el.play().then(() => { musicIcon.textContent = '⏸️'; showToast(`🎵 正在播放：${title}`); }).catch(() => { musicIcon.textContent = '▶️'; });
+});
+
+/* ==================== Resize & Dual-Pass Render Loop ==================== */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2);
+  outerCam.aspect = w / h; outerCam.updateProjectionMatrix();
+  innerCam.aspect = w / h; innerCam.updateProjectionMatrix();
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h);
+  portalRT.setSize(Math.max(2, Math.floor(w * dpr)), Math.max(2, Math.floor(h * dpr)));
+  portalUniforms.uResolution.value.set(w * dpr, h * dpr);
+  portalUniforms.uDpr.value = dpr;
+});
+
+function renderFrame() {
+  // Sync inner world camera parallax cleanly with user orbiting outerCam!
+  const cfg = WORLDS[curWorldKey];
+  const az = controls.getAzimuthalAngle();
+  const pol = controls.getPolarAngle() - Math.PI * 0.5;
+  const t = performance.now() * 0.00018;
+  innerCam.position.set(
+    cfg.camPos[0] + Math.sin(az * 1.4 + t) * (curWorldKey === 'island' ? 3.2 : 28.0),
+    cfg.camPos[1] + pol * (curWorldKey === 'island' ? -4.5 : -28.0),
+    cfg.camPos[2] + (Math.cos(az * 1.1) - 1.0) * (curWorldKey === 'island' ? 2.2 : 18.0)
+  );
+  innerCam.lookAt(cfg.target[0], cfg.target[1], cfg.target[2]);
+
+  // Pass 1: Render live 3D Inner Destination World into offscreen RenderTarget
+  renderer.setRenderTarget(portalRT);
+  renderer.clear();
+  renderer.render(innerScene, innerCam);
+
+  // Pass 2: Render Outer Midnight Cosmos + Portal Lens Window + Swirling Vortex Sparks to screen
+  renderer.setRenderTarget(null);
+  renderer.clear();
+  renderer.render(outerScene, outerCam);
+}
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  portalUniforms.uTime.value = t;
+  nebulaMat.uniforms.uTime.value = t;
+
+  let pulse = 0;
+  const playing = activeAudio && !activeAudio.paused;
+  if (playing && analyser && (!isDefault || bgmConnected)) {
+    analyser.getByteFrequencyData(freqData);
+    let b = 0; for (let i = 0; i < 10; i++) b += freqData[i];
+    pulse = Math.pow(b / 10 / 255, 1.15);
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${Math.max(3, Math.round((freqData[i * 5 + 1] / 255) * 11))}px`;
+  } else if (playing) {
+    pulse = 0.25 + 0.14 * Math.sin(t * 4.2);
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + i * 1.4)) * 7)}px`;
+  } else {
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = '3px';
+  }
+  portalUniforms.uPulse.value += (pulse - portalUniforms.uPulse.value) * 0.2;
+
+  // Hyperspace warp fly-through animation!
+  if (warpAnim) {
+    warpLines.visible = true;
+    const e = (performance.now() - warpAnim.t0) / 1000;
+    if (e < 0.72) {
+      const k = e / 0.72;
+      outerCam.position.z = THREE.MathUtils.lerp(warpAnim.startZ, 1.6, k * k);
+      warpMat.opacity = Math.sin(k * Math.PI) * 0.92;
+      portalUniforms.uWarpFlash.value = Math.pow(k, 2.2);
+      const wp = warpGeo.attributes.position.array;
+      for (let i = 0; i < warpN; i++) {
+        wp[i*6+2] += dt * 48; wp[i*6+5] += dt * 48;
+        if (wp[i*6+2] > 14) { wp[i*6+2] = -24; wp[i*6+5] = -26.6; }
+      }
+      warpGeo.attributes.position.needsUpdate = true;
+    } else if (!warpAnim.swapped) {
+      warpAnim.swapped = true;
+      loadWorld(warpAnim.nextKey, true);
+    } else if (e < 1.45) {
+      const k = (e - 0.72) / 0.73;
+      outerCam.position.z = THREE.MathUtils.lerp(1.6, warpAnim.startZ, 1 - Math.pow(1 - k, 3));
+      warpMat.opacity = (1 - k) * 0.5;
+      portalUniforms.uWarpFlash.value = Math.max(0, 1 - k * 1.4);
+    } else {
+      warpMat.opacity = 0;
+      warpLines.visible = false;
+      portalUniforms.uWarpFlash.value = 0;
+      warpAnim = null;
+    }
+  } else {
+    controls.update();
+  }
+
+  // Smooth portal scale breathing
+  const s = portalScaleTarget * (1.0 + portalUniforms.uPulse.value * 0.035);
+  portalGroup.scale.lerp(new THREE.Vector3(s, s, s), 0.12);
+  outerStars.rotation.y += dt * 0.008;
+
+  renderFrame();
+}
+
+loadWorld('forbidden', true);
+animate();
+</script>
+</body>
+</html>

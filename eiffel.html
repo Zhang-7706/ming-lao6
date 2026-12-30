@@ -401,6 +401,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { createMicroDetailNormalMap, attachLandmarkMicroDetail } from './fusion-pbr.js?v=20261230c';
     import { Sky } from 'three/addons/objects/Sky.js';
 
     // =========================================================
@@ -983,6 +984,7 @@
             else patchMaterial(child.material);
           }
         });
+        attachLandmarkMicroDetail(gltf.scene, createMicroDetailNormalMap(8, 1.5));
         scene.add(gltf.scene);
         document.getElementById('loading-overlay').classList.add('hidden');
       },

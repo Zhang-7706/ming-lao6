@@ -228,7 +228,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Custom HDR-style sunset PMREM loaded from fusion-pbr.js
 import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js?v=20261230b';
-import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js?v=20261230b';
+import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js?v=20261230c';
 mountFusionNav('portal');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -591,6 +591,12 @@ innerScene.add(innerSun);
 const innerFill = new THREE.DirectionalLight(0xffd8a2, 1.55);
 innerFill.position.set(-75, 78, 175);
 innerScene.add(innerFill);
+// Museum-grade warm imperial eaves uplight (eliminates backlit bronze flatness on Taihe Dian roof)
+const innerEaveL = new THREE.PointLight(0xffbc5e, 145, 180, 1.5);
+innerEaveL.position.set(-38, 20, 56);
+const innerEaveR = new THREE.PointLight(0xffc46e, 145, 180, 1.5);
+innerEaveR.position.set(38, 20, 56);
+innerScene.add(innerEaveL, innerEaveR);
 
 const loader = new GLTFLoader();
 let innerModel = null;

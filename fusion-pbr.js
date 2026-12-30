@@ -82,6 +82,12 @@ export function createCinemaEnvironment(renderer, mood = 'night_palace') {
     grad.addColorStop(0.48, '#266b64');
     grad.addColorStop(0.56, '#142030');
     grad.addColorStop(1.00, '#0a0f18');
+  } else if (mood === 'day_sky') {
+    grad.addColorStop(0.00, '#3665a8');
+    grad.addColorStop(0.36, '#7baae0');
+    grad.addColorStop(0.50, '#d8e4f0');
+    grad.addColorStop(0.56, '#746c60');
+    grad.addColorStop(1.00, '#2a2620');
   } else {
     // night_palace: deep starlit sapphire sky + subtle warm distant Beijing city horizon + dark stone ground
     grad.addColorStop(0.00, '#03060f');
@@ -120,6 +126,12 @@ export function createCinemaEnvironment(renderer, mood = 'night_palace') {
     ctx.fillStyle = 'rgba(255, 212, 120, 0.32)';
     ctx.fillRect(220, 68, 160, 28);
     ctx.restore();
+  } else if (mood === 'day_sky') {
+    const sg = ctx.createRadialGradient(260, 96, 4, 260, 96, 70);
+    sg.addColorStop(0.0, 'rgba(255, 252, 238, 0.95)');
+    sg.addColorStop(0.35, 'rgba(255, 238, 198, 0.42)');
+    sg.addColorStop(1.0, 'rgba(255, 235, 200, 0.0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, 512, 256);
   } else {
     // Crisp cool moon specular pinpoint + warm distant lantern glow band
     const mg = ctx.createRadialGradient(130, 74, 1, 130, 74, 28);
@@ -420,4 +432,41 @@ export function enhancePalaceMaterial(mat, pbr) {
     mat.envMapIntensity = 0.25;
     mat.needsUpdate = true;
   }
+}
+
+// Subtle micro-grain normal map for untextured architectural materials on bespoke 1:1 landmarks
+export function createMicroDetailNormalMap(repeat = 8, strength = 1.6) {
+  const rnd = seededRand(777);
+  const [h, htx] = mkCanvas(256, 256);
+  const img = htx.createImageData(256, 256);
+  for (let i = 0; i < 256 * 256; i++) {
+    const v = Math.round(96 + rnd() * 64);
+    const idx = i * 4;
+    img.data[idx] = v; img.data[idx + 1] = v; img.data[idx + 2] = v; img.data[idx + 3] = 255;
+  }
+  htx.putImageData(img, 0, 0);
+  // Soften macro variation with translucent stipple bands
+  for (let k = 0; k < 240; k++) {
+    const x = rnd() * 256, y = rnd() * 256, rad = 4 + rnd() * 14;
+    const g = Math.round(70 + rnd() * 115);
+    htx.fillStyle = `rgba(${g},${g},${g},0.20)`;
+    htx.beginPath(); htx.arc(x, y, rad, 0, Math.PI * 2); htx.fill();
+  }
+  return wrapTex(heightToNormalCanvas(h, strength), repeat, repeat, false);
+}
+
+export function attachLandmarkMicroDetail(root, microNorm) {
+  if (!root || !microNorm) return;
+  root.traverse(obj => {
+    if (!obj.isMesh || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach(m => {
+      if (!m || !m.isMeshStandardMaterial || m.normalMap || m.transparent || m.opacity < 0.9) return;
+      if (m.metalness > 0.78 && m.roughness < 0.25) return; // keep mirrors/chrome silky
+      m.normalMap = microNorm;
+      m.normalScale = new THREE.Vector2(0.28, 0.28);
+      if (m.roughness < 0.28 && m.metalness < 0.3) m.roughness = 0.44; // avoid plastic gloss on stone/wood
+      m.needsUpdate = true;
+    });
+  });
 }

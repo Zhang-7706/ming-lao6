@@ -1089,6 +1089,29 @@ body.mode-mobile .modal-input {
     font-weight: 600 !important;
 }
 
+#albumLoadBar {
+    position: fixed;
+    top: calc(74px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 860;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(12, 16, 28, 0.88);
+    border: 1px solid rgba(246, 198, 118, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #fff2d6;
+    font-size: 12px;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.45);
+    pointer-events: none;
+}
+#albumLoadBar.active { display: flex; }
+.alb-track { width: 120px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
+.alb-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #5cd8ff, #ffd278); transition: width 0.14s ease; }
 </style>
 </head>
 <body>
@@ -1103,6 +1126,7 @@ body.mode-mobile .modal-input {
 <div id="brand">LIMING</div>
 <canvas id="mainCanvas"></canvas>
 
+<div id="albumLoadBar"><span id="albumLoadLabel">加载中 0%</span><div class="alb-track"><div class="alb-fill" id="albumLoadFill"></div></div></div>
 <div id="notification"></div>
 
 <!-- 悬浮音乐状态与快捷控制胶囊 -->
@@ -2882,7 +2906,7 @@ function startApp() {
         ferris:   { file: 'album_ferris_wheel.glb', label: '摩天轮环', icon: '🎡', desc: '伦敦眼钢桁架跨河摩天轮', dist: 960, yOff: 20, camY: 25, bg: ['#101f35', '#050912'] },
         heart3d:  { file: 'album_heart_pavilion.glb', label: '立体爱心', icon: '💖', desc: '凡尔赛玫瑰金水晶花廊', dist: 860, yOff: 10, camY: 20, bg: ['#28131d', '#0d060b'] }
     };
-    const ALBUM_ASSET_VER = '?v=20261230b';
+    const ALBUM_ASSET_VER = '?v=20261230c';
     let albumRigGroup = null, albumWorldGroup = null, albumFrameTemplate = null;
     let albumSceneObjs = {};      // layout -> THREE.Group
     let albumSceneLoading = {};   // layout -> bool
@@ -3182,8 +3206,26 @@ function startApp() {
             if (layout === 'xmastree' && albumXmasLights) buildFairyLightHalos(albumXmasLights);
             syncAlbumEnvironmentVisibility();
             showNotification(`${meta.icon} ${meta.desc} 实景已就绪`);
-        }, undefined, () => {
+            const ab = document.getElementById('albumLoadBar'); if (ab) ab.classList.remove('active');
+        }, xhr => {
+            const ab = document.getElementById('albumLoadBar');
+            const af = document.getElementById('albumLoadFill');
+            const al = document.getElementById('albumLoadLabel');
+            if (ab && af && al) {
+                ab.classList.add('active');
+                if (xhr && xhr.total) {
+                    const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+                    af.style.width = pct + '%';
+                    al.textContent = `${meta.icon} 加载${meta.label} ${pct}%`;
+                } else {
+                    const mb = xhr ? (xhr.loaded / 1048576).toFixed(1) : '...';
+                    af.style.width = '45%';
+                    al.textContent = `${meta.icon} 加载${meta.label} ${mb}MB`;
+                }
+            }
+        }, () => {
             albumSceneLoading[layout] = false;
+            const ab = document.getElementById('albumLoadBar'); if (ab) ab.classList.remove('active');
             showNotification(`⚠️ ${meta.label} 实景模型加载失败，请检查网络`);
         });
     }

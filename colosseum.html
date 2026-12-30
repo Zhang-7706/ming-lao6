@@ -388,6 +388,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { createMicroDetailNormalMap, attachLandmarkMicroDetail } from './fusion-pbr.js?v=20261230c';
     import { Sky } from 'three/addons/objects/Sky.js';
 
     const container = document.getElementById('canvas-container');
@@ -537,6 +538,7 @@
         gltf.scene.traverse(ch => {
           if(ch.isMesh){ ch.castShadow = !ch.name.includes('Piazza'); ch.receiveShadow = true; if(Array.isArray(ch.material)) ch.material.forEach(patchMaterial); else patchMaterial(ch.material); }
         });
+        attachLandmarkMicroDetail(gltf.scene, createMicroDetailNormalMap(8, 1.5));
         scene.add(gltf.scene);
         document.getElementById('loading-overlay').classList.add('hidden');
       },

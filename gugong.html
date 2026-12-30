@@ -403,6 +403,7 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { Sky } from 'three/addons/objects/Sky.js';
+    import { createCinemaEnvironment, createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js?v=20261230c';
 
     // =========================================================
     // 1. RENDERER, SCENE, 360° ORBIT CONTROLS
@@ -420,6 +421,11 @@
     const scene = new THREE.Scene();
     const fog = new THREE.FogExp2(0xd8e0e8, 0.00022);
     scene.fog = fog;
+    const palacePbr = createPalacePBRSet();
+    const fcEnvDay = createCinemaEnvironment(renderer, 'day_sky');
+    const fcEnvDusk = createCinemaEnvironment(renderer, 'golden_sunset');
+    const fcEnvNight = createCinemaEnvironment(renderer, 'night_palace');
+    scene.environment = fcEnvNight;
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.8, 16000);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -709,8 +715,21 @@
         latticeMaterials.push({ mat, maxEmissive: 0.28 });
       }
 
+      const lowName = mName.toLowerCase();
       if (isGoldRoof) {
-        mat.color.multiplyScalar(1.22);
+        // Keep ForbiddenCity.glb's vibrant imperial yellow albedo; layer ONLY ribbed ceramic tile normal + roughness!
+        mat.color.multiplyScalar(1.28);
+        mat.normalMap = palacePbr.roof.normalMap;
+        mat.normalScale = new THREE.Vector2(0.85, 0.85);
+        mat.roughnessMap = palacePbr.roof.roughnessMap;
+        mat.roughness = 0.46;
+        mat.metalness = 0.18;
+        mat.envMapIntensity = 0.85;
+      } else if (lowName.includes('painted_eave') || lowName.includes('vermilion') || lowName.includes('red_palace')) {
+        enhancePalaceMaterial(mat, palacePbr);
+      } else if (mat.isMeshStandardMaterial) {
+        // Keep original deep atmospheric night courtyard tone (zero pale grey wash!)
+        mat.envMapIntensity = 0.08;
       }
       if (!mat.isMeshStandardMaterial) return;
       const snowScale = isWater ? 0.22 : (mName.includes('Foliage') ? 0.85 : 1.0);
@@ -1209,6 +1228,8 @@
       if (targetW.snow > 0) tmpColor.lerp(colSnowFog, 0.45 * dayFactor);
       if (targetW.storm) tmpColor.lerp(colStormFog, 0.65);
       if (lightningFlash > 0.5) tmpColor.lerp(new THREE.Color(0x9ab8d8), 0.35);
+      const targetEnv = dayFactor > 0.55 ? fcEnvDay : (twilightFactor > 0.28 ? fcEnvDusk : fcEnvNight);
+      if (scene.environment !== targetEnv) scene.environment = targetEnv;
       fog.color.copy(tmpColor);
       fog.density = curW.fog * (1.0 + nightFactor * 0.15);
       scene.background = tmpColor;

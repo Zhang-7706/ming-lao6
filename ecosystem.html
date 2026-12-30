@@ -218,7 +218,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js?v=20261230b';
-import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js?v=20261230b';
+import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js?v=20261230c';
 mountFusionNav('ecosystem');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -345,6 +345,12 @@ scene.add(moon);
 const rim = new THREE.DirectionalLight(0xffe0a8, 1.65);
 rim.position.set(-15, 78, 175); // Front-high golden architectural key — ZERO back-glare hotspot!
 scene.add(rim);
+// Museum-grade warm amber eaves uplight (brings out golden glazed tiles softly at night, zero plastic!)
+const eaveWashL = new THREE.PointLight(0xffb858, 130, 155, 1.6);
+eaveWashL.position.set(-34, 16, 46);
+const eaveWashR = new THREE.PointLight(0xffc268, 130, 155, 1.6);
+eaveWashR.position.set(34, 16, 46);
+scene.add(eaveWashL, eaveWashR);
 
 // 3 REAL moving bounce PointLights riding straight inside the glowing swarm!
 const swarmLights = [

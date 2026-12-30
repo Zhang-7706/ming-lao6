@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03050c">
+<title>星尘盲盒 · 专属祝福加密链接 · 力铭曜音镜</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230d">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #02040a; color: #f5f3ee; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif; user-select: none; }
+  #gCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; touch-action: manipulation; }
+
+  .g-right {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    z-index: 55;
+    display: flex;
+    gap: 6px;
+  }
+  .g-pill {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 214, 152, 0.36);
+    background: rgba(10, 12, 22, 0.74);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #fff2da;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .g-pill:hover { background: rgba(255, 198, 122, 0.22); border-color: rgba(255, 224, 156, 0.76); }
+
+  /* 未拆封提示 */
+  #sealHint {
+    position: fixed;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  #sealHint.hide { opacity: 0; transform: translateX(-50%) translateY(18px); }
+  #sealFrom {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(255, 220, 158, 0.85);
+    margin-bottom: 6px;
+  }
+  #sealCTA {
+    display: inline-block;
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 216, 152, 0.48);
+    background: rgba(14, 18, 32, 0.68);
+    backdrop-filter: blur(12px);
+    font-size: 13px;
+    color: #fff;
+    animation: gPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes gPulse { 0%, 100% { transform: scale(1); opacity: 0.92; } 50% { transform: scale(1.045); opacity: 1; } }
+
+  /* 拆封后的星尘卡片 */
+  #revealCard {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -46%) scale(0.92);
+    z-index: 45;
+    width: min(390px, calc(100vw - 28px));
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+    padding: 26px 24px 22px;
+    border-radius: 26px;
+    background: rgba(10, 12, 24, 0.78);
+    border: 1px solid rgba(255, 218, 156, 0.42);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 24px 68px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.16);
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22,1,0.36,1);
+  }
+  #revealCard.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+  #revPhoto {
+    width: 112px; height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 224, 162, 0.75);
+    box-shadow: 0 0 28px rgba(255, 198, 118, 0.35);
+    margin: 0 auto 14px;
+    display: none;
+  }
+  #revTitle {
+    font-size: 22px;
+    font-weight: 700;
+    background: linear-gradient(180deg, #fffdf8, #ffd68a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  #revDays {
+    display: none;
+    margin: 0 auto 14px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(255, 196, 118, 0.14);
+    border: 1px solid rgba(255, 212, 138, 0.35);
+    color: #ffe3b0;
+    font-size: 12px;
+  }
+  #revMsg {
+    font-size: 14.5px;
+    line-height: 1.85;
+    color: rgba(245, 240, 232, 0.94);
+    white-space: pre-wrap;
+    margin-bottom: 18px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #revFrom {
+    font-size: 12.5px;
+    letter-spacing: 1px;
+    color: rgba(255, 214, 146, 0.85);
+    margin-bottom: 18px;
+  }
+  .rev-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .rev-btn {
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.20);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .rev-btn.primary {
+    background: linear-gradient(135deg, rgba(235, 152, 62, 0.85), rgba(244, 108, 148, 0.78));
+    border-color: rgba(255, 224, 168, 0.72);
+    font-weight: 600;
+  }
+
+  /* 定制面板 */
+  #makerModal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 5, 12, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 16px;
+  }
+  #makerModal.open { display: flex; }
+  .mk-card {
+    width: min(410px, calc(100vw - 28px));
+    max-height: calc(100dvh - 44px);
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 22px;
+    background: rgba(12, 16, 28, 0.95);
+    border: 1px solid rgba(154, 214, 255, 0.34);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.72);
+  }
+  .mk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .mk-head h3 { font-size: 15.5px; color: #fff4dd; }
+  .mk-close { border: 0; background: rgba(255,255,255,0.09); color: #fff; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
+  .mk-label { display: block; font-size: 11.5px; color: rgba(206,220,242,0.8); margin: 10px 0 4px; }
+  .mk-input, .mk-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .mk-textarea { min-height: 82px; resize: vertical; }
+  .mk-themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+  .mk-theme {
+    padding: 7px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.04); color: #eee; font-size: 11px; cursor: pointer; text-align: center;
+  }
+  .mk-theme.active { border-color: rgba(255,214,132,0.86); background: rgba(255,190,82,0.22); }
+  .mk-go {
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,216,142,0.78);
+    background: linear-gradient(135deg, rgba(66,188,255,0.82), rgba(245,168,86,0.85));
+    color: #0b0d14;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  #linkOut {
+    display: none;
+    margin-top: 10px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: rgba(48,209,88,0.12);
+    border: 1px solid rgba(48,209,88,0.45);
+    font-size: 11.5px;
+    color: #d6ffe2;
+    word-break: break-all;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  #gToast {
+    position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+    z-index: 150; padding: 7px 16px; border-radius: 999px; background: rgba(14,18,30,0.9);
+    border: 1px solid rgba(255,214,136,0.46); color: #fff4d8; font-size: 12.5px;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  #gToast.show { opacity: 1; }
+  @media (max-width: 720px) { .g-pill { padding: 5px 9px; font-size: 11px; } }
+</style>
+</head>
+<body>
+<canvas id="gCanvas"></canvas>
+
+<div class="g-right">
+  <button class="g-pill" id="openMakerBtn">✍️ 定制盲盒</button>
+  <button class="g-pill" id="recBtn">⏺️ 录15s</button>
+</div>
+
+<div id="sealHint">
+  <div id="sealFrom">来自 Zhang Liming 的星尘盲盒</div>
+  <div id="sealCTA">✨ 轻触光球拆封</div>
+</div>
+
+<div id="revealCard">
+  <img id="revPhoto" alt="纪念照片">
+  <h2 id="revTitle">给最好的你</h2>
+  <div id="revDays"></div>
+  <p id="revMsg"></p>
+  <div id="revFrom"></div>
+  <div class="rev-actions">
+    <button class="rev-btn primary" id="savePosterBtn">📸 保存祝福海报</button>
+    <button class="rev-btn" id="resealBtn">🔁 再拆一次</button>
+    <button class="rev-btn" id="makeMineBtn">✍️ 我也做一个</button>
+  </div>
+</div>
+
+<div id="makerModal">
+  <div class="mk-card">
+    <div class="mk-head">
+      <h3>💌 定制星尘盲盒链接</h3>
+      <button class="mk-close" id="closeMakerBtn">✕</button>
+    </div>
+    <p style="font-size:11.5px;color:rgba(205,220,242,0.72);line-height:1.5;">全部内容加密压进网址 `#g=`，无需服务器，发微信/QQ 对方点开即可拆封并听着背景音乐阅读。</p>
+    <label class="mk-label">标题 / 称呼</label>
+    <input class="mk-input" id="mkTitle" maxlength="20" value="给最好的你">
+    <label class="mk-label">署名</label>
+    <input class="mk-input" id="mkFrom" maxlength="20" value="Zhang Liming">
+    <label class="mk-label">想说的话（拆封后浮现）</label>
+    <textarea class="mk-textarea" id="mkMsg" maxlength="160">唯有热爱，可抵岁月漫长。
+愿 2027 的每一场星光与晚风，都温柔偏向你。</textarea>
+    <label class="mk-label">纪念日 / 目标日期（可选，自动算天数）</label>
+    <input class="mk-input" id="mkDate" type="date" value="2026-01-01">
+    <label class="mk-label">主题光效</label>
+    <div class="mk-themes">
+      <button class="mk-theme active" data-th="gold">✨ 星金</button>
+      <button class="mk-theme" data-th="sakura">🌸 绯樱</button>
+      <button class="mk-theme" data-th="aurora">💎 极光</button>
+      <button class="mk-theme" data-th="jade">🌿 翡翠</button>
+    </div>
+    <label class="mk-label">附带小照片（可选，自动压缩进链接）</label>
+    <input class="mk-input" id="mkPhoto" type="file" accept="image/*" style="padding:6px;">
+    <button class="mk-go" id="genLinkBtn">✨ 生成专属盲盒链接并复制</button>
+    <div id="linkOut"></div>
+    <button class="rev-btn" id="previewGiftBtn" style="width:100%;margin-top:8px;">👁️ 立即预览拆封效果</button>
+  </div>
+</div>
+
+<div id="gToast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { mountFusionNav } from './fusion-nav.js?v=20261230d';
+
+mountFusionNav('gift');
+
+const THEMES = {
+  gold:   { c1: 0xffd67c, c2: 0xff8a4c, rim: '#ffd98a' },
+  sakura: { c1: 0xff9ec8, c2: 0xa674ff, rim: '#ffb3d6' },
+  aurora: { c1: 0x56e8ff, c2: 0x5f7cff, rim: '#84f0ff' },
+  jade:   { c1: 0x4ef0a8, c2: 0x2cc2d8, rim: '#86ffd0' }
+};
+
+let currentGift = {
+  t: '给最好的你',
+  f: 'Zhang Liming',
+  m: '唯有热爱，可抵岁月漫长。\n愿 2027 的每一场星光与晚风，都温柔偏向你。',
+  d: '2026-01-01',
+  th: 'gold',
+  img: ''
+};
+
+// Safe UTF-8 <-> URL-safe Base64 codec
+function encodeGift(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeGift(str) {
+  try {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { return null; }
+}
+
+function readHashGift() {
+  const h = location.hash || '';
+  const m = h.match(/g=([A-Za-z0-9\-_]+)/);
+  if (m) {
+    const parsed = decodeGift(m[1]);
+    if (parsed && parsed.t && parsed.m) {
+      currentGift = Object.assign({ t: '', f: '', m: '', d: '', th: 'gold', img: '' }, parsed);
+      return true;
+    }
+  }
+  return false;
+}
+readHashGift();
+
+// Three.js Fresnel Iridescent Stardust Orb
+const IS_MOBILE = window.innerWidth < 768;
+const canvas = document.getElementById('gCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x02040a);
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
+camera.position.set(0, 0, 26);
+
+function makeSoftDot() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,245,230,0.75)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const softDotTex = makeSoftDot();
+
+// Custom Fresnel Soap-Crystal Seal Orb (zero plastic!)
+const orbMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 }, uBass: { value: 0 }, uAlpha: { value: 1.0 },
+    uC1: { value: new THREE.Color(THEMES[currentGift.th].c1) },
+    uC2: { value: new THREE.Color(THEMES[currentGift.th].c2) }
+  },
+  vertexShader: `
+    varying vec3 vN, vV;
+    uniform float uTime, uBass;
+    void main() {
+      float wob = sin(position.x * 2.5 + uTime * 1.4) * cos(position.y * 2.8 - uTime * 1.1) * (0.08 + uBass * 0.12);
+      vec3 p = position * (1.0 + wob * 0.35);
+      vec4 wp = modelMatrix * vec4(p, 1.0);
+      vN = normalize(mat3(modelMatrix) * normal);
+      vV = normalize(cameraPosition - wp.xyz);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec3 vN, vV;
+    uniform vec3 uC1, uC2;
+    uniform float uTime, uAlpha, uBass;
+    void main() {
+      float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);
+      float fres = pow(1.0 - ndv, 2.35);
+      float sw = 0.5 + 0.5 * sin(vN.x * 3.0 + vN.y * 2.4 + uTime * 0.9);
+      vec3 col = mix(uC1, uC2, sw);
+      float rim = fres * (0.95 + uBass * 0.5) + pow(ndv, 5.0) * 0.22;
+      gl_FragColor = vec4(col * 1.3 + vec3(0.18), clamp(rim, 0.0, 1.0) * uAlpha);
+    }
+  `
+});
+const orbMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(3.8, 5), orbMat);
+scene.add(orbMesh);
+
+// Orbiting Stardust Ring -> bursts outward into a romantic glowing halo on reveal!
+const P_COUNT = IS_MOBILE ? 2000 : 3400;
+const pPos = new Float32Array(P_COUNT * 3);
+const pCol = new Float32Array(P_COUNT * 3);
+const pSeal = new Float32Array(P_COUNT * 3);
+const pHalo = new Float32Array(P_COUNT * 3);
+const pBurst = new Float32Array(P_COUNT * 3);
+for (let i = 0; i < P_COUNT; i++) {
+  const u = Math.random() * Math.PI * 2;
+  const v = Math.acos(2 * Math.random() - 1);
+  const sr = 3.9 + Math.random() * 2.4;
+  pSeal[i*3] = sr * Math.sin(v) * Math.cos(u);
+  pSeal[i*3+1] = sr * Math.cos(v);
+  pSeal[i*3+2] = sr * Math.sin(v) * Math.sin(u);
+
+  const hr = 8.4 + Math.random() * 4.8;
+  const ha = (i / P_COUNT) * Math.PI * 2;
+  pHalo[i*3] = Math.cos(ha) * hr;
+  pHalo[i*3+1] = Math.sin(ha) * hr * 0.92 + (Math.random() - 0.5) * 2.2;
+  pHalo[i*3+2] = (Math.random() - 0.5) * 6.0;
+
+  const br = 10 + Math.random() * 14;
+  pBurst[i*3] = Math.sin(v) * Math.cos(u) * br;
+  pBurst[i*3+1] = Math.cos(v) * br;
+  pBurst[i*3+2] = Math.sin(v) * Math.sin(u) * br;
+
+  pPos[i*3] = pSeal[i*3]; pPos[i*3+1] = pSeal[i*3+1]; pPos[i*3+2] = pSeal[i*3+2];
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pMat = new THREE.PointsMaterial({
+  size: IS_MOBILE ? 0.34 : 0.28, map: softDotTex, vertexColors: true,
+  transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+});
+const pCloud = new THREE.Points(pGeo, pMat);
+scene.add(pCloud);
+
+// Distant calm starfield
+{
+  const sN = 1200, sp = new Float32Array(sN * 3);
+  for (let i = 0; i < sN; i++) {
+    sp[i*3] = (Math.random() - 0.5) * 140;
+    sp[i*3+1] = (Math.random() - 0.5) * 90;
+    sp[i*3+2] = -25 - Math.random() * 90;
+  }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({
+    size: 0.38, map: softDotTex, color: 0xe6efff, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false
+  })));
+}
+
+function applyTheme(thKey) {
+  const th = THEMES[thKey] || THEMES.gold;
+  orbMat.uniforms.uC1.value.setHex(th.c1);
+  orbMat.uniforms.uC2.value.setHex(th.c2);
+  const c1 = new THREE.Color(th.c1), c2 = new THREE.Color(th.c2);
+  const cols = pGeo.attributes.color.array;
+  for (let i = 0; i < P_COUNT; i++) {
+    const c = c1.clone().lerp(c2, Math.random());
+    cols[i*3] = c.r; cols[i*3+1] = c.g; cols[i*3+2] = c.b;
+  }
+  pGeo.attributes.color.needsUpdate = true;
+}
+
+function syncCardText() {
+  document.getElementById('sealFrom').textContent = `来自 ${currentGift.f || '神秘朋友'} 的星尘盲盒`;
+  document.getElementById('revTitle').textContent = currentGift.t || '给你的一封星光信';
+  document.getElementById('revMsg').textContent = currentGift.m || '';
+  document.getElementById('revFrom').textContent = currentGift.f ? `— ${currentGift.f}` : '';
+  const photo = document.getElementById('revPhoto');
+  if (currentGift.img) { photo.src = currentGift.img; photo.style.display = 'block'; }
+  else { photo.style.display = 'none'; }
+  const daysEl = document.getElementById('revDays');
+  if (currentGift.d) {
+    const target = new Date(currentGift.d + 'T00:00:00');
+    const diff = Math.floor((Date.now() - target.getTime()) / 86400000);
+    if (!isNaN(diff)) {
+      daysEl.style.display = 'inline-block';
+      daysEl.textContent = diff >= 0 ? `✨ 已走过 ${diff} 天` : `⏳ 还有 ${Math.abs(diff)} 天`;
+    } else daysEl.style.display = 'none';
+  } else daysEl.style.display = 'none';
+  applyTheme(currentGift.th || 'gold');
+}
+syncCardText();
+
+function showToast(msg) {
+  const el = document.getElementById('gToast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+let opened = false, burstPhase = 0;
+function openGift() {
+  if (opened) return;
+  opened = true;
+  burstPhase = 1.0;
+  document.getElementById('sealHint').classList.add('hide');
+  setTimeout(() => document.getElementById('revealCard').classList.add('open'), 380);
+}
+function resealGift() {
+  opened = false;
+  burstPhase = 0;
+  document.getElementById('revealCard').classList.remove('open');
+  document.getElementById('sealHint').classList.remove('hide');
+}
+
+canvas.addEventListener('pointerdown', openGift);
+document.getElementById('resealBtn').addEventListener('click', resealGift);
+document.getElementById('recBtn').addEventListener('click', () => { if (window.__lmRecorder) window.__lmRecorder.open(); });
+
+// Maker Modal
+const maker = document.getElementById('makerModal');
+let mkTheme = currentGift.th || 'gold';
+let mkPhotoData = '';
+function openMaker() {
+  document.getElementById('mkTitle').value = currentGift.t;
+  document.getElementById('mkFrom').value = currentGift.f;
+  document.getElementById('mkMsg').value = currentGift.m;
+  document.getElementById('mkDate').value = currentGift.d || '';
+  mkTheme = currentGift.th || 'gold';
+  document.querySelectorAll('.mk-theme').forEach(b => b.classList.toggle('active', b.dataset.th === mkTheme));
+  maker.classList.add('open');
+}
+document.getElementById('openMakerBtn').addEventListener('click', openMaker);
+document.getElementById('makeMineBtn').addEventListener('click', openMaker);
+document.getElementById('closeMakerBtn').addEventListener('click', () => maker.classList.remove('open'));
+maker.addEventListener('click', e => { if (e.target === maker) maker.classList.remove('open'); });
+document.querySelectorAll('.mk-theme').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mk-theme').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); mkTheme = b.dataset.th;
+  });
+});
+
+document.getElementById('mkPhoto').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) { mkPhotoData = ''; return; }
+  const img = new Image();
+  const u = URL.createObjectURL(f);
+  img.onload = () => {
+    const maxS = 180;
+    const sc = Math.min(1, maxS / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * sc));
+    c.height = Math.max(1, Math.round(img.height * sc));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    mkPhotoData = c.toDataURL('image/jpeg', 0.65);
+    URL.revokeObjectURL(u);
+    showToast('已自动压缩照片，可打包进专属链接');
+  };
+  img.src = u;
+});
+
+function buildCurrentDraft() {
+  return {
+    t: document.getElementById('mkTitle').value.trim() || '给最好的你',
+    f: document.getElementById('mkFrom').value.trim() || 'Zhang Liming',
+    m: document.getElementById('mkMsg').value.trim() || '愿星辰与晚风都温柔偏向你。',
+    d: document.getElementById('mkDate').value || '',
+    th: mkTheme,
+    img: mkPhotoData
+  };
+}
+
+document.getElementById('genLinkBtn').addEventListener('click', async () => {
+  const draft = buildCurrentDraft();
+  const encoded = encodeGift(draft);
+  const url = `${location.origin}${location.pathname}#g=${encoded}`;
+  const out = document.getElementById('linkOut');
+  out.style.display = 'block';
+  out.textContent = url.length > 4200
+    ? '链接已生成（附带照片较大，若微信截断请不传照片重试）：' + url.slice(0, 120) + '...'
+    : url;
+  try { await navigator.clipboard.writeText(url); showToast('✅ 专属盲盒链接已复制'); }
+  catch (e) { showToast('链接已生成，请长按复制'); }
+  currentGift = draft;
+  try { history.replaceState(null, '', '#g=' + encoded); } catch (e) {}
+  syncCardText();
+});
+
+document.getElementById('previewGiftBtn').addEventListener('click', () => {
+  currentGift = buildCurrentDraft();
+  syncCardText();
+  maker.classList.remove('open');
+  resealGift();
+  showToast('轻触光球体验拆封 ✨');
+});
+
+// Save 1080x1440 Minimalist Poster PNG
+document.getElementById('savePosterBtn').addEventListener('click', () => {
+  const W = 1080, H = 1440;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#03050d'; ctx.fillRect(0, 0, W, H);
+  const th = THEMES[currentGift.th] || THEMES.gold;
+  const c1 = new THREE.Color(th.c1), c2 = new THREE.Color(th.c2);
+  const ng = ctx.createRadialGradient(W/2, H*0.42, 40, W/2, H*0.42, 540);
+  ng.addColorStop(0, `rgba(${Math.round(c1.r*255)},${Math.round(c1.g*255)},${Math.round(c1.b*255)},0.22)`);
+  ng.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 240; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.2 + Math.random()*0.7})`;
+    ctx.beginPath(); ctx.arc(Math.random()*W, Math.random()*H, 1 + Math.random()*2, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.strokeStyle = th.rim; ctx.globalAlpha = 0.5; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(W/2, H*0.44, 340, 0, Math.PI*2); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = th.rim;
+  ctx.font = '700 54px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(currentGift.t, W/2, H*0.36);
+  ctx.fillStyle = '#f5f2eb';
+  ctx.font = '400 32px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  const lines = (currentGift.m || '').split('\n');
+  let y = H*0.44;
+  lines.forEach(line => {
+    for (let i = 0; i < line.length; i += 18) {
+      ctx.fillText(line.slice(i, i + 18), W/2, y); y += 52;
+    }
+  });
+  ctx.fillStyle = th.rim;
+  ctx.font = '500 28px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText(currentGift.f ? `— ${currentGift.f}` : '', W/2, y + 48);
+  ctx.fillStyle = 'rgba(200,218,244,0.6)';
+  ctx.font = '400 22px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText('力铭 · 曜音镜 | 2026 ZHANG ❤️ MING', W/2, H - 84);
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = 'liming-gift-poster.png';
+  a.click();
+  showToast('📸 已导出星尘祝福海报');
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  elapsed += dt;
+  let bass = 0;
+  try {
+    const ab = window.__lmAudioBridge || (window.parent && window.parent.__lmAudioBridge);
+    if (ab && typeof ab.bass === 'number') bass = ab.bass;
+  } catch (e) {}
+
+  orbMat.uniforms.uTime.value = elapsed;
+  orbMat.uniforms.uBass.value = bass;
+  orbMat.uniforms.uAlpha.value = THREE.MathUtils.lerp(orbMat.uniforms.uAlpha.value, opened ? 0.0 : 1.0, dt * 4.0);
+  orbMesh.visible = orbMat.uniforms.uAlpha.value > 0.02;
+  orbMesh.rotation.y += dt * 0.25;
+  orbMesh.rotation.x = Math.sin(elapsed * 0.4) * 0.14;
+
+  burstPhase = Math.max(0, burstPhase - dt * 1.15);
+  const pos = pGeo.attributes.position.array;
+  for (let i = 0; i < P_COUNT; i++) {
+    const i3 = i * 3;
+    const tx = opened ? (pHalo[i3] + (pBurst[i3] - pHalo[i3]) * burstPhase) : pSeal[i3];
+    const ty = opened ? (pHalo[i3+1] + (pBurst[i3+1] - pHalo[i3+1]) * burstPhase) : pSeal[i3+1];
+    const tz = opened ? (pHalo[i3+2] + (pBurst[i3+2] - pHalo[i3+2]) * burstPhase) : pSeal[i3+2];
+    const k = opened ? dt * 3.8 : dt * 2.6;
+    pos[i3] += (tx - pos[i3]) * k;
+    pos[i3+1] += (ty - pos[i3+1]) * k;
+    pos[i3+2] += (tz - pos[i3+2]) * k;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+  pCloud.rotation.y += dt * (opened ? 0.10 : 0.28);
+  pCloud.rotation.z = opened ? Math.sin(elapsed * 0.25) * 0.06 : Math.sin(elapsed * 0.35) * 0.12;
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+<script src="./video-recorder.js?v=20261230d"></script>
+<script src="./webgl-guard.js?v=20261230d"></script>
+</body>
+</html>

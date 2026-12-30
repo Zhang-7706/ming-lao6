@@ -6,6 +6,8 @@ export const FUSION_MODES = [
   { id: 'portal',    url: 'portal.html',    icon: '🌀', title: '04 · 时空穿越大门', sub: '双旋火焰星环 · 双世界实时视差' },
   { id: 'ecosystem', url: 'ecosystem.html', icon: '🦋', title: '05 · 生态灵境夜舞', sub: '太和飞檐光蝶 · 萤火与动态补光' },
   { id: 'galaxy',    url: 'galaxy.html',    icon: '🪐', title: '06 · 个人星系纪念馆', sub: '6W 旋臂银河 · 水晶星泡与拍立得' },
+  { id: 'newyear',   url: 'newyear.html',   icon: '🎆', title: '07 · 2027 跨年烟花', sub: '北京倒计时 · 物理烟花与孔明灯' },
+  { id: 'gift',      url: 'gift.html',      icon: '💌', title: '08 · 星尘盲盒祝福', sub: '专属加密链接 · 点击拆封表白礼' },
 ];
 
 export function isEmbeddedInShell() {

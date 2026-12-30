@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03050c">
+<title>2027 跨年烟花与许愿孔明灯 · 力铭曜音镜</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230d">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #02040a; color: #f6f2ea; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif; user-select: none; }
+  #nyCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+
+  /* 顶部右侧操作区（左侧留给 fusion-nav 统一导航） */
+  .ny-right {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    z-index: 55;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .ny-pill {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 214, 146, 0.36);
+    background: rgba(10, 12, 22, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #fff2d8;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.16s, border-color 0.16s, transform 0.12s;
+  }
+  .ny-pill:hover { background: rgba(255, 194, 96, 0.22); border-color: rgba(255, 220, 148, 0.72); }
+  .ny-pill:active { transform: scale(0.95); }
+  .ny-pill.active { background: rgba(255, 178, 72, 0.30); border-color: rgba(255, 226, 152, 0.88); }
+
+  /* 极简悬浮北京倒计时 */
+  #countdownBox {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    text-align: center;
+    pointer-events: none;
+    transition: transform 0.6s cubic-bezier(0.22,1,0.36,1), opacity 0.5s ease;
+  }
+  #countdownBox.big-ten { transform: translateX(-50%) scale(1.18); top: 26vh; }
+  .cd-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255, 218, 154, 0.82);
+    margin-bottom: 4px;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+  }
+  .cd-time {
+    font-size: clamp(26px, 5vw, 48px);
+    font-weight: 700;
+    letter-spacing: 3px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fffdf8 0%, #ffd588 65%, #e89b44 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 20px rgba(255, 186, 82, 0.32));
+  }
+  .cd-sub {
+    font-size: 11px;
+    color: rgba(206, 222, 246, 0.68);
+    margin-top: 3px;
+    text-shadow: 0 1px 10px rgba(0,0,0,0.85);
+  }
+
+  /* 底部极简许愿发射栏 */
+  .ny-bottom {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 50;
+    width: min(680px, calc(100vw - 20px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .ny-palettes {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .ny-palettes::-webkit-scrollbar { display: none; }
+  .pal-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(10, 12, 22, 0.66);
+    color: #eef3ff;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .pal-btn.active { border-color: rgba(255, 214, 126, 0.85); background: rgba(255, 188, 76, 0.24); color: #fff4d6; }
+  .wish-bar {
+    width: 100%;
+    display: flex;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: rgba(10, 12, 22, 0.78);
+    border: 1px solid rgba(255, 214, 142, 0.30);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  }
+  .wish-bar input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: #fff8eb;
+    font-size: 13px;
+    padding: 4px 10px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .wish-bar input::placeholder { color: rgba(220, 214, 200, 0.48); }
+  .wish-send {
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 208, 124, 0.78);
+    background: linear-gradient(135deg, rgba(228, 118, 42, 0.88), rgba(246, 178, 72, 0.88));
+    color: #1c1004;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wish-send:active { transform: scale(0.95); }
+
+  #nyToast {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.95);
+    z-index: 80;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: rgba(14, 16, 28, 0.86);
+    border: 1px solid rgba(255, 216, 136, 0.48);
+    color: #fff2d4;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  #nyToast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  @media (max-width: 720px) {
+    .ny-right { gap: 4px; }
+    .ny-pill { padding: 5px 9px; font-size: 11px; }
+    #countdownBox { top: calc(56px + env(safe-area-inset-top, 0px)); }
+    .wish-send { padding: 7px 11px; font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="nyCanvas"></canvas>
+
+<div class="ny-right">
+  <button class="ny-pill active" id="autoBeatBtn" title="自动跟随背景音乐放烟花">🎵 自动烟花</button>
+  <button class="ny-pill" id="previewBtn" title="立即预演 2027 跨年 10 秒倒计时与终场大秀">🎬 预演跨年</button>
+  <button class="ny-pill" id="recBtn" title="录制 15 秒高清烟花视频">⏺️ 录15s</button>
+</div>
+
+<div id="countdownBox">
+  <div class="cd-label" id="cdLabel">距离 2027 新年（北京时间）</div>
+  <div class="cd-time" id="cdTime">--:--:--</div>
+  <div class="cd-sub" id="cdSub">轻触夜空任意位置发射烟花 · 写下心愿放飞孔明灯</div>
+</div>
+
+<div class="ny-bottom">
+  <div class="ny-palettes">
+    <button class="pal-btn active" data-pal="gold">✨ 香槟流金</button>
+    <button class="pal-btn" data-pal="sakura">🌸 绯樱星芒</button>
+    <button class="pal-btn" data-pal="ice">💎 冰蓝锦菊</button>
+    <button class="pal-btn" data-pal="jade">🌿 翡翠流火</button>
+    <button class="pal-btn" data-pal="mix">🌈 盛世混彩</button>
+  </div>
+  <div class="wish-bar">
+    <input id="wishInput" type="text" maxlength="16" placeholder="写下你的 2027 新年心愿（最多16字）…">
+    <button class="wish-send" id="launchWishBtn">🏮 放飞孔明灯</button>
+  </div>
+</div>
+
+<div id="nyToast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { mountFusionNav } from './fusion-nav.js?v=20261230d';
+
+mountFusionNav('newyear');
+
+const IS_MOBILE = window.innerWidth < 768;
+const canvas = document.getElementById('nyCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x02040a);
+scene.fog = new THREE.FogExp2(0x040712, 0.0022);
+
+const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 1, 1400);
+camera.position.set(0, 12, 165);
+camera.lookAt(0, 32, 0);
+
+// Soft radial glow sprite (zero square particles!)
+function makeSoftDot() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
+  g.addColorStop(0.0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.28, 'rgba(255,250,235,0.88)');
+  g.addColorStop(0.65, 'rgba(255,220,170,0.22)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const softDotTex = makeSoftDot();
+
+// Deep twinkling starfield
+{
+  const N = IS_MOBILE ? 1800 : 3200;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  const pal = [0xfff4e0, 0xd4e8ff, 0xffffff, 0xffd8eb];
+  for (let i = 0; i < N; i++) {
+    const r = 240 + Math.random() * 480;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(Math.random() * 0.92 + 0.02);
+    pos[i*3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i*3+1] = Math.abs(r * Math.cos(ph)) - 20;
+    pos[i*3+2] = -Math.abs(r * Math.sin(ph) * Math.sin(th)) - 40;
+    const c = new THREE.Color(pal[i % pal.length]);
+    col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({
+    size: IS_MOBILE ? 2.1 : 1.7, map: softDotTex, vertexColors: true,
+    transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false
+  })));
+}
+
+// Delicate midnight horizon shimmer line (no chunky plastic ground!)
+const horizonGeo = new THREE.PlaneGeometry(900, 120, 1, 1);
+const horizonMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uFlash: { value: 0 }, uCol: { value: new THREE.Color(0xffb858) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uTime, uFlash;
+    uniform vec3 uCol;
+    void main() {
+      float fx = smoothstep(0.0, 0.35, vUv.x) * smoothstep(1.0, 0.65, vUv.x);
+      float fy = pow(smoothstep(0.0, 0.65, vUv.y) * smoothstep(1.0, 0.65, vUv.y), 2.2);
+      float glow = fx * fy * (0.11 + uFlash * 0.32 + 0.03 * sin(uTime * 1.1 + vUv.x * 8.0));
+      gl_FragColor = vec4(mix(vec3(0.08, 0.14, 0.28), uCol, 0.55 + uFlash * 0.45), glow);
+    }
+  `
+});
+const horizonMesh = new THREE.Mesh(horizonGeo, horizonMat);
+horizonMesh.position.set(0, -34, -85);
+scene.add(horizonMesh);
+
+// ==================== PHYSICAL FIREWORKS ENGINE ====================
+const PALETTES = {
+  gold:   [0xffe8a8, 0xffbe54, 0xff9236, 0xfff8e2],
+  sakura: [0xffd8ec, 0xff85b8, 0xc86cff, 0xffeef8],
+  ice:    [0xe2faff, 0x5be2ff, 0x4b8bff, 0xc2b8ff],
+  jade:   [0xd6ffe8, 0x3ef0a8, 0x2ec4d8, 0xfff2a8],
+  mix:    [0xffd578, 0xff6b9d, 0x58e2ff, 0x7eff9a, 0xc89eff]
+};
+let curPal = 'gold';
+const MAX_SPARKS = IS_MOBILE ? 3600 : 6200;
+const sparkPos = new Float32Array(MAX_SPARKS * 3);
+const sparkCol = new Float32Array(MAX_SPARKS * 3);
+const sparkVel = new Float32Array(MAX_SPARKS * 3);
+const sparkLife = new Float32Array(MAX_SPARKS);
+const sparkMaxLife = new Float32Array(MAX_SPARKS);
+const sparkDrag = new Float32Array(MAX_SPARKS);
+const sparkGrav = new Float32Array(MAX_SPARKS);
+let sparkHead = 0;
+
+for (let i = 0; i < MAX_SPARKS; i++) { sparkPos[i*3+1] = -9999; }
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparkPoints = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+  size: IS_MOBILE ? 3.8 : 3.2, map: softDotTex, vertexColors: true,
+  transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false
+}));
+sparkPoints.frustumCulled = false;
+scene.add(sparkPoints);
+
+function spawnSpark(x, y, z, vx, vy, vz, hex, life, drag = 0.972, grav = 22) {
+  const i = sparkHead;
+  sparkHead = (sparkHead + 1) % MAX_SPARKS;
+  const i3 = i * 3;
+  sparkPos[i3] = x; sparkPos[i3+1] = y; sparkPos[i3+2] = z;
+  sparkVel[i3] = vx; sparkVel[i3+1] = vy; sparkVel[i3+2] = vz;
+  const c = new THREE.Color(hex);
+  sparkCol[i3] = c.r; sparkCol[i3+1] = c.g; sparkCol[i3+2] = c.b;
+  sparkLife[i] = life; sparkMaxLife[i] = life;
+  sparkDrag[i] = drag; sparkGrav[i] = grav;
+}
+
+const rockets = [];
+let flashEnergy = 0;
+function launchRocket(tx, ty, palKey = curPal, style = 'auto') {
+  const sx = tx * 0.55 + (Math.random() - 0.5) * 28;
+  const sz = (Math.random() - 0.5) * 38;
+  const cols = PALETTES[palKey] || PALETTES.gold;
+  const c = cols[Math.floor(Math.random() * cols.length)];
+  const flightTime = 0.85 + Math.random() * 0.35;
+  rockets.push({
+    x: sx, y: -38, z: sz,
+    vx: (tx - sx) / flightTime,
+    vy: (ty - (-38) + 0.5 * 36 * flightTime * flightTime) / flightTime,
+    vz: -sz * 0.15,
+    t: 0, maxT: flightTime,
+    col: c, palKey, style
+  });
+}
+
+function explodeFirework(rx, ry, rz, palKey, style) {
+  const cols = PALETTES[palKey] || PALETTES.gold;
+  const chosenStyle = style === 'auto'
+    ? (['chrysanthemum', 'willow', 'ring', 'heart'][Math.floor(Math.random() * 4)])
+    : style;
+  const count = IS_MOBILE ? 120 : 195;
+  flashEnergy = Math.min(1.0, flashEnergy + 0.62);
+  horizonMat.uniforms.uCol.value.setHex(cols[0]);
+
+  for (let i = 0; i < count; i++) {
+    const col = cols[i % cols.length];
+    let vx, vy, vz, life = 1.6 + Math.random() * 0.9, drag = 0.968, grav = 20;
+    if (chosenStyle === 'heart') {
+      const a = (i / count) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(a), 3);
+      const hy = 13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a);
+      const sp = 2.0 + Math.random() * 0.35;
+      vx = hx * sp; vy = hy * sp; vz = (Math.random() - 0.5) * 6;
+      life = 1.9 + Math.random() * 0.7; drag = 0.964; grav = 12;
+    } else if (chosenStyle === 'ring') {
+      const a = (i / count) * Math.PI * 2;
+      const sp = 36 + (Math.random() - 0.5) * 5;
+      vx = Math.cos(a) * sp; vy = Math.sin(a) * sp * 0.85; vz = (Math.random() - 0.5) * 5;
+      life = 1.55 + Math.random() * 0.65; drag = 0.970; grav = 16;
+    } else if (chosenStyle === 'willow') {
+      const u = Math.random(), v = Math.random();
+      const th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
+      const sp = 22 + Math.random() * 24;
+      vx = sp * Math.sin(ph) * Math.cos(th);
+      vy = sp * Math.cos(ph) + 5;
+      vz = sp * Math.sin(ph) * Math.sin(th);
+      life = 2.4 + Math.random() * 1.1; drag = 0.955; grav = 26;
+    } else {
+      const u = Math.random(), v = Math.random();
+      const th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
+      const sp = 26 + Math.random() * 28;
+      vx = sp * Math.sin(ph) * Math.cos(th);
+      vy = sp * Math.cos(ph);
+      vz = sp * Math.sin(ph) * Math.sin(th);
+    }
+    spawnSpark(rx, ry, rz, vx, vy, vz, col, life, drag, grav);
+  }
+  // Crisp white-hot core crackle flash
+  for (let k = 0; k < 28; k++) {
+    const a = Math.random() * Math.PI * 2, sp = 8 + Math.random() * 14;
+    spawnSpark(rx, ry, rz, Math.cos(a)*sp, Math.sin(a)*sp, (Math.random()-0.5)*10, 0xffffff, 0.45 + Math.random()*0.25, 0.94, 8);
+  }
+}
+
+// ==================== 2027 FINALE PARTICLE SCULPTURE ====================
+const NUM_COUNT = 2600;
+const numPos = new Float32Array(NUM_COUNT * 3);
+const numBase = new Float32Array(NUM_COUNT * 3);
+const numTarg = new Float32Array(NUM_COUNT * 3);
+const numCol = new Float32Array(NUM_COUNT * 3);
+(function build2027Targets() {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 240;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 240);
+  ctx.fillStyle = '#fff';
+  ctx.font = '800 185px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('2027', 320, 126);
+  const data = ctx.getImageData(0, 0, 640, 240).data;
+  const pts = [];
+  for (let y = 0; y < 240; y += 3) {
+    for (let x = 0; x < 640; x += 3) {
+      if (data[(y * 640 + x) * 4] > 128) pts.push([x, y]);
+    }
+  }
+  const c1 = new THREE.Color(0xfff1c4), c2 = new THREE.Color(0xffaa44);
+  for (let i = 0; i < NUM_COUNT; i++) {
+    const p = pts[Math.floor((i / NUM_COUNT) * pts.length)] || [320, 120];
+    numTarg[i*3] = (p[0] - 320) * 0.24 + (Math.random() - 0.5) * 0.8;
+    numTarg[i*3+1] = (120 - p[1]) * 0.24 + 44 + (Math.random() - 0.5) * 0.8;
+    numTarg[i*3+2] = (Math.random() - 0.5) * 6.0;
+    const rad = 60 + Math.random() * 140;
+    const a = Math.random() * Math.PI * 2;
+    numBase[i*3] = Math.cos(a) * rad;
+    numBase[i*3+1] = Math.sin(a) * rad * 0.5 + 42;
+    numBase[i*3+2] = (Math.random() - 0.5) * 140;
+    numPos[i*3] = numBase[i*3]; numPos[i*3+1] = numBase[i*3+1]; numPos[i*3+2] = numBase[i*3+2];
+    const col = c1.clone().lerp(c2, Math.random());
+    numCol[i*3] = col.r; numCol[i*3+1] = col.g; numCol[i*3+2] = col.b;
+  }
+})();
+const numGeo = new THREE.BufferGeometry();
+numGeo.setAttribute('position', new THREE.BufferAttribute(numPos, 3));
+numGeo.setAttribute('color', new THREE.BufferAttribute(numCol, 3));
+const numMat = new THREE.PointsMaterial({
+  size: IS_MOBILE ? 2.6 : 2.3, map: softDotTex, vertexColors: true,
+  transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
+});
+const numPoints = new THREE.Points(numGeo, numMat);
+scene.add(numPoints);
+let finaleActive = false, finaleBlend = 0, finaleTimer = 0;
+
+// ==================== TRANSLUCENT KONGMING WISH LANTERNS ====================
+const lanterns = [];
+function makeLanternPaperTex(wishText) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, '#d87a2e');
+  g.addColorStop(0.45, '#f2a246');
+  g.addColorStop(0.88, '#ffd480');
+  g.addColorStop(1.0, '#fff2c2');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+  // Subtle bamboo ribs & warm paper fibers
+  ctx.strokeStyle = 'rgba(130, 58, 16, 0.22)'; ctx.lineWidth = 2;
+  for (let x = 0; x < 512; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+  for (let y = 40; y < 256; y += 56) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+  if (wishText) {
+    ctx.font = '700 34px "KaiTi", "STKaiti", "PingFang SC", "Microsoft YaHei", serif';
+    ctx.fillStyle = 'rgba(72, 22, 8, 0.86)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const split = wishText.length > 8 ? [wishText.slice(0, 8), wishText.slice(8)] : [wishText];
+    if (split.length === 1) {
+      ctx.fillText(split[0], 128, 128);
+      ctx.fillText(split[0], 384, 128);
+    } else {
+      ctx.fillText(split[0], 128, 108); ctx.fillText(split[1], 128, 152);
+      ctx.fillText(split[0], 384, 108); ctx.fillText(split[1], 384, 152);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const lanternBodyGeo = new THREE.CylinderGeometry(3.8, 2.35, 7.6, 16, 1, true);
+const lanternRimGeo = new THREE.TorusGeometry(2.35, 0.14, 8, 20);
+function spawnLantern(wishText, preHeight = null) {
+  const tex = makeLanternPaperTex(wishText || '2027 平安喜乐');
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
+  group.add(new THREE.Mesh(lanternBodyGeo, mat));
+  const topCap = new THREE.Mesh(new THREE.CircleGeometry(3.8, 16), new THREE.MeshBasicMaterial({ color: 0xe68d38, side: THREE.DoubleSide }));
+  topCap.rotation.x = Math.PI / 2; topCap.position.y = 3.8; group.add(topCap);
+  const rim = new THREE.Mesh(lanternRimGeo, new THREE.MeshBasicMaterial({ color: 0x5c2c10 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = -3.8; group.add(rim);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffbe5c, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.scale.set(22, 22, 1); group.add(halo);
+  group.position.set(
+    (Math.random() - 0.5) * (preHeight !== null ? 150 : 64),
+    preHeight !== null ? preHeight : -26,
+    (Math.random() - 0.5) * 60 - 10
+  );
+  scene.add(group);
+  lanterns.push({ group, mat, tex, speed: 5.4 + Math.random() * 2.8, phase: Math.random() * Math.PI * 2, sway: 0.35 + Math.random() * 0.4 });
+  if (lanterns.length > 26) {
+    const old = lanterns.shift();
+    scene.remove(old.group); old.mat.dispose(); old.tex.dispose();
+  }
+}
+
+// Load saved wishes & seed a few serene drifting lanterns immediately
+let savedWishes = [];
+try { savedWishes = JSON.parse(localStorage.getItem('lm_2027_wishes') || '[]'); } catch (e) {}
+const seedWishes = savedWishes.length ? savedWishes.slice(-5) : ['平安喜乐', '万事顺遂', '岁岁常欢愉', '星辰伴我'];
+seedWishes.forEach((w, idx) => spawnLantern(w, 2 + idx * 14));
+
+function showToast(msg) {
+  const el = document.getElementById('nyToast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ==================== COUNTDOWN & FINALE ====================
+const TARGET_UTC = Date.UTC(2026, 11, 31, 16, 0, 0); // 2027-01-01 00:00:00 Beijing Time (UTC+8)!
+let previewEndsAt = null;
+let autoMode = true;
+let lastAutoAt = 0;
+
+function triggerFinale() {
+  if (finaleActive) return;
+  finaleActive = true;
+  finaleTimer = 18.0;
+  document.getElementById('cdLabel').textContent = '🎉 HAPPY NEW YEAR 🎉';
+  document.getElementById('cdTime').textContent = '2027';
+  document.getElementById('cdSub').textContent = '愿新年胜旧年 · 烟花与星辰皆为你绽放';
+  document.getElementById('countdownBox').classList.remove('big-ten');
+  const xs = [-72, -48, -24, 0, 24, 48, 72];
+  xs.forEach((x, idx) => {
+    setTimeout(() => launchRocket(x, 38 + (idx % 3) * 14, 'mix', idx % 2 === 0 ? 'chrysanthemum' : 'willow'), idx * 190);
+  });
+  setTimeout(() => { launchRocket(-30, 62, 'gold', 'heart'); launchRocket(30, 62, 'sakura', 'heart'); }, 1800);
+}
+
+function updateCountdown() {
+  const now = Date.now();
+  const cdBox = document.getElementById('countdownBox');
+  if (previewEndsAt !== null) {
+    const rem = Math.max(0, (previewEndsAt - now) / 1000);
+    if (rem <= 0) {
+      previewEndsAt = null;
+      triggerFinale();
+      return;
+    }
+    const sec = Math.ceil(rem);
+    cdBox.classList.toggle('big-ten', sec <= 10);
+    document.getElementById('cdLabel').textContent = '🎬 跨年倒计时预演';
+    document.getElementById('cdTime').textContent = sec < 10 ? `0${sec}` : `${sec}`;
+    document.getElementById('cdSub').textContent = '准备迎接 2027 漫天烟花…';
+    return;
+  }
+  if (finaleActive) return;
+  const diff = TARGET_UTC - now;
+  if (diff <= 0) {
+    triggerFinale();
+    return;
+  }
+  const s = Math.floor(diff / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = n => n < 10 ? '0' + n : '' + n;
+  cdBox.classList.toggle('big-ten', s <= 10);
+  document.getElementById('cdLabel').textContent = s <= 10 ? '即将步入 2027' : '距离 2027 新年（北京时间）';
+  document.getElementById('cdTime').textContent = s <= 10 ? `${sec}` : (d > 0 ? `${d}天 ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`);
+}
+setInterval(updateCountdown, 150);
+updateCountdown();
+
+// ==================== EVENTS ====================
+canvas.addEventListener('pointerdown', e => {
+  const nx = (e.clientX / window.innerWidth) * 2 - 1;
+  const ny = 1 - (e.clientY / window.innerHeight) * 2;
+  launchRocket(nx * 88, Math.max(12, ny * 62 + 32), curPal, 'auto');
+});
+
+document.querySelectorAll('.pal-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    curPal = btn.dataset.pal;
+    launchRocket((Math.random() - 0.5) * 40, 48 + Math.random() * 14, curPal, 'chrysanthemum');
+  });
+});
+
+document.getElementById('autoBeatBtn').addEventListener('click', e => {
+  autoMode = !autoMode;
+  e.currentTarget.classList.toggle('active', autoMode);
+  showToast(autoMode ? '已开启自动烟花' : '已暂停自动烟花（可点屏幕发射）');
+});
+
+document.getElementById('previewBtn').addEventListener('click', () => {
+  finaleActive = false;
+  finaleBlend = 0;
+  previewEndsAt = Date.now() + 10200;
+  launchRocket(-44, 42, 'gold', 'willow');
+  launchRocket(44, 42, 'gold', 'willow');
+});
+
+document.getElementById('recBtn').addEventListener('click', () => {
+  if (window.__lmRecorder) window.__lmRecorder.open();
+});
+
+const wishInput = document.getElementById('wishInput');
+function fireWish() {
+  const txt = wishInput.value.trim() || '2027 平安喜乐';
+  spawnLantern(txt);
+  savedWishes.push(txt);
+  if (savedWishes.length > 20) savedWishes = savedWishes.slice(-20);
+  try { localStorage.setItem('lm_2027_wishes', JSON.stringify(savedWishes)); } catch (e) {}
+  wishInput.value = '';
+  showToast(`🏮 心愿「${txt}」已升空`);
+}
+document.getElementById('launchWishBtn').addEventListener('click', fireWish);
+wishInput.addEventListener('keydown', e => { if (e.key === 'Enter') fireWish(); });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Opening welcome firework pair
+setTimeout(() => { launchRocket(-38, 46, 'gold', 'chrysanthemum'); }, 350);
+setTimeout(() => { launchRocket(38, 52, 'sakura', 'heart'); }, 950);
+
+// ==================== ANIMATION LOOP ====================
+const clock = new THREE.Clock();
+let elapsed = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  elapsed += dt;
+
+  // Gentle auto-fireworks synced with audio bridge bass
+  let bass = 0;
+  try {
+    const ab = window.__lmAudioBridge || (window.parent && window.parent.__lmAudioBridge);
+    if (ab && typeof ab.bass === 'number') bass = ab.bass;
+  } catch (e) {}
+  if (autoMode && (elapsed - lastAutoAt > (bass > 0.28 ? 0.72 : 1.55))) {
+    lastAutoAt = elapsed;
+    launchRocket((Math.random() - 0.5) * 124, 30 + Math.random() * 42, curPal, 'auto');
+  }
+
+  // Update rockets
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const rk = rockets[i];
+    rk.t += dt;
+    rk.vy -= 36 * dt;
+    rk.x += rk.vx * dt; rk.y += rk.vy * dt; rk.z += rk.vz * dt;
+    spawnSpark(rk.x, rk.y, rk.z, (Math.random()-0.5)*3, -4, (Math.random()-0.5)*3, rk.col, 0.36, 0.94, 4);
+    if (rk.t >= rk.maxT || rk.vy <= 2) {
+      explodeFirework(rk.x, rk.y, rk.z, rk.palKey, rk.style);
+      rockets.splice(i, 1);
+    }
+  }
+
+  // Update sparks
+  for (let i = 0; i < MAX_SPARKS; i++) {
+    if (sparkLife[i] <= 0) continue;
+    sparkLife[i] -= dt;
+    const i3 = i * 3;
+    if (sparkLife[i] <= 0) { sparkPos[i3+1] = -9999; continue; }
+    const d = Math.pow(sparkDrag[i], dt * 60);
+    sparkVel[i3] *= d;
+    sparkVel[i3+1] = sparkVel[i3+1] * d - sparkGrav[i] * dt;
+    sparkVel[i3+2] *= d;
+    sparkPos[i3] += sparkVel[i3] * dt;
+    sparkPos[i3+1] += sparkVel[i3+1] * dt;
+    sparkPos[i3+2] += sparkVel[i3+2] * dt;
+    const fade = Math.max(0.0, sparkLife[i] / sparkMaxLife[i]);
+    sparkCol[i3] *= 0.985 + 0.015 * fade;
+    sparkCol[i3+1] *= 0.982 + 0.015 * fade;
+    sparkCol[i3+2] *= 0.982 + 0.015 * fade;
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkGeo.attributes.color.needsUpdate = true;
+
+  // Update 2027 finale particle morph
+  if (finaleActive) {
+    finaleBlend = Math.min(1, finaleBlend + dt * 0.85);
+    finaleTimer -= dt;
+    if (finaleTimer <= 0) finaleActive = false;
+  } else {
+    finaleBlend = Math.max(0, finaleBlend - dt * 0.45);
+  }
+  numMat.opacity = finaleBlend * 0.96;
+  if (finaleBlend > 0.005) {
+    const np = numGeo.attributes.position.array;
+    const ease = finaleBlend * finaleBlend * (3 - 2 * finaleBlend);
+    for (let i = 0; i < NUM_COUNT; i++) {
+      const i3 = i * 3;
+      np[i3] = numBase[i3] + (numTarg[i3] - numBase[i3]) * ease;
+      np[i3+1] = numBase[i3+1] + (numTarg[i3+1] - numBase[i3+1]) * ease + Math.sin(elapsed * 2 + i * 0.03) * 0.25;
+      np[i3+2] = numBase[i3+2] + (numTarg[i3+2] - numBase[i3+2]) * ease;
+    }
+    numGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Update floating wish lanterns
+  for (let i = lanterns.length - 1; i >= 0; i--) {
+    const ln = lanterns[i];
+    ln.group.position.y += ln.speed * dt;
+    ln.group.position.x += Math.sin(elapsed * 0.55 + ln.phase) * ln.sway * dt * 8;
+    ln.group.rotation.y += dt * 0.28;
+    ln.group.rotation.z = Math.sin(elapsed * 0.9 + ln.phase) * 0.06;
+    if (ln.group.position.y > 125) {
+      ln.group.position.y = -28;
+      ln.group.position.x = (Math.random() - 0.5) * 140;
+    }
+  }
+
+  flashEnergy = Math.max(0, flashEnergy - dt * 1.9);
+  horizonMat.uniforms.uTime.value = elapsed;
+  horizonMat.uniforms.uFlash.value = flashEnergy;
+
+  // Subtle breathing camera drift
+  camera.position.x = Math.sin(elapsed * 0.14) * 10;
+  camera.lookAt(0, 32, 0);
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+<script src="./video-recorder.js?v=20261230d"></script>
+<script src="./webgl-guard.js?v=20261230d"></script>
+</body>
+</html>

@@ -1216,6 +1216,7 @@ body.mode-mobile .modal-input {
             <button id="prevBtn">⏮️ 上一特效</button>
             <button id="playPauseBtn">⏸️ 暂停</button>
             <button id="nextBtn">⏭️ 下一特效</button>
+            <button id="recordClipBtn" title="一键录制 15 秒 9:16/16:9 高清卡点视频">🎬 录15s</button>
             <button id="openSettingsBtn" class="breath" style="background: rgba(0,122,255,0.35); border-color: #007aff;">⚙️ 菜单</button>
         </div>
         <div id="status-bar">2026 ZHANG ❤️ MING | Full-Stack Ultimate Core v6.0 Pro</div>
@@ -6390,6 +6391,8 @@ function startApp() {
     <button class="fm-item" data-furl="portal.html"><span class="fm-ico">🌀</span><span class="fm-txt"><span class="fm-title">04 · 时空穿越大门</span><span class="fm-sub">双旋火焰涡流环 · 双世界实时视差</span></span></button>
     <button class="fm-item" data-furl="ecosystem.html"><span class="fm-ico">🦋</span><span class="fm-txt"><span class="fm-title">05 · 生态灵境夜舞</span><span class="fm-sub">太和飞檐光蝶 · 萤火与动态补光</span></span></button>
     <button class="fm-item" data-furl="galaxy.html"><span class="fm-ico">🪐</span><span class="fm-txt"><span class="fm-title">06 · 个人星系纪念馆</span><span class="fm-sub">6W 旋臂银河 · 水晶星泡与拍立得</span></span></button>
+    <button class="fm-item" data-furl="newyear.html"><span class="fm-ico">🎆</span><span class="fm-txt"><span class="fm-title">07 · 2027 跨年烟花许愿</span><span class="fm-sub">北京倒计时 · 物理烟花与孔明灯</span></span></button>
+    <button class="fm-item" data-furl="gift.html"><span class="fm-ico">💌</span><span class="fm-txt"><span class="fm-title">08 · 星尘盲盒祝福链接</span><span class="fm-sub">专属加密链接 · 点击拆封表白礼</span></span></button>
 </div>
 <div id="fusionOverlay"><iframe id="fusionFrame" allow="autoplay; fullscreen"></iframe></div>
 <script>
@@ -6413,6 +6416,13 @@ function bindMusicPillAvoidance() {
     setTimeout(syncMusicPillPos, 200);
     setTimeout(syncMusicPillPos, 1000);
 }
+</script>
+<script src="./video-recorder.js?v=20261230d"></script>
+<script>
+(function(){
+  const rb = document.getElementById('recordClipBtn');
+  if (rb) rb.addEventListener('click', () => { if (window.__lmRecorder) window.__lmRecorder.open(); });
+})();
 </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
 <script>

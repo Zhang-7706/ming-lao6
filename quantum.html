@@ -319,6 +319,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
+import { createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js';
+mountFusionNav('quantum');
+const PALACE_PBR = createPalacePBRSet();
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const PARTICLE_BUDGET = IS_MOBILE ? 32000 : 60000;
@@ -329,7 +333,7 @@ const MONUMENTS = {
     name: '故宫太和殿 · 重檐庑殿顶',
     url: './landmarks/forbidden.glb',
     scale: 1.0,
-    keepNode: n => n.startsWith('TaiheDian') || n.startsWith('Bal_') || n === 'ThreeHalls_3Tier_Terrace' || n.startsWith('ZhongheDian') || n.startsWith('BaoheDian'),
+    keepNode: n => n.startsWith('TaiheDian') || n.startsWith('Bal_') || n === 'ThreeHalls_3Tier_Terrace',
     pivot: [0, 17, 94],
     camOffset: [68, 25, 76],
     minDist: 28, maxDist: 380,
@@ -427,9 +431,9 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  IS_MOBILE ? 0.26 : 0.34,
-  0.36,
-  1.10
+  IS_MOBILE ? 0.20 : 0.24,
+  0.30,
+  1.18
 );
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
@@ -519,7 +523,7 @@ const sharedUniforms = {
   uScanDir: { value: new THREE.Vector3(0.76, 0.48, 0.44).normalize() },
   uCenter: { value: new THREE.Vector3(0, 17, 94) },
   uScanOffset: { value: 0 },
-  uBandWidth: { value: 2.2 },
+  uBandWidth: { value: 1.5 },
   uNoiseAmp: { value: 5.0 },
   uDissolveAmt: { value: 1.0 },
   uAudioPulse: { value: 0.0 },
@@ -533,10 +537,11 @@ const sharedUniforms = {
 function patchMaterialForQuantum(origMat, allowDissolve = true) {
   const mat = origMat.clone();
   mat.side = THREE.DoubleSide;
+  enhancePalaceMaterial(mat, PALACE_PBR);
   const mn = (mat.name || '').toLowerCase();
   if (mn.includes('white_marble') && mat.color) {
-    mat.color.multiplyScalar(0.72);
-    mat.roughness = Math.max(mat.roughness || 0.55, 0.65);
+    mat.color.multiplyScalar(0.78);
+    mat.roughness = 0.72;
   }
   if (!allowDissolve) return mat;
   mat.customProgramCacheKey = () => 'quantum-pbr-dissolve-v2';
@@ -585,10 +590,10 @@ function patchMaterialForQuantum(origMat, allowDissolve = true) {
         if (uDissolveAmt > 0.01) {
           float qBand = smoothstep(-uBandWidth * 1.15, 0.0, qEdge);
           float qHot = smoothstep(-uBandWidth * 0.32, 0.0, qEdge);
-          vec3 qCyan = vec3(0.10, 0.85, 1.0);
-          vec3 qGold = vec3(1.0, 0.84, 0.42);
-          vec3 qGlow = mix(qCyan, qGold, qHot) * (1.35 + uAudioPulse * 0.72);
-          totalEmissiveRadiance += qGlow * pow(qBand, 2.8);
+          vec3 qCyan = vec3(0.08, 0.86, 1.0);
+          vec3 qGold = vec3(1.0, 0.82, 0.34);
+          vec3 qGlow = mix(qCyan, qGold, qHot) * (1.15 + uAudioPulse * 0.45);
+          totalEmissiveRadiance += qGlow * pow(qBand, 4.2);
         }
       `);
   };
@@ -1296,7 +1301,8 @@ function animate() {
 
   // Audio-reactive pulse + EQ bars
   let pulse = 0;
-  const playing = activeAudio && !activeAudio.paused;
+  const sh = readSharedAudioPulse(0);
+  const playing = (activeAudio && !activeAudio.paused) || sh.playing;
   if (playing && analyser && (!isDefault || bgmConnected)) {
     analyser.getByteFrequencyData(freqData);
     let bass = 0;
@@ -1305,6 +1311,8 @@ function animate() {
     for (let b = 0; b < eqBars.length; b++) {
       eqBars[b].style.height = `${Math.max(3, Math.round((freqData[b * 5 + 1] / 255) * 11))}px`;
     }
+  } else if (sh.playing) {
+    pulse = sh.bass;
   } else if (playing) {
     pulse = 0.25 + 0.15 * Math.sin(t * 4.2);
     for (let b = 0; b < eqBars.length; b++) {

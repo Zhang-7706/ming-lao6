@@ -214,6 +214,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js';
+mountFusionNav('galaxy');
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const GALAXY_STARS = IS_MOBILE ? 30000 : 60000;
@@ -221,8 +223,8 @@ const GALAXY_STARS = IS_MOBILE ? 30000 : 60000;
 /* ==================== Crystal Memory Sphere Nodes ==================== */
 const NODES = [
   { id: 'eiffel',    label: '🗼 埃菲尔', title: '巴黎 · 埃菲尔铁塔', desc: '1:1 熟铁桁架水晶微缩馆，可进入时空门或实景漫游。', url: './landmarks/eiffel.glb', targetUrl: 'quantum.html', pos: [-9.6, 1.2, 8.2], r: 3.0, fit: 4.3, tint: 0xffd288, hideDistrict: true },
-  { id: 'island',    label: '🏯 雪夜故宫', title: '雪夜紫禁 · 浮空宫城', desc: 'Blender 雪夜紫禁浮空岛，点击进入音乐活体剧场。', url: './assets/theater_forbidden_island.glb', targetUrl: 'theater.html', pos: [0.0, 1.6, 1.0], r: 3.3, fit: 4.7, tint: 0x8ef2ff },
-  { id: 'heart',     label: '💗 玫瑰心', title: '水晶黑曜石 · 玫瑰心脏', desc: '24K 金脉琉璃雕塑，点击进入星尘作画沙盘。', url: './assets/stardust_heart_rose.glb', targetUrl: 'stardust.html', pos: [8.8, 2.0, -5.0], r: 2.6, fit: 3.7, tint: 0xffa0cc },
+  { id: 'island',    label: '🏯 雪夜故宫', title: '雪夜紫禁 · 浮空宫城', desc: 'Blender 雪夜紫禁浮空岛，点击进入音乐活体剧场。', url: './assets/theater_forbidden_island.glb?v=2', targetUrl: 'theater.html', pos: [0.0, 1.6, 1.0], r: 3.3, fit: 4.7, tint: 0x8ef2ff },
+  { id: 'heart',     label: '💗 玫瑰心', title: '水晶黑曜石 · 玫瑰心脏', desc: '24K 金脉琉璃雕塑，点击进入星尘作画沙盘。', url: './assets/stardust_heart_rose.glb?v=2', targetUrl: 'stardust.html', pos: [8.8, 2.0, -5.0], r: 2.6, fit: 3.7, tint: 0xffa0cc },
   { id: 'ferris',    label: '🎡 摩天轮', title: '伦敦眼 · 3D 相册馆', desc: '旋转摩天轮纪念相册场景，挂载你的专属回忆。', url: './assets/album_ferris_wheel.glb', targetUrl: 'index.html', pos: [12.0, 1.0, 4.2], r: 2.8, fit: 4.1, tint: 0xe6c8ff },
   { id: 'lotus',     label: '🪷 琉璃莲', title: '琉璃星环 · 三重莲台', desc: '36 片双曲冰蓝莲瓣与星轨金环，点击进入塑像馆。', url: './assets/stardust_lotus_orb.glb', targetUrl: 'stardust.html', pos: [-11.8, 0.4, -3.2], r: 2.6, fit: 3.5, tint: 0x9ee8ff },
   { id: 'butterfly', label: '🦋 灵蝶', title: '幻彩琉璃 · 金脉灵蝶', desc: '点击进入太和殿夜间灵蝶涌动生态灵境。', url: './assets/stardust_butterfly_prism.glb', targetUrl: 'ecosystem.html', pos: [4.2, 0.6, 9.8], r: 2.3, fit: 3.2, tint: 0xffe49c },
@@ -351,20 +353,32 @@ galaxyGroup.add(galaxyPoints);
 
 // Luminous rose-gold & sapphire galactic core glow disc
 const coreDisc = new THREE.Mesh(
-  new THREE.PlaneGeometry(46, 46),
+  new THREE.PlaneGeometry(66, 66),
   new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
       varying vec2 vUv;
+      float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y);
+      }
+      float fbm(vec2 p) { float v=0.0, a=0.5; for(int i=0;i<4;i++){v+=a*n2(p);p*=2.06;a*=0.5;} return v; }
       void main() {
         vec2 c = vUv * 2.0 - 1.0;
         float r = length(c);
         float a = atan(c.y, c.x);
-        float arms = pow(sin(a * 4.0 - r * 7.8) * 0.5 + 0.5, 1.8);
-        float glow = exp(-r * 2.8) * (0.65 + 0.45 * arms) * (1.0 - smoothstep(0.65, 1.0, r));
-        vec3 col = mix(vec3(0.45, 0.62, 1.0), vec3(1.0, 0.78, 0.66), exp(-r * 3.8));
-        gl_FragColor = vec4(col, glow * 0.52);
+        float swirl = a - r * 5.8;
+        float n = fbm(vec2(cos(swirl), sin(swirl)) * 2.2 + c * 2.4);
+        float arms = pow(sin(a * 4.0 - r * 8.2 + n * 1.4) * 0.5 + 0.5, 1.6);
+        float cloud = (0.35 + 0.65 * n) * (0.35 + 0.65 * arms) * exp(-r * 2.05) * (1.0 - smoothstep(0.68, 1.0, r));
+        vec3 outer = vec3(0.28, 0.44, 0.92);
+        vec3 mid = vec3(0.88, 0.60, 0.72);
+        vec3 inner = vec3(1.0, 0.90, 0.74);
+        vec3 col = mix(outer, mid, smoothstep(0.75, 0.25, r));
+        col = mix(col, inner, exp(-r * 4.2));
+        gl_FragColor = vec4(col, cloud * 0.62);
       }
     `
   })
@@ -466,7 +480,10 @@ NODES.forEach(cfg => {
           let nm = (o.name || '').toLowerCase();
           let p = o.parent;
           while (p && p !== model) { nm += ' ' + (p.name || '').toLowerCase(); p = p.parent; }
-          if (nm.includes('district')) o.visible = false;
+          const bb = new THREE.Box3().setFromObject(o);
+          const bs = bb.getSize(new THREE.Vector3());
+          const flatGround = (bs.y < Math.max(bs.x, bs.z) * 0.08 && Math.max(bs.x, bs.z) > 20);
+          if (nm.includes('district') || (cfg.id === 'pyramid' && flatGround)) o.visible = false;
         }
       });
     }
@@ -606,7 +623,7 @@ function resetOverview() {
 }
 
 document.getElementById('enterNodeBtn').addEventListener('click', () => {
-  if (activeFocus && activeFocus.targetUrl) window.location.href = activeFocus.targetUrl;
+  if (activeFocus && activeFocus.targetUrl) navigateFusion(activeFocus.targetUrl);
 });
 document.getElementById('resetViewBtn').addEventListener('click', resetOverview);
 document.getElementById('overviewBtn').addEventListener('click', resetOverview);
@@ -711,12 +728,15 @@ function animate() {
   galUniforms.uTime.value = t;
 
   let pulse = 0;
-  const playing = activeAudio && !activeAudio.paused;
+  const sh = readSharedAudioPulse(0);
+  const playing = (activeAudio && !activeAudio.paused) || sh.playing;
   if (playing && analyser && (!isDefault || bgmConnected)) {
     analyser.getByteFrequencyData(freqData);
     let b = 0; for (let i = 0; i < 10; i++) b += freqData[i];
     pulse = Math.pow(b / 10 / 255, 1.15);
     for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${Math.max(3, Math.round((freqData[i * 5 + 1] / 255) * 11))}px`;
+  } else if (sh.playing) {
+    pulse = sh.bass;
   } else if (playing) {
     pulse = 0.25 + 0.14 * Math.sin(t * 4.2);
     for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + i * 1.4)) * 7)}px`;

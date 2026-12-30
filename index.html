@@ -1001,6 +1001,79 @@ body.mode-mobile .modal-input {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* === 融合工坊折叠导航菜单 & 无缝持久音乐覆盖层 === */
+#fusionMenu {
+    position: fixed;
+    top: calc(64px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px) scale(0.98);
+    z-index: 950;
+    width: min(328px, calc(100vw - 24px));
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(8, 12, 24, 0.92);
+    border: 1px solid rgba(130, 210, 255, 0.34);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 18px 52px rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22,1,0.36,1), visibility 0.2s;
+}
+#fusionMenu.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0) scale(1);
+}
+.fm-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.03);
+    color: #f3f7ff;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s, border-color 0.15s;
+}
+.fm-item:hover {
+    background: rgba(96, 198, 255, 0.16);
+    border-color: rgba(128, 216, 255, 0.38);
+}
+.fm-ico {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 16px; flex-shrink: 0;
+}
+.fm-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fm-title { font-size: 12.5px; font-weight: 600; color: #fff; }
+.fm-sub { font-size: 10px; color: rgba(202, 218, 240, 0.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#fusionOverlay {
+    position: fixed; inset: 0; z-index: 1200;
+    background: #03050d;
+    display: none;
+}
+#fusionOverlay.active { display: block; }
+#fusionFrame {
+    width: 100%; height: 100%; border: 0; display: block; background: #03050d;
+}
+#fusionMenuBtn {
+    background: linear-gradient(135deg, rgba(56,220,255,0.28), rgba(245,198,108,0.26)) !important;
+    border-color: rgba(142,226,255,0.78) !important;
+    color: #fff6e0 !important;
+    font-weight: 600 !important;
+}
+
 </style>
 </head>
 <body>
@@ -1086,18 +1159,13 @@ body.mode-mobile .modal-input {
 <!-- 主控交互界面 -->
 <div class="ui-layer" id="ui">
     <div class="top-bar">
-        <button id="backLifeBtn" onclick="window.location.href='life-lines.html'">← 返回星轨</button>
+        <button id="backLifeBtn" onclick="try{sessionStorage.setItem('lm_intro_done','1');}catch(e){}window.location.href='life-lines.html'">← 返回星轨</button>
         <label for="imageInput" class="ui-btn" id="uploadImgBtn">📸 传图</label>
         <label for="videoInput" class="ui-btn" id="uploadVidBtn">🎥 视频</label>
         <label for="audioInput" class="ui-btn" id="uploadAudioBtn">🎵 本地音乐</label>
         <button id="albumModeBtn">🎄 3D相册</button>
         <button id="landmarkModeBtn">🏛️ 著名建筑</button>
-        <button id="quantumModeBtn" onclick="window.location.href='quantum.html'" style="background: linear-gradient(135deg, rgba(56,232,255,0.24), rgba(245,201,106,0.22)); border-color: rgba(94,224,255,0.68); color: #e2f9ff;">⚡ 量子解构</button>
-        <button id="stardustModeBtn" onclick="window.location.href='stardust.html'" style="background: linear-gradient(135deg, rgba(255,196,118,0.24), rgba(255,122,188,0.22)); border-color: rgba(255,204,148,0.68); color: #fff1dc;">✨ 星尘塑像</button>
-        <button id="theaterModeBtn" onclick="window.location.href='theater.html'" style="background: linear-gradient(135deg, rgba(64,232,186,0.24), rgba(255,210,110,0.22)); border-color: rgba(102,248,210,0.68); color: #e8fff9;">🎵 音乐剧场</button>
-        <button id="portalModeBtn" onclick="window.location.href='portal.html'" style="background: linear-gradient(135deg, rgba(255,162,54,0.26), rgba(62,226,255,0.24)); border-color: rgba(255,198,112,0.72); color: #fff1dc;">🌀 时空门</button>
-        <button id="ecosystemModeBtn" onclick="window.location.href='ecosystem.html'" style="background: linear-gradient(135deg, rgba(255,210,104,0.24), rgba(114,240,255,0.22)); border-color: rgba(255,224,142,0.72); color: #fff6de;">🦋 生态灵境</button>
-        <button id="galaxyModeBtn" onclick="window.location.href='galaxy.html'" style="background: linear-gradient(135deg, rgba(235,178,186,0.28), rgba(140,228,255,0.24)); border-color: rgba(230,200,235,0.75); color: #fff5fb;">🪐 星系馆</button>
+        <button id="fusionMenuBtn" title="展开 6 大 Blender+Three.js+粒子融合工坊">✨ 融合工坊 ▾</button>
         <button id="gestureToggleBtn">👋 手势控</button>
         <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
         <button id="toggleUiBtn">👁️ 隐藏UI</button>
@@ -2620,7 +2688,18 @@ function startApp() {
         loadFavorites();
         bindEvents();
 
-        setTimeout(() => { dom.intro.classList.add('hidden'); dom.ui.classList.add('visible'); }, 5000);
+        const skipIntro = (() => { try { return sessionStorage.getItem('lm_intro_done') === '1'; } catch (e) { return false; } })();
+        if (skipIntro) {
+            dom.intro.style.display = 'none';
+            dom.intro.classList.add('hidden');
+            dom.ui.classList.add('visible');
+        } else {
+            setTimeout(() => {
+                dom.intro.classList.add('hidden');
+                dom.ui.classList.add('visible');
+                try { sessionStorage.setItem('lm_intro_done', '1'); } catch (e) {}
+            }, 5000);
+        }
         startDefaultBgm();
         animate();
     }
@@ -5304,6 +5383,10 @@ function startApp() {
         currentAudioEl = defaultBgmEl;
         defaultBgmEl.loop = true;
         defaultBgmEl.volume = 0.72;
+        try {
+            const st = parseFloat(sessionStorage.getItem('lm_bgm_time') || '0');
+            if (st > 0.5 && isFinite(st)) defaultBgmEl.currentTime = st;
+        } catch (e) {}
         if (!defaultBgmEl.dataset.bgmWired) {
             defaultBgmEl.dataset.bgmWired = '1';
             defaultBgmEl.addEventListener('play', () => {
@@ -5969,6 +6052,12 @@ function startApp() {
     function animate(now = performance.now()) {
         requestAnimationFrame(animate); MicroTween.update(now);
         const musicPlaying = !!(currentAudioEl && !currentAudioEl.paused);
+        if (window.__lmAudioBridge) {
+            window.__lmAudioBridge.playing = musicPlaying;
+            window.__lmAudioBridge.title = (dom.musicTitle && dom.musicTitle.innerText) || 'Dehors · Jordann';
+            window.__lmAudioBridge.toggle = toggleMusicPlayback;
+            window.__lmAudioBridge.triggerUpload = () => dom.audioInput && dom.audioInput.click();
+        }
         const usingRealAnalyser = !!(audioAnalyser && musicPlaying && (!isDefaultBgm || defaultBgmConnected));
         if (usingRealAnalyser) {
             audioAnalyser.getByteFrequencyData(audioDataArray);
@@ -5993,12 +6082,26 @@ function startApp() {
                 }
             }
             for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;
+            if (window.__lmAudioBridge) {
+                let bs = 0, ms = 0;
+                for (let k = 0; k < 10; k++) bs += audioDataArray[k];
+                for (let k = 10; k < 28; k++) ms += audioDataArray[k];
+                window.__lmAudioBridge.bass = Math.pow(bs / 10 / 255, 1.15);
+                window.__lmAudioBridge.mid = Math.pow(ms / 18 / 255, 1.1);
+                window.__lmAudioBridge.eq = [audioDataArray[2]/255, audioDataArray[10]/255, audioDataArray[20]/255];
+                window.__lmAudioBridge.freq = audioDataArray;
+            }
         } else if (musicPlaying) {
             audioBassIntensity = 1.0;
             audioHighIntensity = 1.0;
             const eqT = now * 0.008;
             for (let b = 0; b < dom.eqBars.length; b++) {
                 dom.eqBars[b].style.height = `${4 + Math.round((0.5 + 0.5 * Math.sin(eqT + b * 1.35)) * 8)}px`;
+            }
+            if (window.__lmAudioBridge) {
+                const p = 0.28 + 0.16 * Math.sin(now * 0.004);
+                window.__lmAudioBridge.bass = p; window.__lmAudioBridge.mid = p * 0.85;
+                window.__lmAudioBridge.eq = [0.4 + 0.35*Math.sin(eqT), 0.4 + 0.35*Math.sin(eqT+1.3), 0.4 + 0.35*Math.sin(eqT+2.6)];
             }
         } else {
             audioBassIntensity = 1.0;
@@ -6212,12 +6315,114 @@ function startApp() {
             if (starField && starField.visible) { starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale; }
             if (particles.visible) { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
         }
-        if (params.showTrail && params.mode !== 'album') { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
-        renderer.render(scene, camera);
+        if (!window.__lmFusionActive) {
+            if (params.showTrail && params.mode !== 'album') { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
+            renderer.render(scene, camera);
+        }
     }
 
     initScene();
 }
 </script>
+
+<div id="fusionMenu">
+    <button class="fm-item" data-furl="quantum.html"><span class="fm-ico">⚡</span><span class="fm-txt"><span class="fm-title">01 · 量子建筑解构工坊</span><span class="fm-sub">实景切片 · 蓝图连线 · 6W 粒子重组</span></span></button>
+    <button class="fm-item" data-furl="stardust.html"><span class="fm-ico">✨</span><span class="fm-txt"><span class="fm-title">02 · 星尘造梦沙盘塑像</span><span class="fm-sub">水晶黑曜玫瑰心 · 手绘星尘缠绕</span></span></button>
+    <button class="fm-item" data-furl="theater.html"><span class="fm-ico">🎵</span><span class="fm-txt"><span class="fm-title">03 · 音乐活体微型剧场</span><span class="fm-sub">雪夜故宫浮空岛 · FFT 声波与极光</span></span></button>
+    <button class="fm-item" data-furl="portal.html"><span class="fm-ico">🌀</span><span class="fm-txt"><span class="fm-title">04 · 时空穿越大门</span><span class="fm-sub">双旋火焰涡流环 · 双世界实时视差</span></span></button>
+    <button class="fm-item" data-furl="ecosystem.html"><span class="fm-ico">🦋</span><span class="fm-txt"><span class="fm-title">05 · 生态灵境夜舞</span><span class="fm-sub">太和飞檐光蝶 · 萤火与动态补光</span></span></button>
+    <button class="fm-item" data-furl="galaxy.html"><span class="fm-ico">🪐</span><span class="fm-txt"><span class="fm-title">06 · 个人星系纪念馆</span><span class="fm-sub">6W 旋臂银河 · 水晶星泡与拍立得</span></span></button>
+</div>
+<div id="fusionOverlay"><iframe id="fusionFrame" allow="autoplay; fullscreen"></iframe></div>
+<script>
+(() => {
+    window.__lmShell = true;
+    window.__lmFusionActive = false;
+    window.__lmAudioBridge = { playing: false, bass: 0, mid: 0, eq: [0.3, 0.3, 0.3], freq: null, title: 'Dehors · Jordann', toggle: () => {}, triggerUpload: () => {} };
+
+    const menu = document.getElementById('fusionMenu');
+    const menuBtn = document.getElementById('fusionMenuBtn');
+    const overlay = document.getElementById('fusionOverlay');
+    const frame = document.getElementById('fusionFrame');
+    let fStack = [];
+
+    function setOverlay(url) {
+        if (!url) {
+            overlay.classList.remove('active');
+            frame.src = 'about:blank';
+            window.__lmFusionActive = false;
+        } else {
+            const sep = url.includes('?') ? '&' : '?';
+            window.__lmFusionActive = true;
+            overlay.classList.add('active');
+            frame.src = url + sep + 'embed=1';
+        }
+    }
+
+    window.openFusionMode = function(url, fromPop = false) {
+        menu.classList.remove('open');
+        if (fStack[fStack.length - 1] === url) return;
+        fStack.push(url);
+        if (!fromPop) {
+            try { history.pushState({ lmFusion: url, stack: [...fStack] }, '', '#' + url.replace('.html', '')); } catch (e) {}
+        }
+        setOverlay(url);
+    };
+
+    window.lmGoBack = function() {
+        if (fStack.length > 0) {
+            fStack.pop();
+            const prev = fStack.length > 0 ? fStack[fStack.length - 1] : null;
+            setOverlay(prev);
+            try { history.replaceState({ lmFusion: prev, stack: [...fStack] }, '', prev ? '#' + prev.replace('.html', '') : location.pathname + location.search); } catch (e) {}
+        } else {
+            setOverlay(null);
+        }
+    };
+
+    window.closeAllFusionModes = function() {
+        fStack = [];
+        setOverlay(null);
+        try { history.replaceState({ lmFusion: null, stack: [] }, '', location.pathname + location.search); } catch (e) {}
+    };
+
+    window.addEventListener('popstate', e => {
+        const st = e.state;
+        if (st && Array.isArray(st.stack)) {
+            fStack = [...st.stack];
+            setOverlay(fStack.length ? fStack[fStack.length - 1] : null);
+        } else {
+            fStack = [];
+            setOverlay(null);
+        }
+    });
+
+    if (menuBtn) {
+        menuBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            menu.classList.toggle('open');
+        });
+    }
+    document.addEventListener('click', e => {
+        if (!menu.contains(e.target) && e.target !== menuBtn) menu.classList.remove('open');
+    });
+    menu.querySelectorAll('[data-furl]').forEach(b => {
+        b.addEventListener('click', () => window.openFusionMode(b.dataset.furl));
+    });
+
+    // Save audio playback position continuously so even returning from external pages resumes smoothly!
+    window.addEventListener('pagehide', () => {
+        try {
+            const a = document.getElementById('defaultBgm');
+            if (a) {
+                sessionStorage.setItem('lm_bgm_time', String(a.currentTime || 0));
+                sessionStorage.setItem('lm_bgm_paused', a.paused ? '1' : '0');
+            }
+            sessionStorage.setItem('lm_intro_done', '1');
+        } catch (e) {}
+    });
+})();
+</script>
+
 </body>
 </html>

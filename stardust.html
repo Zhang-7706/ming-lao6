@@ -240,6 +240,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
+mountFusionNav('stardust');
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const RIBBON_PARTICLES = IS_MOBILE ? 9000 : 16000;
@@ -256,7 +258,7 @@ let curPal = PALETTES.goldrose;
 const SCULPTURES = {
   heart_rose: {
     name: '水晶黑曜石 · 玫瑰心脏',
-    url: './assets/stardust_heart_rose.glb',
+    url: './assets/stardust_heart_rose.glb?v=2',
     scale: 1.0,
     camPos: [0.6, 0.35, 5.1],
     target: [0, 0.08, 0],
@@ -421,31 +423,58 @@ function makeLuxuryMaterial(orig) {
     });
     return m;
   }
+  const mkCrystalShader = (coreHex, rimHex, specStr, opac) => new THREE.ShaderMaterial({
+    uniforms: {
+      uCore: { value: new THREE.Color(coreHex) },
+      uRim: { value: new THREE.Color(rimHex) },
+      uSpec: { value: specStr },
+      uOpac: { value: opac },
+      uTime: ribbonUniforms.uTime
+    },
+    vertexShader: `
+      varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main() {
+        vP = position;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uCore; uniform vec3 uRim; uniform float uSpec; uniform float uOpac; uniform float uTime;
+      varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main() {
+        vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(vV);
+        float ndv = abs(dot(N, V));
+        float fres = pow(1.0 - ndv, 2.3);
+        float innerRim = pow(1.0 - ndv, 1.15);
+        vec3 L1 = normalize(vec3(0.65, 0.72, 0.80));
+        vec3 L2 = normalize(vec3(-0.78, 0.35, 0.45));
+        float sp1 = pow(max(0.0, dot(reflect(-L1, N), V)), 42.0);
+        float sp2 = pow(max(0.0, dot(reflect(-L2, N), V)), 26.0);
+        // Subtle blue-violet internal glass caustic shimmer!
+        float caust = 0.5 + 0.5 * sin(vP.x * 6.0 + vP.y * 7.5 + uTime * 0.9) * cos(vP.z * 5.0 - uTime * 0.7);
+        vec3 col = uCore * (0.28 + 0.42 * caust * (1.0 - ndv))
+                 + uRim * (fres * 1.65 + innerRim * 0.25)
+                 + vec3(1.0, 0.94, 0.86) * sp1 * uSpec
+                 + vec3(0.55, 0.88, 1.0) * sp2 * uSpec * 0.65;
+        float a = clamp(uOpac + fres * 0.58 + sp1 * 0.45, 0.0, 0.94);
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+    transparent: true, depthWrite: nm.includes('heart'), side: THREE.DoubleSide
+  });
   if (nm.includes('rose')) {
-    const m = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x9a82b4),
-      metalness: 0.20, roughness: 0.14, ior: 1.56,
-      clearcoat: 1.0, clearcoatRoughness: 0.06,
-      iridescence: 0.85, iridescenceIOR: 1.38,
-      emissive: new THREE.Color(0x281538), emissiveIntensity: 0.16,
-      transparent: true, opacity: 0.78, depthWrite: false,
-      envMapIntensity: 1.15, side: THREE.DoubleSide
-    });
+    const m = mkCrystalShader(0x28243c, 0xc8c0ea, 1.05, 0.42);
     glassMats.push(m);
     return m;
   }
-  // Default obsidian-crystal glass (heart, lotus petals, butterfly wings!)
   const isWingOrPetal = nm.includes('wing') || nm.includes('petal');
-  const m = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(isWingOrPetal ? 0x6ba2d8 : 0x1b213d),
-    metalness: 0.24, roughness: isWingOrPetal ? 0.12 : 0.08, ior: 1.62,
-    clearcoat: 1.0, clearcoatRoughness: 0.05,
-    iridescence: 0.88, iridescenceIOR: 1.42,
-    emissive: new THREE.Color(isWingOrPetal ? 0x142648 : 0x151332),
-    emissiveIntensity: isWingOrPetal ? 0.16 : 0.22,
-    transparent: true, opacity: isWingOrPetal ? 0.62 : 0.78,
-    depthWrite: false, envMapIntensity: isWingOrPetal ? 1.25 : 1.35, side: THREE.DoubleSide
-  });
+  const m = isWingOrPetal
+    ? mkCrystalShader(0x162b4d, 0x8ad8ff, 1.25, 0.34)
+    : mkCrystalShader(0x11152c, 0x9ab4ff, 1.45, 0.62);
   glassMats.push(m);
   return m;
 }
@@ -561,10 +590,10 @@ function buildSilkRibbons() {
     }
     const curve = new THREE.CatmullRomCurve3(pts);
     const tube = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 140, 0.0085, 6, false),
+      new THREE.TubeGeometry(curve, 160, 0.0042, 6, false),
       new THREE.MeshBasicMaterial({
         color: strand === 0 ? curPal.c1 : (strand === 1 ? curPal.c2 : curPal.c3),
-        transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false
+        transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false
       })
     );
     tube.userData.strand = strand;
@@ -976,12 +1005,15 @@ function animate() {
   ribbonUniforms.uTime.value = t;
 
   let pulse = 0;
-  const playing = activeAudio && !activeAudio.paused;
+  const sh = readSharedAudioPulse(0);
+  const playing = (activeAudio && !activeAudio.paused) || sh.playing;
   if (playing && analyser && (!isDefault || bgmConnected)) {
     analyser.getByteFrequencyData(freqData);
     let bass = 0; for (let i = 0; i < 10; i++) bass += freqData[i];
     pulse = Math.pow(bass / 10 / 255, 1.15);
     for (let b = 0; b < eqBars.length; b++) eqBars[b].style.height = `${Math.max(3, Math.round((freqData[b * 5 + 1] / 255) * 11))}px`;
+  } else if (sh.playing) {
+    pulse = sh.bass;
   } else if (playing) {
     pulse = 0.25 + 0.14 * Math.sin(t * 4.2);
     for (let b = 0; b < eqBars.length; b++) eqBars[b].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + b * 1.4)) * 7)}px`;

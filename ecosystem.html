@@ -216,6 +216,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
+import { createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js';
+mountFusionNav('ecosystem');
+const PALACE_PBR = createPalacePBRSet();
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const BUTTERFLY_COUNT = IS_MOBILE ? 180 : 320;
@@ -286,7 +290,7 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  IS_MOBILE ? 0.22 : 0.26, 0.40, 1.08
+  IS_MOBILE ? 0.20 : 0.24, 0.36, 1.16
 );
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
@@ -337,9 +341,9 @@ scene.add(rim);
 
 // 3 REAL moving bounce PointLights riding straight inside the glowing swarm!
 const swarmLights = [
-  new THREE.PointLight(0xffc966, 65, 65, 1.9),
-  new THREE.PointLight(0x6eeaff, 48, 58, 1.9),
-  new THREE.PointLight(0xffd888, 58, 62, 1.9),
+  new THREE.PointLight(0xffc966, 18, 58, 2.2),
+  new THREE.PointLight(0x6eeaff, 14, 54, 2.2),
+  new THREE.PointLight(0xffd888, 16, 56, 2.2),
 ];
 swarmLights.forEach(l => scene.add(l));
 
@@ -386,7 +390,8 @@ function loadArch(key) {
       const geo = obj.geometry.clone(); geo.applyMatrix4(obj.matrixWorld);
       const mat = obj.material.clone();
       const mn = (mat.name || '').toLowerCase();
-      if (mn.includes('white_marble') || mn.includes('snow')) { mat.color.multiplyScalar(0.68); mat.roughness = 0.74; }
+      enhancePalaceMaterial(mat, PALACE_PBR);
+      if (mn.includes('white_marble') || mn.includes('snow')) { mat.color.multiplyScalar(0.66); mat.roughness = 0.78; }
       archGroup.add(new THREE.Mesh(geo, mat));
     });
     scene.add(archGroup);
@@ -536,7 +541,7 @@ function initSwarmForScene(cfg) {
       t: Math.random(),
       speed: 0.032 + Math.random() * 0.034,
       offset: new THREE.Vector3((Math.random() - 0.5) * 9 * sc, (Math.random() - 0.5) * 6 * sc, (Math.random() - 0.5) * 9 * sc),
-      scale: (0.68 + Math.random() * 0.82) * sc,
+      scale: (0.34 + Math.random() * 0.42) * sc,
       pos: new THREE.Vector3(),
       vel: new THREE.Vector3(1, 0, 0),
       scatterVel: new THREE.Vector3()
@@ -577,9 +582,21 @@ function initSwarmForScene(cfg) {
   trMat.size = (IS_MOBILE ? 0.92 : 0.78) * Math.max(0.28, sc);
   ffMat.size = (IS_MOBILE ? 1.55 : 1.38) * Math.max(0.32, sc);
 
+  // Rebuild silky gossamer stardust ribbon guide curve
+  if (scene.userData.ecoRibbon) {
+    scene.userData.ecoRibbon.geometry.dispose();
+    scene.userData.ecoRibbon.material.dispose();
+    scene.remove(scene.userData.ecoRibbon);
+  }
+  const ribGeo = new THREE.TubeGeometry(activeCurve, 140, Math.max(0.03, 0.22 * sc), 6, true);
+  const ribMat = new THREE.MeshBasicMaterial({ color: 0xffd882, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ribMesh = new THREE.Mesh(ribGeo, ribMat);
+  scene.add(ribMesh);
+  scene.userData.ecoRibbon = ribMesh;
+
   // Scale dynamic bounce light radius to scene
   const lr = 65 * Math.max(0.18, sc);
-  const li = sc < 0.4 ? 5.5 : 65;
+  const li = sc < 0.4 ? 2.8 : 18;
   swarmLights.forEach((l, i) => { l.distance = lr; l.intensity = i === 1 ? li * 0.72 : li; });
 }
 
@@ -714,12 +731,15 @@ function animate() {
   swarmUniforms.uTime.value = t;
 
   let pulse = 0;
-  const playing = activeAudio && !activeAudio.paused;
+  const sh = readSharedAudioPulse(0);
+  const playing = (activeAudio && !activeAudio.paused) || sh.playing;
   if (playing && analyser && (!isDefault || bgmConnected)) {
     analyser.getByteFrequencyData(freqData);
     let b = 0; for (let i = 0; i < 10; i++) b += freqData[i];
     pulse = Math.pow(b / 10 / 255, 1.15);
     for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${Math.max(3, Math.round((freqData[i * 5 + 1] / 255) * 11))}px`;
+  } else if (sh.playing) {
+    pulse = sh.bass;
   } else if (playing) {
     pulse = 0.25 + 0.14 * Math.sin(t * 4.2);
     for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + i * 1.4)) * 7)}px`;
@@ -762,10 +782,11 @@ function animate() {
     activeMesh.instanceMatrix.needsUpdate = true;
 
     // Move real dynamic bounce lights right along the densest swarm arcs!
-    const baseI = sc < 0.4 ? 5.5 : 65;
+    const baseI = sc < 0.4 ? 2.4 : 10;
     swarmLights.forEach((l, li) => {
       const lt = (t * 0.055 + li / 3.0) % 1.0;
       activeCurve.getPointAt(lt, l.position);
+      l.position.z += 10.5 * Math.max(0.18, sc);
       l.intensity = (li === 1 ? baseI * 0.75 : baseI) * (0.85 + swarmUniforms.uPulse.value * 0.55);
     });
 

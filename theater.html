@@ -215,6 +215,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
+import { createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js';
+mountFusionNav('theater');
+const PALACE_PBR = createPalacePBRSet();
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const WEATHER_COUNT = IS_MOBILE ? 2400 : 4200;
@@ -337,7 +341,7 @@ const windowMats = [];
 const lanternMats = [];
 
 const loader = new GLTFLoader();
-loader.load('./assets/theater_forbidden_island.glb', gltf => {
+loader.load('./assets/theater_forbidden_island.glb?v=2', gltf => {
   const root = gltf.scene;
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
@@ -347,6 +351,8 @@ loader.load('./assets/theater_forbidden_island.glb', gltf => {
         color: 0x0b1f38, metalness: 0.25, roughness: 0.08,
         clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 2.0
       });
+    } else if (nm.includes('redwalls') || nm.includes('vermilion')) {
+      o.material.map = PALACE_PBR.wood.map; o.material.bumpMap = PALACE_PBR.wood.bumpMap; o.material.bumpScale = 0.04; o.material.roughness = 0.45;
     } else if (nm.includes('goldroof')) {
       o.material = new THREE.MeshStandardMaterial({
         color: 0xe6ad38, metalness: 0.62, roughness: 0.22, envMapIntensity: 1.3
@@ -467,37 +473,38 @@ function buildAuroraRibbon(turns, startR, endR, baseH, maxH, heightBand, phase) 
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
     uniforms: auroraUniforms,
     vertexShader: `
-      varying vec2 vUv;
-      uniform float uTime;
-      uniform float uPulse;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      uniform float uTime; uniform float uPulse;
       void main() {
         vUv = uv;
         vec3 p = position;
-        float sway = sin(uv.x * 16.0 - uTime * 1.15) * 0.24;
-        p.x += sway * (0.4 + uv.y);
-        p.z += cos(uv.x * 12.0 + uTime * 0.9) * 0.22 * (0.4 + uv.y);
-        p.y += sin(uv.x * 20.0 + uTime * 1.4) * 0.14 + uv.y * uPulse * 0.65;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        p.x += sin(uv.x * 14.0 - uTime * 1.1) * 0.28 * (0.4 + uv.y);
+        p.z += cos(uv.x * 11.0 + uTime * 0.85) * 0.24 * (0.4 + uv.y);
+        p.y += sin(uv.x * 18.0 + uTime * 1.35) * 0.16 + uv.y * uPulse * 0.55;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: `
-      varying vec2 vUv;
-      uniform float uTime;
-      uniform float uPulse;
-      uniform vec3 uColA;
-      uniform vec3 uColB;
-      uniform vec3 uColC;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      uniform float uTime; uniform float uPulse; uniform vec3 uColA; uniform vec3 uColB; uniform vec3 uColC;
       void main() {
-        float endFade = smoothstep(0.0, 0.20, vUv.x) * smoothstep(1.0, 0.76, vUv.x);
-        float vFade = pow(smoothstep(0.0, 0.36, vUv.y) * smoothstep(1.0, 0.56, vUv.y), 1.7);
-        float streaks = 0.45 + 0.55 * pow(sin(vUv.x * 58.0 - uTime * 2.0) * 0.5 + 0.5, 1.5) * (0.55 + 0.45 * sin(vUv.x * 21.0 + uTime * 1.2));
+        float endFade = pow(smoothstep(0.0, 0.28, vUv.x) * smoothstep(1.0, 0.72, vUv.x), 2.0);
+        float vFade = pow(smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.42, vUv.y), 2.1);
+        float viewFade = pow(clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 1.35);
+        float ray1 = pow(sin(vUv.x * 62.0 - uTime * 1.9 + sin(vUv.x * 9.0) * 2.5) * 0.5 + 0.5, 2.2);
+        float ray2 = pow(sin(vUv.x * 29.0 + uTime * 1.2) * 0.5 + 0.5, 1.6);
+        float streaks = 0.22 + 0.78 * (ray1 * 0.6 + ray2 * 0.4);
         vec3 col = mix(uColA, uColB, vUv.y);
-        col = mix(col, uColC, smoothstep(0.45, 0.92, sin(vUv.x * 11.0 + uTime * 0.7) * 0.5 + 0.5) * 0.62);
-        float a = endFade * vFade * streaks * (0.36 + uPulse * 0.30);
-        gl_FragColor = vec4(col * (1.0 + uPulse * 0.48), a);
+        col = mix(col, uColC, pow(sin(vUv.x * 12.0 + uTime * 0.6) * 0.5 + 0.5, 2.0) * 0.65);
+        float a = endFade * vFade * viewFade * streaks * (0.42 + uPulse * 0.32);
+        gl_FragColor = vec4(col * (1.1 + uPulse * 0.45), a);
       }
     `,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
@@ -698,7 +705,8 @@ function animate() {
   auroraUniforms.uTime.value = t;
 
   let bass = 0, mid = 0;
-  const playing = activeAudio && !activeAudio.paused;
+  const sh = readSharedAudioPulse(0);
+  const playing = (activeAudio && !activeAudio.paused) || sh.playing;
   if (playing && analyser && (!isDefault || bgmConnected)) {
     analyser.getByteFrequencyData(freqData);
     for (let i = 0; i < FREQ_BINS; i++) freqTexData[i * 4] = freqData[i];
@@ -708,8 +716,11 @@ function animate() {
     bass = Math.pow(bass / 8 / 255, 1.15);
     mid = Math.pow(mid / 18 / 255, 1.1);
     for (let b = 0; b < eqBars.length; b++) eqBars[b].style.height = `${Math.max(3, Math.round((freqData[b * 5 + 1] / 255) * 11))}px`;
+  } else if (sh.playing && sh.freq) {
+    for (let i = 0; i < FREQ_BINS; i++) freqTexData[i * 4] = sh.freq[i % sh.freq.length] || 0;
+    freqTex.needsUpdate = true;
+    bass = sh.bass; mid = sh.mid;
   } else {
-    // Graceful organic breathing wave even before first audio unlock!
     const idle = playing ? 0.42 : 0.18;
     for (let i = 0; i < FREQ_BINS; i++) {
       freqTexData[i * 4] = Math.round((0.5 + 0.5 * Math.sin(t * 3.0 + i * 0.25)) * 255 * idle);

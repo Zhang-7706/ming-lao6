@@ -2318,6 +2318,7 @@
         btnExport.classList.remove('recording');
         btnExport.textContent = '导出4K视频';
         if (recorder && recorder.state !== 'inactive') {
+          try { if (typeof recorder.requestData === 'function') recorder.requestData(); } catch (e) {}
           recorder.stop();
         }
       }
@@ -2332,33 +2333,34 @@
           return;
         }
 
-        // Build 3840x2160 (4K 16:9) offscreen canvas
-        if (!exportCanvas) {
+        // Mobile-safe 1080p vs desktop 4K 16:9 offscreen canvas (avoids mobile encoder truncation!)
+        const isMobExp = /iphone|ipad|ipod|android|mobile/i.test(navigator.userAgent || '') || Math.min(window.innerWidth, window.innerHeight) < 600;
+        const ew = isMobExp ? 1920 : 3840;
+        const eh = isMobExp ? 1080 : 2160;
+        if (!exportCanvas || exportCanvas.width !== ew) {
           exportCanvas = document.createElement('canvas');
-          exportCanvas.width = 3840;
-          exportCanvas.height = 2160;
+          exportCanvas.width = ew;
+          exportCanvas.height = eh;
           exportCtx = exportCanvas.getContext('2d', { alpha: false });
-          exportNebula = buildNebulaBackdrop(3840, 2160);
+          exportNebula = buildNebulaBackdrop(ew, eh);
         }
 
         const stream = exportCanvas.captureStream(30);
+        let hasExpAudio = false;
         if (audioEnabled && audioDest) {
-          audioDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+          audioDest.stream.getAudioTracks().forEach(tr => { stream.addTrack(tr); hasExpAudio = true; });
         }
 
-        const mimeCandidates = [
-          'video/mp4;codecs=avc1',
-          'video/webm;codecs=vp9',
-          'video/webm;codecs=vp8',
-          'video/webm'
-        ];
+        const mimeCandidates = hasExpAudio
+          ? ['video/mp4;codecs=avc1.4D4028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+          : ['video/mp4;codecs=avc1.4D4028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
         const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
 
         recordedChunks = [];
         try {
           recorder = new MediaRecorder(stream, {
             mimeType: mimeType || undefined,
-            videoBitsPerSecond: 24_000_000 // 24 Mbps 4K UHD
+            videoBitsPerSecond: isMobExp ? 6_500_000 : 16_000_000
           });
         } catch (err) {
           recorder = new MediaRecorder(stream);
@@ -2367,14 +2369,18 @@
         recorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) recordedChunks.push(e.data);
         };
+        recorder.onerror = () => {
+          stopExport();
+        };
 
         recorder.onstop = () => {
+          try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
           const ext = (recorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
           const blob = new Blob(recordedChunks, { type: recorder.mimeType || 'video/webm' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `每个人都是轨迹-4K-16x9.${ext}`;
+          a.download = `每个人都是轨迹-${isMobExp ? '1080p' : '4K'}-16x9.${ext}`;
           document.body.appendChild(a);
           a.click();
           a.remove();

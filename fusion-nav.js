@@ -57,7 +57,17 @@ export function mountFusionNav(activeId) {
     .fn-title { font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; }
     .fn-sub { font-size: 10px; color: rgba(202, 216, 238, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .fn-sep { height: 1px; background: rgba(255,255,255,0.10); margin: 3px 6px; }
-    @media (max-width: 720px) { .fn-wrap { padding: 4px 6px; gap: 4px; } .fn-btn { padding: 5px 9px; font-size: 11px; } }
+    .fn-txt-short { display: none; }
+    @media (max-width: 720px) {
+      .fn-wrap { padding: 4px 5px; gap: 3px; top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); }
+      .fn-btn { padding: 5px 8px; font-size: 11px; gap: 3px; }
+      .fn-txt-long { display: none; }
+      .fn-txt-short { display: inline; }
+      .dock { width: calc(100vw - 16px) !important; max-width: calc(100vw - 16px) !important; box-sizing: border-box !important; overflow: hidden !important; padding: 7px 6px !important; }
+      .dock-row { flex-wrap: wrap !important; justify-content: center !important; gap: 5px !important; max-width: 100% !important; }
+      .dock-row > .btn, .dock-row > label.btn { padding: 5px 8px !important; font-size: 10.5px !important; flex-shrink: 0 !important; }
+      .info-badge { top: calc(56px + env(safe-area-inset-top, 0px)) !important; max-width: calc(100vw - 16px) !important; }
+    }
     /* Hide old cluttered left pill group inside top-bar when unified nav is mounted */
     .top-bar > .pill-group:first-child { visibility: hidden !important; pointer-events: none !important; width: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden !important; }
     body.hud-hidden .fn-wrap, body.hud-hidden .fn-menu { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -67,9 +77,9 @@ export function mountFusionNav(activeId) {
   const wrap = document.createElement('div');
   wrap.className = 'fn-wrap';
   wrap.innerHTML = `
-    <button class="fn-btn" id="fnBackBtn">← 返回上一页</button>
-    <button class="fn-btn menu-trigger" id="fnMenuBtn">✨ 融合工坊 ▾</button>
-    <button class="fn-btn" id="fnRecBtn" title="全局 4K / 最长 60 秒超清录制">🎬 录4K</button>
+    <button class="fn-btn" id="fnBackBtn"><span class="fn-txt-long">← 返回上一页</span><span class="fn-txt-short">← 返回</span></button>
+    <button class="fn-btn menu-trigger" id="fnMenuBtn"><span class="fn-txt-long">✨ 融合工坊 ▾</span><span class="fn-txt-short">✨ 工坊 ▾</span></button>
+    <button class="fn-btn" id="fnRecBtn" title="全局 4K / 无限制时长超清录制"><span class="fn-txt-long">🎬 录4K</span><span class="fn-txt-short">🎬 录</span></button>
   `;
   document.body.appendChild(wrap);
 

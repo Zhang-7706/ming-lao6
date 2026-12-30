@@ -2738,8 +2738,8 @@ function startApp() {
                 if (enabled) {
                     if (_savedDpr === null) _savedDpr = renderer.getPixelRatio();
                     const isMob = window.innerWidth < 768;
-                    const cap = isMob ? 2.0 : 2.75;
-                    const target = Math.min(cap, Math.max(window.devicePixelRatio || 1, boostFactor || 2.25));
+                    const cap = isMob ? 1.5 : 2.0;
+                    const target = Math.min(cap, Math.max(window.devicePixelRatio || 1, boostFactor || 1.85));
                     renderer.setPixelRatio(target);
                 } else if (_savedDpr !== null) {
                     renderer.setPixelRatio(_savedDpr);
@@ -6522,7 +6522,7 @@ function bindMusicPillAvoidance() {
     setTimeout(syncMusicPillPos, 1000);
 }
 </script>
-<script src="./video-recorder.js?v=20261231a"></script>
+<script src="./video-recorder.js?v=20261231b"></script>
 <script>
 (function(){
   const rb = document.getElementById('recordClipBtn');

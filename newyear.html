@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#03050c">
-<title>2027 跨年烟花与许愿孔明灯 · 力铭曜音镜</title>
-<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230d">
+<meta name="theme-color" content="#03060d">
+<title>2026 → 2027 跨年电影级星辰巨献 · 力铭曜音镜</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261230g">
 <script type="importmap">
 {
   "imports": {
@@ -16,730 +16,1526 @@
 </script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #02040a; color: #f6f2ea; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif; user-select: none; }
-  #nyCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
-
-  /* 顶部右侧操作区（左侧留给 fusion-nav 统一导航） */
-  .ny-right {
-    position: fixed;
-    top: calc(10px + env(safe-area-inset-top, 0px));
-    right: calc(10px + env(safe-area-inset-right, 0px));
-    z-index: 55;
-    display: flex;
-    gap: 6px;
-    align-items: center;
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+    background: #02050c; color: #f6f3ed;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
   }
-  .ny-pill {
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 214, 146, 0.36);
-    background: rgba(10, 12, 22, 0.72);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    color: #fff2d8;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.16s, border-color 0.16s, transform 0.12s;
-  }
-  .ny-pill:hover { background: rgba(255, 194, 96, 0.22); border-color: rgba(255, 220, 148, 0.72); }
-  .ny-pill:active { transform: scale(0.95); }
-  .ny-pill.active { background: rgba(255, 178, 72, 0.30); border-color: rgba(255, 226, 152, 0.88); }
+  #nyCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
 
-  /* 极简悬浮北京倒计时 */
-  #countdownBox {
-    position: fixed;
-    top: calc(64px + env(safe-area-inset-top, 0px));
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 40;
+  /* 顶部右侧简洁播控 */
+  .ny-top-r {
+    position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
+    z-index: 60; display: flex; gap: 6px; align-items: center;
+  }
+  .ny-btn {
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 224, 168, 0.30);
+    background: rgba(8, 12, 22, 0.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #f6efe0; font-size: 11.5px; cursor: pointer; white-space: nowrap; transition: all 0.16s;
+  }
+  .ny-btn:hover { background: rgba(255, 198, 112, 0.22); border-color: rgba(255, 228, 176, 0.72); }
+
+  /* 电影级居中/右侧文案叠层 */
+  .ny-title {
+    position: fixed; z-index: 35; pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
     text-align: center;
-    pointer-events: none;
-    transition: transform 0.6s cubic-bezier(0.22,1,0.36,1), opacity 0.5s ease;
   }
-  #countdownBox.big-ten { transform: translateX(-50%) scale(1.18); top: 26vh; }
-  .cd-label {
-    font-size: 11px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: rgba(255, 218, 154, 0.82);
-    margin-bottom: 4px;
-    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+  #txtAct1 {
+    left: 50%; top: 61%; transform: translateX(-50%);
+    font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    font-size: clamp(16px, 2.25vw, 28px); letter-spacing: 12px; padding-left: 12px;
+    color: rgba(212, 232, 244, 0.88);
+    text-shadow: 0 0 18px rgba(84, 198, 236, 0.45), 0 2px 10px rgba(0,0,0,0.85);
+    display: flex; align-items: center; gap: 18px; white-space: nowrap;
   }
-  .cd-time {
-    font-size: clamp(26px, 5vw, 48px);
-    font-weight: 700;
-    letter-spacing: 3px;
-    font-variant-numeric: tabular-nums;
-    background: linear-gradient(180deg, #fffdf8 0%, #ffd588 65%, #e89b44 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 20px rgba(255, 186, 82, 0.32));
+  #txtAct1::before, #txtAct1::after {
+    content: ''; width: clamp(32px, 6.5vw, 86px); height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(168, 218, 236, 0.65), transparent);
   }
-  .cd-sub {
-    font-size: 11px;
-    color: rgba(206, 222, 246, 0.68);
-    margin-top: 3px;
-    text-shadow: 0 1px 10px rgba(0,0,0,0.85);
-  }
-
-  /* 底部极简许愿发射栏 */
-  .ny-bottom {
-    position: fixed;
-    left: 50%;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    transform: translateX(-50%);
-    z-index: 50;
-    width: min(680px, calc(100vw - 20px));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-  .ny-palettes {
-    display: flex;
-    gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: 100%;
-    scrollbar-width: none;
-  }
-  .ny-palettes::-webkit-scrollbar { display: none; }
-  .pal-btn {
-    padding: 5px 11px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.16);
-    background: rgba(10, 12, 22, 0.66);
-    color: #eef3ff;
-    font-size: 11.5px;
-    cursor: pointer;
-    white-space: nowrap;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-  .pal-btn.active { border-color: rgba(255, 214, 126, 0.85); background: rgba(255, 188, 76, 0.24); color: #fff4d6; }
-  .wish-bar {
-    width: 100%;
-    display: flex;
-    gap: 7px;
-    padding: 6px 8px;
-    border-radius: 999px;
-    background: rgba(10, 12, 22, 0.78);
-    border: 1px solid rgba(255, 214, 142, 0.30);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
-  }
-  .wish-bar input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: #fff8eb;
-    font-size: 13px;
-    padding: 4px 10px;
-    outline: none;
-    user-select: text;
-    -webkit-user-select: text;
-  }
-  .wish-bar input::placeholder { color: rgba(220, 214, 200, 0.48); }
-  .wish-send {
-    padding: 8px 15px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 208, 124, 0.78);
-    background: linear-gradient(135deg, rgba(228, 118, 42, 0.88), rgba(246, 178, 72, 0.88));
-    color: #1c1004;
-    font-weight: 700;
-    font-size: 12.5px;
-    cursor: pointer;
+  #txtAct3 {
+    left: 59%; top: 44%; text-align: left; transform: translateY(-50%);
     white-space: nowrap;
   }
-  .wish-send:active { transform: scale(0.95); }
-
-  #nyToast {
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%) scale(0.95);
-    z-index: 80;
-    padding: 9px 18px;
-    border-radius: 999px;
-    background: rgba(14, 16, 28, 0.86);
-    border: 1px solid rgba(255, 216, 136, 0.48);
-    color: #fff2d4;
-    font-size: 13px;
+  #txtAct3 .cn {
+    font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    font-size: clamp(24px, 3.6vw, 48px); font-weight: 500; letter-spacing: 5px;
+    color: #f4f2ec;
+    text-shadow: 0 0 22px rgba(120, 208, 238, 0.38), 0 3px 16px rgba(0,0,0,0.72);
+    margin-bottom: 10px;
+  }
+  #txtAct3 .en {
+    font-size: clamp(9.5px, 1.05vw, 13.5px); letter-spacing: 5px;
+    color: rgba(248, 206, 138, 0.88);
+    text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+  }
+  #jiayouCanvas {
+    position: fixed; left: 50%; top: 55%; transform: translate(-50%, -50%);
+    z-index: 36; pointer-events: none; width: min(290px, 30vw); height: auto;
     opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s ease;
   }
-  #nyToast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* 极简电影底部时间轴（播放时自动半透明，不挡画面） */
+  .ny-dock {
+    position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); z-index: 55;
+    width: min(640px, calc(100vw - 20px));
+    padding: 7px 12px; border-radius: 16px;
+    background: rgba(6, 10, 18, 0.48); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    opacity: 0.42; transition: opacity 0.25s ease;
+  }
+  .ny-dock:hover, .ny-dock.pinned { opacity: 0.96; }
+  .ny-progress { position: relative; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.16); cursor: pointer; margin-bottom: 7px; }
+  .ny-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #62dcff, #ffd686, #ff8da8); }
+  .ny-chaps { display: flex; gap: 4px; justify-content: space-between; align-items: center; overflow-x: auto; scrollbar-width: none; }
+  .ny-chaps::-webkit-scrollbar { display: none; }
+  .chap {
+    padding: 3px 8px; border-radius: 999px; border: 0; background: transparent;
+    color: rgba(226, 236, 250, 0.72); font-size: 11px; cursor: pointer; white-space: nowrap; transition: all 0.15s;
+  }
+  .chap.active { background: rgba(255, 212, 134, 0.22); color: #fff2d2; font-weight: 600; }
+  .ny-time { font-size: 10.5px; color: rgba(220, 232, 248, 0.65); font-variant-numeric: tabular-nums; margin-left: 4px; white-space: nowrap; }
+
+  /* 许愿灯小弹窗 */
+  #wishPop {
+    position: fixed; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));
+    z-index: 65; display: none; gap: 6px; padding: 7px 9px; border-radius: 999px;
+    background: rgba(10, 14, 24, 0.88); border: 1px solid rgba(255, 212, 136, 0.45);
+    backdrop-filter: blur(14px);
+  }
+  #wishPop.open { display: flex; }
+  #wishPop input { border: 0; background: transparent; color: #fff; font-size: 12.5px; outline: none; width: 155px; padding: 2px 6px; user-select: text; -webkit-user-select: text; }
+  #wishPop button { padding: 5px 12px; border-radius: 999px; border: 0; background: linear-gradient(135deg,#e87b35,#f5b84d); color: #1a0f04; font-weight: 700; font-size: 11.5px; cursor: pointer; }
+
+  #nyLoader {
+    position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center;
+    background: #02050c; color: rgba(235, 244, 255, 0.86); font-size: 13px; letter-spacing: 2px;
+    transition: opacity 0.6s ease;
+  }
+  #nyLoader.hide { opacity: 0; pointer-events: none; }
 
   @media (max-width: 720px) {
-    .ny-right { gap: 4px; }
-    .ny-pill { padding: 5px 9px; font-size: 11px; }
-    #countdownBox { top: calc(56px + env(safe-area-inset-top, 0px)); }
-    .wish-send { padding: 7px 11px; font-size: 11.5px; }
+    #txtAct3 { left: 50%; top: 70%; transform: translate(-50%, -50%); text-align: center; }
+    .ny-top-r { gap: 4px; }
+    .ny-btn { padding: 5px 8px; font-size: 10.5px; }
+    .ny-dock { opacity: 0.78; }
   }
 </style>
 </head>
 <body>
+<div id="nyLoader">正在载入 2027 跨年电影引擎…</div>
 <canvas id="nyCanvas"></canvas>
 
-<div class="ny-right">
-  <button class="ny-pill active" id="autoBeatBtn" title="自动跟随背景音乐放烟花">🎵 自动烟花</button>
-  <button class="ny-pill" id="previewBtn" title="立即预演 2027 跨年 10 秒倒计时与终场大秀">🎬 预演跨年</button>
+<div class="ny-top-r">
+  <button class="ny-btn" id="playBtn">⏸ 暂停</button>
+  <button class="ny-btn" id="replayBtn">🔁 重播</button>
+  <button class="ny-btn" id="wishToggleBtn">🏮 许愿灯</button>
 </div>
 
-<div id="countdownBox">
-  <div class="cd-label" id="cdLabel">距离 2027 新年（北京时间）</div>
-  <div class="cd-time" id="cdTime">--:--:--</div>
-  <div class="cd-sub" id="cdSub">轻触夜空任意位置发射烟花 · 写下心愿放飞孔明灯</div>
+<div class="ny-title" id="txtAct1">即将结束</div>
+<div class="ny-title" id="txtAct3">
+  <div class="cn">这一年，辛苦了。</div>
+  <div class="en">YOU MADE IT THIS FAR</div>
+</div>
+<canvas id="jiayouCanvas" width="760" height="320"></canvas>
+
+<div id="wishPop">
+  <input id="wishInput" maxlength="14" placeholder="写下 2027 心愿…">
+  <button id="wishSendBtn">放飞</button>
 </div>
 
-<div class="ny-bottom">
-  <div class="ny-palettes">
-    <button class="pal-btn active" data-pal="gold">✨ 香槟流金</button>
-    <button class="pal-btn" data-pal="sakura">🌸 绯樱星芒</button>
-    <button class="pal-btn" data-pal="ice">💎 冰蓝锦菊</button>
-    <button class="pal-btn" data-pal="jade">🌿 翡翠流火</button>
-    <button class="pal-btn" data-pal="mix">🌈 盛世混彩</button>
+<div class="ny-dock" id="nyDock">
+  <div class="ny-progress" id="nyProgress"><div class="ny-fill" id="nyFill"></div></div>
+  <div class="ny-chaps">
+    <button class="chap active" data-t="0">01 · 2026湖镜</button>
+    <button class="chap" data-t="6.6">02 · 赛博光轨</button>
+    <button class="chap" data-t="15.2">03 · 掌心鲸</button>
+    <button class="chap" data-t="21.6">04 · 深海鱼群</button>
+    <button class="chap" data-t="30.6">05 · 月夜破海</button>
+    <button class="chap" data-t="42.8">06 · 2027加油</button>
+    <span class="ny-time" id="nyTime">00:00 / 01:00</span>
   </div>
-  <div class="wish-bar">
-    <input id="wishInput" type="text" maxlength="16" placeholder="写下你的 2027 新年心愿（最多16字）…">
-    <button class="wish-send" id="launchWishBtn">🏮 放飞孔明灯</button>
-  </div>
 </div>
-
-<div id="nyToast"></div>
 
 <script type="module">
 import * as THREE from 'three';
-import { mountFusionNav } from './fusion-nav.js?v=20261230e';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mountFusionNav } from './fusion-nav.js?v=20261230f';
 
 mountFusionNav('newyear');
 
+const DURATION = 60.0;
 const IS_MOBILE = window.innerWidth < 768;
 const canvas = document.getElementById('nyCanvas');
+
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x02040a);
-scene.fog = new THREE.FogExp2(0x040712, 0.0022);
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 1600);
 
-const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 1, 1400);
-camera.position.set(0, 12, 165);
-camera.lookAt(0, 32, 0);
+// Scene lighting for PBR Blender GLBs (especially ny_boat.glb wood, bamboo, red scarf, traveler)
+const hemiLight = new THREE.HemisphereLight(0x88b8d8, 0x162432, 0.95);
+scene.add(hemiLight);
+const keyLight = new THREE.DirectionalLight(0xffe0b2, 1.85);
+keyLight.position.set(-20, 40, 30);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x8ad8ff, 1.15);
+rimLight.position.set(18, 12, -55);
+scene.add(rimLight);
+const lanternLight = new THREE.PointLight(0xffb858, 14, 28, 1.4);
+scene.add(lanternLight);
 
-// Soft radial glow sprite (zero square particles!)
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), IS_MOBILE ? 0.22 : 0.28, 0.42, 0.80);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// Expose crisp 4K upscale hook for global recorder
+let _savedDpr = null;
+window.__lmSetRecQuality = (enabled, boost) => {
+  if (enabled) {
+    if (_savedDpr === null) _savedDpr = renderer.getPixelRatio();
+    renderer.setPixelRatio(Math.min(IS_MOBILE ? 2.0 : 2.75, Math.max(window.devicePixelRatio || 1, boost || 2.25)));
+  } else if (_savedDpr !== null) {
+    renderer.setPixelRatio(_savedDpr); _savedDpr = null;
+  }
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+};
+
+// ==================== HELPERS & PROCEDURAL TEXTURES ====================
 function makeSoftDot() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
   g.addColorStop(0.0, 'rgba(255,255,255,1)');
   g.addColorStop(0.28, 'rgba(255,250,235,0.88)');
-  g.addColorStop(0.65, 'rgba(255,220,170,0.22)');
+  g.addColorStop(0.65, 'rgba(180,225,255,0.18)');
   g.addColorStop(1.0, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 }
 const softDotTex = makeSoftDot();
 
-// Deep twinkling starfield
-{
-  const N = IS_MOBILE ? 1800 : 3200;
-  const pos = new Float32Array(N * 3);
-  const col = new Float32Array(N * 3);
-  const pal = [0xfff4e0, 0xd4e8ff, 0xffffff, 0xffd8eb];
-  for (let i = 0; i < N; i++) {
-    const r = 240 + Math.random() * 480;
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(Math.random() * 0.92 + 0.02);
-    pos[i*3] = r * Math.sin(ph) * Math.cos(th);
-    pos[i*3+1] = Math.abs(r * Math.cos(ph)) - 20;
-    pos[i*3+2] = -Math.abs(r * Math.sin(ph) * Math.sin(th)) - 40;
-    const c = new THREE.Color(pal[i % pal.length]);
-    col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
-  }
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({
-    size: IS_MOBILE ? 2.1 : 1.7, map: softDotTex, vertexColors: true,
-    transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false
-  })));
-}
-
-// Delicate midnight horizon shimmer line (no chunky plastic ground!)
-const horizonGeo = new THREE.PlaneGeometry(900, 120, 1, 1);
-const horizonMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uTime: { value: 0 }, uFlash: { value: 0 }, uCol: { value: new THREE.Color(0xffb858) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `
-    precision highp float;
-    varying vec2 vUv;
-    uniform float uTime, uFlash;
-    uniform vec3 uCol;
-    void main() {
-      float fx = smoothstep(0.0, 0.35, vUv.x) * smoothstep(1.0, 0.65, vUv.x);
-      float fy = pow(smoothstep(0.0, 0.65, vUv.y) * smoothstep(1.0, 0.65, vUv.y), 2.2);
-      float glow = fx * fy * (0.11 + uFlash * 0.32 + 0.03 * sin(uTime * 1.1 + vUv.x * 8.0));
-      gl_FragColor = vec4(mix(vec3(0.08, 0.14, 0.28), uCol, 0.55 + uFlash * 0.45), glow);
-    }
-  `
-});
-const horizonMesh = new THREE.Mesh(horizonGeo, horizonMat);
-horizonMesh.position.set(0, -34, -85);
-scene.add(horizonMesh);
-
-// ==================== PHYSICAL FIREWORKS ENGINE ====================
-const PALETTES = {
-  gold:   [0xffe8a8, 0xffbe54, 0xff9236, 0xfff8e2],
-  sakura: [0xffd8ec, 0xff85b8, 0xc86cff, 0xffeef8],
-  ice:    [0xe2faff, 0x5be2ff, 0x4b8bff, 0xc2b8ff],
-  jade:   [0xd6ffe8, 0x3ef0a8, 0x2ec4d8, 0xfff2a8],
-  mix:    [0xffd578, 0xff6b9d, 0x58e2ff, 0x7eff9a, 0xc89eff]
-};
-let curPal = 'gold';
-const MAX_SPARKS = IS_MOBILE ? 3600 : 6200;
-const sparkPos = new Float32Array(MAX_SPARKS * 3);
-const sparkCol = new Float32Array(MAX_SPARKS * 3);
-const sparkVel = new Float32Array(MAX_SPARKS * 3);
-const sparkLife = new Float32Array(MAX_SPARKS);
-const sparkMaxLife = new Float32Array(MAX_SPARKS);
-const sparkDrag = new Float32Array(MAX_SPARKS);
-const sparkGrav = new Float32Array(MAX_SPARKS);
-let sparkHead = 0;
-
-for (let i = 0; i < MAX_SPARKS; i++) { sparkPos[i*3+1] = -9999; }
-const sparkGeo = new THREE.BufferGeometry();
-sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
-sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
-const sparkPoints = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
-  size: IS_MOBILE ? 3.8 : 3.2, map: softDotTex, vertexColors: true,
-  transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false
-}));
-sparkPoints.frustumCulled = false;
-scene.add(sparkPoints);
-
-function spawnSpark(x, y, z, vx, vy, vz, hex, life, drag = 0.972, grav = 22) {
-  const i = sparkHead;
-  sparkHead = (sparkHead + 1) % MAX_SPARKS;
-  const i3 = i * 3;
-  sparkPos[i3] = x; sparkPos[i3+1] = y; sparkPos[i3+2] = z;
-  sparkVel[i3] = vx; sparkVel[i3+1] = vy; sparkVel[i3+2] = vz;
-  const c = new THREE.Color(hex);
-  sparkCol[i3] = c.r; sparkCol[i3+1] = c.g; sparkCol[i3+2] = c.b;
-  sparkLife[i] = life; sparkMaxLife[i] = life;
-  sparkDrag[i] = drag; sparkGrav[i] = grav;
-}
-
-const rockets = [];
-let flashEnergy = 0;
-function launchRocket(tx, ty, palKey = curPal, style = 'auto') {
-  const sx = tx * 0.55 + (Math.random() - 0.5) * 28;
-  const sz = (Math.random() - 0.5) * 38;
-  const cols = PALETTES[palKey] || PALETTES.gold;
-  const c = cols[Math.floor(Math.random() * cols.length)];
-  const flightTime = 0.85 + Math.random() * 0.35;
-  rockets.push({
-    x: sx, y: -38, z: sz,
-    vx: (tx - sx) / flightTime,
-    vy: (ty - (-38) + 0.5 * 36 * flightTime * flightTime) / flightTime,
-    vz: -sz * 0.15,
-    t: 0, maxT: flightTime,
-    col: c, palKey, style
-  });
-}
-
-function explodeFirework(rx, ry, rz, palKey, style) {
-  const cols = PALETTES[palKey] || PALETTES.gold;
-  const chosenStyle = style === 'auto'
-    ? (['chrysanthemum', 'willow', 'ring', 'heart'][Math.floor(Math.random() * 4)])
-    : style;
-  const count = IS_MOBILE ? 120 : 195;
-  flashEnergy = Math.min(1.0, flashEnergy + 0.62);
-  horizonMat.uniforms.uCol.value.setHex(cols[0]);
-
-  for (let i = 0; i < count; i++) {
-    const col = cols[i % cols.length];
-    let vx, vy, vz, life = 1.6 + Math.random() * 0.9, drag = 0.968, grav = 20;
-    if (chosenStyle === 'heart') {
-      const a = (i / count) * Math.PI * 2;
-      const hx = 16 * Math.pow(Math.sin(a), 3);
-      const hy = 13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a);
-      const sp = 2.0 + Math.random() * 0.35;
-      vx = hx * sp; vy = hy * sp; vz = (Math.random() - 0.5) * 6;
-      life = 1.9 + Math.random() * 0.7; drag = 0.964; grav = 12;
-    } else if (chosenStyle === 'ring') {
-      const a = (i / count) * Math.PI * 2;
-      const sp = 36 + (Math.random() - 0.5) * 5;
-      vx = Math.cos(a) * sp; vy = Math.sin(a) * sp * 0.85; vz = (Math.random() - 0.5) * 5;
-      life = 1.55 + Math.random() * 0.65; drag = 0.970; grav = 16;
-    } else if (chosenStyle === 'willow') {
-      const u = Math.random(), v = Math.random();
-      const th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
-      const sp = 22 + Math.random() * 24;
-      vx = sp * Math.sin(ph) * Math.cos(th);
-      vy = sp * Math.cos(ph) + 5;
-      vz = sp * Math.sin(ph) * Math.sin(th);
-      life = 2.4 + Math.random() * 1.1; drag = 0.955; grav = 26;
-    } else {
-      const u = Math.random(), v = Math.random();
-      const th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
-      const sp = 26 + Math.random() * 28;
-      vx = sp * Math.sin(ph) * Math.cos(th);
-      vy = sp * Math.cos(ph);
-      vz = sp * Math.sin(ph) * Math.sin(th);
-    }
-    spawnSpark(rx, ry, rz, vx, vy, vz, col, life, drag, grav);
-  }
-  // Crisp white-hot core crackle flash
-  for (let k = 0; k < 28; k++) {
-    const a = Math.random() * Math.PI * 2, sp = 8 + Math.random() * 14;
-    spawnSpark(rx, ry, rz, Math.cos(a)*sp, Math.sin(a)*sp, (Math.random()-0.5)*10, 0xffffff, 0.45 + Math.random()*0.25, 0.94, 8);
-  }
-}
-
-// ==================== 2027 FINALE PARTICLE SCULPTURE ====================
-const NUM_COUNT = 2600;
-const numPos = new Float32Array(NUM_COUNT * 3);
-const numBase = new Float32Array(NUM_COUNT * 3);
-const numTarg = new Float32Array(NUM_COUNT * 3);
-const numCol = new Float32Array(NUM_COUNT * 3);
-(function build2027Targets() {
-  const c = document.createElement('canvas'); c.width = 640; c.height = 240;
+function makeMoonTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 240);
-  ctx.fillStyle = '#fff';
-  ctx.font = '800 185px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('2027', 320, 126);
-  const data = ctx.getImageData(0, 0, 640, 240).data;
-  const pts = [];
-  for (let y = 0; y < 240; y += 3) {
-    for (let x = 0; x < 640; x += 3) {
-      if (data[(y * 640 + x) * 4] > 128) pts.push([x, y]);
-    }
+  const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 250);
+  g.addColorStop(0.0, '#eef2f6'); g.addColorStop(0.75, '#cfd6df'); g.addColorStop(1.0, '#8d98a6');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  // Subtle realistic lunar maria & craters
+  let s = 42;
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < 42; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 18 + rnd() * 72;
+    const mg = ctx.createRadialGradient(x, y, 2, x, y, r);
+    mg.addColorStop(0, `rgba(92,102,118,${0.08 + rnd() * 0.16})`);
+    mg.addColorStop(1, 'rgba(92,102,118,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-  const c1 = new THREE.Color(0xfff1c4), c2 = new THREE.Color(0xffaa44);
-  for (let i = 0; i < NUM_COUNT; i++) {
-    const p = pts[Math.floor((i / NUM_COUNT) * pts.length)] || [320, 120];
-    numTarg[i*3] = (p[0] - 320) * 0.24 + (Math.random() - 0.5) * 0.8;
-    numTarg[i*3+1] = (120 - p[1]) * 0.24 + 44 + (Math.random() - 0.5) * 0.8;
-    numTarg[i*3+2] = (Math.random() - 0.5) * 6.0;
-    const rad = 60 + Math.random() * 140;
-    const a = Math.random() * Math.PI * 2;
-    numBase[i*3] = Math.cos(a) * rad;
-    numBase[i*3+1] = Math.sin(a) * rad * 0.5 + 42;
-    numBase[i*3+2] = (Math.random() - 0.5) * 140;
-    numPos[i*3] = numBase[i*3]; numPos[i*3+1] = numBase[i*3+1]; numPos[i*3+2] = numBase[i*3+2];
-    const col = c1.clone().lerp(c2, Math.random());
-    numCol[i*3] = col.r; numCol[i*3+1] = col.g; numCol[i*3+2] = col.b;
+  for (let i = 0; i < 85; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 2 + rnd() * 14;
+    ctx.fillStyle = `rgba(74,82,96,${0.09 + rnd() * 0.14})`;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-})();
-const numGeo = new THREE.BufferGeometry();
-numGeo.setAttribute('position', new THREE.BufferAttribute(numPos, 3));
-numGeo.setAttribute('color', new THREE.BufferAttribute(numCol, 3));
-const numMat = new THREE.PointsMaterial({
-  size: IS_MOBILE ? 2.6 : 2.3, map: softDotTex, vertexColors: true,
-  transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
-});
-const numPoints = new THREE.Points(numGeo, numMat);
-scene.add(numPoints);
-let finaleActive = false, finaleBlend = 0, finaleTimer = 0;
-
-// ==================== TRANSLUCENT KONGMING WISH LANTERNS ====================
-const lanterns = [];
-function makeLanternPaperTex(wishText) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0.0, '#d87a2e');
-  g.addColorStop(0.45, '#f2a246');
-  g.addColorStop(0.88, '#ffd480');
-  g.addColorStop(1.0, '#fff2c2');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
-  // Subtle bamboo ribs & warm paper fibers
-  ctx.strokeStyle = 'rgba(130, 58, 16, 0.22)'; ctx.lineWidth = 2;
-  for (let x = 0; x < 512; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
-  for (let y = 40; y < 256; y += 56) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
-  if (wishText) {
-    ctx.font = '700 34px "KaiTi", "STKaiti", "PingFang SC", "Microsoft YaHei", serif';
-    ctx.fillStyle = 'rgba(72, 22, 8, 0.86)';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const split = wishText.length > 8 ? [wishText.slice(0, 8), wishText.slice(8)] : [wishText];
-    if (split.length === 1) {
-      ctx.fillText(split[0], 128, 128);
-      ctx.fillText(split[0], 384, 128);
-    } else {
-      ctx.fillText(split[0], 128, 108); ctx.fillText(split[1], 128, 152);
-      ctx.fillText(split[0], 384, 108); ctx.fillText(split[1], 384, 152);
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
-const lanternBodyGeo = new THREE.CylinderGeometry(3.8, 2.35, 7.6, 16, 1, true);
-const lanternRimGeo = new THREE.TorusGeometry(2.35, 0.14, 8, 20);
-function spawnLantern(wishText, preHeight = null) {
-  const tex = makeLanternPaperTex(wishText || '2027 平安喜乐');
-  const group = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
-  group.add(new THREE.Mesh(lanternBodyGeo, mat));
-  const topCap = new THREE.Mesh(new THREE.CircleGeometry(3.8, 16), new THREE.MeshBasicMaterial({ color: 0xe68d38, side: THREE.DoubleSide }));
-  topCap.rotation.x = Math.PI / 2; topCap.position.y = 3.8; group.add(topCap);
-  const rim = new THREE.Mesh(lanternRimGeo, new THREE.MeshBasicMaterial({ color: 0x5c2c10 }));
-  rim.rotation.x = Math.PI / 2; rim.position.y = -3.8; group.add(rim);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffbe5c, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
-  halo.scale.set(22, 22, 1); group.add(halo);
-  group.position.set(
-    (Math.random() - 0.5) * (preHeight !== null ? 150 : 64),
-    preHeight !== null ? preHeight : -26,
-    (Math.random() - 0.5) * 60 - 10
-  );
-  scene.add(group);
-  lanterns.push({ group, mat, tex, speed: 5.4 + Math.random() * 2.8, phase: Math.random() * Math.PI * 2, sway: 0.35 + Math.random() * 0.4 });
-  if (lanterns.length > 26) {
-    const old = lanterns.shift();
-    scene.remove(old.group); old.mat.dispose(); old.tex.dispose();
-  }
+function makeCodeTokenTexture(text, hex) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.font = '600 32px Consolas, "Courier New", monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = hex;
+  ctx.shadowColor = hex; ctx.shadowBlur = 12;
+  ctx.fillText(text, 128, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
-// Load saved wishes & seed a few serene drifting lanterns immediately
-let savedWishes = [];
-try { savedWishes = JSON.parse(localStorage.getItem('lm_2027_wishes') || '[]'); } catch (e) {}
-const seedWishes = savedWishes.length ? savedWishes.slice(-5) : ['平安喜乐', '万事顺遂', '岁岁常欢愉', '星辰伴我'];
-seedWishes.forEach((w, idx) => spawnLantern(w, 2 + idx * 14));
-
-function showToast(msg) {
-  const el = document.getElementById('nyToast');
-  el.textContent = msg; el.classList.add('show');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
-}
-
-// ==================== COUNTDOWN & FINALE ====================
-const TARGET_UTC = Date.UTC(2026, 11, 31, 16, 0, 0); // 2027-01-01 00:00:00 Beijing Time (UTC+8)!
-let previewEndsAt = null;
-let autoMode = true;
-let lastAutoAt = 0;
-
-function triggerFinale() {
-  if (finaleActive) return;
-  finaleActive = true;
-  finaleTimer = 18.0;
-  document.getElementById('cdLabel').textContent = '🎉 HAPPY NEW YEAR 🎉';
-  document.getElementById('cdTime').textContent = '2027';
-  document.getElementById('cdSub').textContent = '愿新年胜旧年 · 烟花与星辰皆为你绽放';
-  document.getElementById('countdownBox').classList.remove('big-ten');
-  const xs = [-72, -48, -24, 0, 24, 48, 72];
-  xs.forEach((x, idx) => {
-    setTimeout(() => launchRocket(x, 38 + (idx % 3) * 14, 'mix', idx % 2 === 0 ? 'chrysanthemum' : 'willow'), idx * 190);
-  });
-  setTimeout(() => { launchRocket(-30, 62, 'gold', 'heart'); launchRocket(30, 62, 'sakura', 'heart'); }, 1800);
-}
-
-function updateCountdown() {
-  const now = Date.now();
-  const cdBox = document.getElementById('countdownBox');
-  if (previewEndsAt !== null) {
-    const rem = Math.max(0, (previewEndsAt - now) / 1000);
-    if (rem <= 0) {
-      previewEndsAt = null;
-      triggerFinale();
-      return;
+function makeBuildingWindowTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#060c16'; ctx.fillRect(0, 0, 256, 512);
+  let s = 1337; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  // Sleek horizontal curtain-wall office ribbons (warm amber + cool cyan, dark steel mullions)
+  for (let y = 8; y < 508; y += 14) {
+    const isBandWarm = rnd() > 0.42;
+    const bandOn = rnd() > 0.22;
+    if (bandOn) {
+      for (let x = 6; x < 248; x += 26) {
+        if (rnd() > 0.28) {
+          const al = 0.22 + rnd() * 0.52;
+          ctx.fillStyle = isBandWarm ? `rgba(218,126,72,${al})` : `rgba(74,196,232,${al * 0.9})`;
+          ctx.fillRect(x, y, 22, 6);
+        }
+      }
     }
-    const sec = Math.ceil(rem);
-    cdBox.classList.toggle('big-ten', sec <= 10);
-    document.getElementById('cdLabel').textContent = '🎬 跨年倒计时预演';
-    document.getElementById('cdTime').textContent = sec < 10 ? `0${sec}` : `${sec}`;
-    document.getElementById('cdSub').textContent = '准备迎接 2027 漫天烟花…';
-    return;
+    ctx.fillStyle = 'rgba(40,120,160,0.12)';
+    ctx.fillRect(0, y + 8, 256, 1);
   }
-  if (finaleActive) return;
-  const diff = TARGET_UTC - now;
-  if (diff <= 0) {
-    triggerFinale();
-    return;
-  }
-  const s = Math.floor(diff / 1000);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  const pad = n => n < 10 ? '0' + n : '' + n;
-  cdBox.classList.toggle('big-ten', s <= 10);
-  document.getElementById('cdLabel').textContent = s <= 10 ? '即将步入 2027' : '距离 2027 新年（北京时间）';
-  document.getElementById('cdTime').textContent = s <= 10 ? `${sec}` : (d > 0 ? `${d}天 ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }
-setInterval(updateCountdown, 150);
-updateCountdown();
 
-// ==================== EVENTS ====================
+function smoothstep(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+// ==================== SILK-FIBER CALLIGRAPHIC DIGITS (2026 & 2027!) ====================
+const DIGIT_STROKES = {
+  '2': [
+    [[-0.36, 0.30], [-0.30, 0.56], [0.00, 0.62], [0.34, 0.54], [0.38, 0.24], [0.16, -0.04], [-0.38, -0.58]],
+    [[-0.38, -0.58], [0.00, -0.60], [0.38, -0.54], [0.42, -0.44]]
+  ],
+  '0': [
+    [[0.02, 0.62], [0.30, 0.52], [0.40, 0.14], [0.36, -0.32], [0.16, -0.58], [-0.14, -0.58], [-0.34, -0.34], [-0.38, 0.16], [-0.26, 0.52], [0.02, 0.62]]
+  ],
+  '6': [
+    [[0.30, 0.54], [0.08, 0.62], [-0.22, 0.44], [-0.36, 0.04], [-0.34, -0.36], [-0.10, -0.60], [0.22, -0.56], [0.38, -0.28], [0.28, 0.04], [-0.04, 0.14], [-0.32, -0.06]]
+  ],
+  '7': [
+    [[-0.38, 0.50], [0.02, 0.58], [0.38, 0.56], [0.22, 0.14], [0.02, -0.22], [-0.12, -0.62]]
+  ]
+};
+
+function buildFiberYearGroup(textStr, paletteHexes, scaleX = 1.0, digitSpacing = 22.0, strands = 36) {
+  const group = new THREE.Group();
+  const cols = paletteHexes.map(h => new THREE.Color(h));
+  const segPos = [];
+  const segCol = [];
+  const segProg = [];
+  const sparkPos = [];
+  const sparkCol = [];
+
+  const totalW = (textStr.length - 1) * digitSpacing;
+  const rnd = (() => { let s = 9001 + textStr.charCodeAt(3); return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })();
+
+  for (let di = 0; di < textStr.length; di++) {
+    const ch = textStr[di];
+    const strokes = DIGIT_STROKES[ch] || [];
+    const ox = (di * digitSpacing - totalW * 0.5) * scaleX;
+    const baseDigitT = di / textStr.length;
+
+    for (let si = 0; si < strokes.length; si++) {
+      const pts3 = strokes[si].map(([x, y]) => new THREE.Vector3(ox + x * 17.5 * scaleX, y * 19.5, (rnd() - 0.5) * 0.8));
+      const curve = new THREE.CatmullRomCurve3(pts3, false, 'catmullrom', 0.5);
+      const samples = curve.getPoints(48);
+
+      for (let st = 0; st < strands; st++) {
+        const strandNorm = st / strands;
+        const spread = (rnd() - 0.5) * 3.55;
+        const freq = 1.4 + rnd() * 2.4;
+        const phase = rnd() * Math.PI * 2;
+        const zOff = (rnd() - 0.5) * 1.4;
+        const isCore = st < strands * 0.14;
+        const cBase = isCore ? new THREE.Color(0xfff4d6) : cols[Math.floor(rnd() * cols.length)];
+        const cMix = cBase.clone().lerp(cols[Math.floor(rnd() * cols.length)], rnd() * 0.38);
+        const bright = isCore ? 0.36 : (0.11 + rnd() * 0.19);
+
+        for (let k = 0; k < samples.length - 1; k++) {
+          const u0 = k / (samples.length - 1);
+          const u1 = (k + 1) / (samples.length - 1);
+          const taper0 = 0.35 + 0.65 * Math.sin(u0 * Math.PI);
+          const taper1 = 0.35 + 0.65 * Math.sin(u1 * Math.PI);
+          const p0 = samples[k], p1 = samples[k + 1];
+          const tan = p1.clone().sub(p0).normalize();
+          const nrm = new THREE.Vector3(-tan.y, tan.x, 0);
+          const w0 = (spread + Math.sin(u0 * freq * Math.PI + phase) * 0.55) * taper0;
+          const w1 = (spread + Math.sin(u1 * freq * Math.PI + phase) * 0.55) * taper1;
+
+          segPos.push(
+            p0.x + nrm.x * w0, p0.y + nrm.y * w0, p0.z + zOff,
+            p1.x + nrm.x * w1, p1.y + nrm.y * w1, p1.z + zOff
+          );
+          segCol.push(cMix.r * bright, cMix.g * bright, cMix.b * bright, cMix.r * bright, cMix.g * bright, cMix.b * bright);
+          const pr0 = baseDigitT + (si * 0.08 + u0 * 0.22);
+          const pr1 = baseDigitT + (si * 0.08 + u1 * 0.22);
+          segProg.push(pr0, pr1);
+
+          if (k % 5 === 0 && rnd() < 0.24) {
+            sparkPos.push(p0.x + nrm.x * w0 + (rnd()-0.5)*1.2, p0.y + nrm.y * w0 + (rnd()-0.5)*1.2, p0.z + zOff);
+            sparkCol.push(Math.min(1, cMix.r * 1.3), Math.min(1, cMix.g * 1.3), Math.min(1, cMix.b * 1.3));
+          }
+        }
+      }
+    }
+  }
+
+  const lGeo = new THREE.BufferGeometry();
+  lGeo.setAttribute('position', new THREE.Float32BufferAttribute(segPos, 3));
+  lGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(segCol, 3));
+  lGeo.setAttribute('aProg', new THREE.Float32BufferAttribute(segProg, 1));
+  const lMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uDraw: { value: 1.0 }, uOpacity: { value: 1.0 } },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aProg;
+      varying vec3 vColor;
+      varying float vKeep;
+      uniform float uTime, uDraw;
+      void main() {
+        vColor = aColor;
+        vKeep = smoothstep(uDraw + 0.02, uDraw - 0.14, aProg);
+        vec3 p = position;
+        p.x += sin(uTime * 1.2 + position.y * 0.18 + aProg * 12.0) * 0.22;
+        p.y += cos(uTime * 1.0 + position.x * 0.15 + aProg * 9.0) * 0.18;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vColor;
+      varying float vKeep;
+      uniform float uOpacity;
+      void main() {
+        float a = vKeep * uOpacity;
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `
+  });
+  const lines = new THREE.LineSegments(lGeo, lMat);
+  group.add(lines);
+
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.Float32BufferAttribute(sparkPos, 3));
+  pGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(sparkCol, 3));
+  const sparkProg = new Float32Array(sparkPos.length / 3);
+  for (let i = 0; i < sparkProg.length; i++) sparkProg[i] = segProg[Math.min(segProg.length - 1, i * 2)] || 0.5;
+  pGeo.setAttribute('aProg', new THREE.Float32BufferAttribute(sparkProg, 1));
+  const pMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: {
+      uDraw: { value: 1.0 },
+      uOpacity: { value: 0.92 },
+      uSize: { value: IS_MOBILE ? 8.0 : 6.5 },
+      uMap: { value: softDotTex }
+    },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aProg;
+      varying vec3 vColor;
+      varying float vKeep;
+      uniform float uDraw, uSize;
+      void main() {
+        vColor = aColor;
+        vKeep = smoothstep(uDraw + 0.02, uDraw - 0.14, aProg);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uSize * (120.0 / max(10.0, -mv.z)), 1.5, 18.0);
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vColor;
+      varying float vKeep;
+      uniform float uOpacity;
+      uniform sampler2D uMap;
+      void main() {
+        float a = vKeep * uOpacity * texture2D(uMap, gl_PointCoord).a;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `
+  });
+  const pts = new THREE.Points(pGeo, pMat);
+  group.add(pts);
+
+  return { group, lMat, pMat };
+}
+
+// ==================== SHARED CONTOUR-LINE GLOW & SOLID CORE SHADERS ====================
+function makeCoreOccluderMaterial(hex, isWhale = true, auraRef = null) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: true, side: THREE.FrontSide,
+    uniforms: {
+      uTime: auraRef ? auraRef.uniforms.uTime : { value: 0 },
+      uOpacity: auraRef ? auraRef.uniforms.uOpacity : { value: 1.0 },
+      uDissolve: auraRef ? auraRef.uniforms.uDissolve : { value: 0.0 },
+      uSwimAmp: { value: isWhale ? 1.0 : 0.0 },
+      uCol: { value: new THREE.Color(hex) }
+    },
+    vertexShader: `
+      varying vec3 vN, vV, vObj;
+      uniform float uTime, uSwimAmp;
+      void main() {
+        vec3 p = position;
+        if (uSwimAmp > 0.01) {
+          float tailFac = clamp((2.0 - p.x) / 8.0, 0.0, 1.0);
+          p.y += sin(uTime * 2.4 - p.x * 0.55) * tailFac * tailFac * 0.85 * uSwimAmp;
+          p.z += cos(uTime * 1.9 - p.x * 0.45) * tailFac * 0.25 * uSwimAmp;
+        }
+        vObj = p;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vN, vV, vObj;
+      uniform float uOpacity, uDissolve;
+      uniform vec3 uCol;
+      void main() {
+        float normX = clamp((vObj.x + 6.5) / 12.0, 0.0, 1.0);
+        float keep = smoothstep(uDissolve - 0.14, uDissolve + 0.08, normX);
+        if (uDissolve > 0.001 && keep < 0.01) discard;
+        float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);
+        vec3 col = uCol * (0.45 + 0.55 * ndv);
+        gl_FragColor = vec4(col, clamp(uOpacity * 0.94 * (uDissolve > 0.001 ? keep : 1.0), 0.0, 0.94));
+      }
+    `
+  });
+}
+
+function makeContourAuraMaterial(c1Hex, c2Hex, lineScale = 14.0, isWhale = true, warmPalm = false) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+    uniforms: {
+      uTime: { value: 0 }, uOpacity: { value: 1.0 }, uDissolve: { value: 0.0 }, uSwimAmp: { value: isWhale ? 1.0 : 0.0 },
+      uC1: { value: new THREE.Color(c1Hex) },
+      uC2: { value: new THREE.Color(c2Hex) },
+      uWarmPalm: { value: warmPalm ? 1.0 : 0.0 },
+      uIsWhale: { value: isWhale ? 1.0 : 0.0 }
+    },
+    vertexShader: `
+      varying vec3 vN, vV, vObj;
+      uniform float uTime, uSwimAmp;
+      void main() {
+        vec3 p = position;
+        if (uSwimAmp > 0.01) {
+          float tailFac = clamp((2.0 - p.x) / 8.0, 0.0, 1.0);
+          p.y += sin(uTime * 2.4 - p.x * 0.55) * tailFac * tailFac * 0.85 * uSwimAmp;
+          p.z += cos(uTime * 1.9 - p.x * 0.45) * tailFac * 0.25 * uSwimAmp;
+        }
+        vObj = p;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vN, vV, vObj;
+      uniform float uTime, uOpacity, uDissolve, uWarmPalm, uIsWhale;
+      uniform vec3 uC1, uC2;
+      void main() {
+        float normX = clamp((vObj.x + 6.5) / 12.0, 0.0, 1.0);
+        float keep = smoothstep(uDissolve - 0.14, uDissolve + 0.08, normX);
+        if (uDissolve > 0.001 && keep < 0.01) discard;
+        float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);
+        float fres = pow(1.0 - ndv, 2.3);
+        // Smooth organic silk streamlines (no blocky square noise!)
+        float flow = vObj.y * ${lineScale.toFixed(1)} + sin(vObj.x * 1.25 - uTime * 0.85) * 2.0 + vObj.z * 3.4;
+        float contour = pow(max(0.0, sin(flow)), 14.0);
+        float dust = uIsWhale * pow(max(0.0, sin(vObj.x * 38.0 + vObj.y * 44.0) * sin(vObj.y * 52.0 - vObj.z * 42.0)), 18.0) * 1.25;
+        float bellyMix = smoothstep(-1.4, 1.2, vObj.y);
+        vec3 baseCol = mix(uC2, uC1, bellyMix);
+        if (uWarmPalm > 0.5) {
+          float palmGlow = smoothstep(-0.6, 2.0, vObj.y) * smoothstep(-2.4, 2.6, vObj.x);
+          baseCol = mix(baseCol, vec3(1.0, 0.68, 0.42), palmGlow * 0.72);
+        }
+        float alpha = (fres * 0.90 + contour * 0.44 + dust * 0.55 + 0.08) * uOpacity * (uDissolve > 0.001 ? keep : 1.0);
+        gl_FragColor = vec4(baseCol * (0.95 + fres * 0.55 + contour * 0.65 + dust), clamp(alpha, 0.0, 0.95));
+      }
+    `
+  });
+}
+
+// ==================== BUILD ALL 6 ACTS ====================
+const actGroups = [0,1,2,3,4,5].map(() => { const g = new THREE.Group(); scene.add(g); return g; });
+
+// ---- SHARED SKY DOME (Transitions smoothly across Lake / Moonlit / Rose Sunrise!) ----
+const skyDomeMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: {
+    uTime: { value: 0 },
+    uTop: { value: new THREE.Color(0x040d18) },
+    uMid: { value: new THREE.Color(0x0e2a3c) },
+    uHor: { value: new THREE.Color(0x1b4c5e) },
+    uSunPos: { value: new THREE.Vector3(0, -10, -200) },
+    uSunGlow: { value: 0.0 },
+    uCloudAmt: { value: 0.35 }
+  },
+  vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = normalize(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `
+    precision highp float;
+    varying vec3 vW;
+    uniform float uTime, uSunGlow, uCloudAmt;
+    uniform vec3 uTop, uMid, uHor, uSunPos;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm(vec2 p){
+      float v = 0.0, a = 0.5;
+      for(int i = 0; i < 4; i++){ v += a * noise(p); p *= 2.05; a *= 0.5; }
+      return v;
+    }
+    void main() {
+      float h = clamp(vW.y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 c = mix(uHor, uMid, smoothstep(0.46, 0.66, h));
+      c = mix(c, uTop, smoothstep(0.64, 0.96, h));
+      // Wispy volumetric night/dawn clouds for cinematic depth
+      vec2 cuv = vW.xz / max(0.18, vW.y + 0.30) * 1.45 + vec2(uTime * 0.015, -uTime * 0.008);
+      float cl = smoothstep(0.42, 0.82, fbm(cuv)) * smoothstep(0.47, 0.62, h) * (1.0 - smoothstep(0.84, 1.0, h));
+      c += mix(uMid, uHor, 0.65) * cl * uCloudAmt;
+      float sunDot = max(0.0, dot(normalize(vW), normalize(uSunPos)));
+      c += vec3(0.95, 0.58, 0.34) * pow(sunDot, 14.0) * 0.24 * uSunGlow;
+      c += vec3(1.0, 0.88, 0.68) * pow(sunDot, 180.0) * 0.45 * uSunGlow;
+      gl_FragColor = vec4(c, 1.0);
+    }
+  `
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), skyDomeMat));
+
+// Shared Starfield
+const starMat = new THREE.PointsMaterial({
+  size: IS_MOBILE ? 1.9 : 1.5, map: softDotTex, vertexColors: true,
+  transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
+});
+{
+  const N = 2600, sp = new Float32Array(N * 3), sc = new Float32Array(N * 3);
+  const pal = [0xffffff, 0xcbe8ff, 0xffe4c4, 0xffd4eb];
+  for (let i = 0; i < N; i++) {
+    const r = 340 + Math.random() * 380, th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 0.9 + 0.05);
+    sp[i*3] = r * Math.sin(ph) * Math.cos(th); sp[i*3+1] = Math.abs(r * Math.cos(ph)) - 20; sp[i*3+2] = -Math.abs(r * Math.sin(ph) * Math.sin(th)) - 40;
+    const c = new THREE.Color(pal[i % pal.length]); sc[i*3] = c.r; sc[i*3+1] = c.g; sc[i*3+2] = c.b;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(sp, 3)); g.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+  scene.add(new THREE.Points(g, starMat));
+}
+
+// Shared Rippled Lake & Distant Mountain Silhouettes (used in Act 1, Act 5, Act 6!)
+const lakeGroup = new THREE.Group();
+scene.add(lakeGroup);
+const lakeMat = new THREE.ShaderMaterial({
+  transparent: false, depthWrite: true,
+  uniforms: {
+    uTime: { value: 0 },
+    uBase: { value: new THREE.Color(0x061924) },
+    uRefl: { value: new THREE.Color(0x1f5a6e) },
+    uPathCol: { value: new THREE.Color(0xffe09c) },
+    uPathStr: { value: 0.25 },
+    uPathX: { value: 0.0 }
+  },
+  vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    varying vec3 vW;
+    uniform float uTime, uPathStr, uPathX;
+    uniform vec3 uBase, uRefl, uPathCol;
+    void main() {
+      float zDist = clamp((-vW.z) / 360.0, 0.0, 1.0);
+      float r1 = sin(vW.z * 0.42 + uTime * 1.45 + sin(vW.x * 0.14 + uTime * 0.6) * 1.6);
+      float r2 = cos(vW.x * 0.28 - vW.z * 0.30 - uTime * 1.15);
+      float sheen = 0.5 + 0.5 * (r1 * 0.6 + r2 * 0.4);
+      vec3 col = mix(uBase, uRefl, pow(zDist, 0.72) * 0.85 + sheen * 0.16);
+      // Shimmering vertical reflection path (for 2026, Moon, or Golden Sunrise!)
+      float dx = abs((vW.x - uPathX) / (18.0 + zDist * 42.0));
+      float pathGlow = exp(-dx * dx * 2.2) * (0.45 + 0.55 * pow(sheen, 1.8));
+      col += uPathCol * pathGlow * uPathStr * (0.35 + 0.65 * zDist);
+      // Soft atmospheric horizon mist blend
+      col = mix(col, uRefl * 1.15 + uPathCol * 0.14 * uPathStr, smoothstep(0.76, 1.0, zDist));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+const lakeMesh = new THREE.Mesh(new THREE.PlaneGeometry(900, 420), lakeMat);
+lakeMesh.rotation.x = -Math.PI / 2;
+lakeMesh.position.set(0, -16, -150);
+lakeGroup.add(lakeMesh);
+
+function buildMountainRibbon(zPos, colorHex, heightAmp, seed) {
+  const pts = [];
+  const segs = 120;
+  for (let i = 0; i <= segs; i++) {
+    const x = -460 + (i / segs) * 920;
+    const valley = smoothstep(20, 180, Math.abs(x));
+    const h = (Math.sin(x * 0.017 + seed) * 0.45 + Math.cos(x * 0.039 - seed * 1.4) * 0.35 + Math.sin(x * 0.08 + seed * 2) * 0.2 + 0.8) * heightAmp * (0.20 + 0.80 * valley);
+    pts.push(x, h - 17, 0, x, -22, 0);
+  }
+  const verts = [];
+  for (let i = 0; i < segs; i++) {
+    const i0 = i * 6, i1 = (i + 1) * 6;
+    verts.push(
+      pts[i0], pts[i0+1], 0, pts[i0+3], pts[i0+4], 0, pts[i1], pts[i1+1], 0,
+      pts[i1], pts[i1+1], 0, pts[i0+3], pts[i0+4], 0, pts[i1+3], pts[i1+4], 0
+    );
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  const m = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.position.z = zPos;
+  return { mesh, mat: m };
+}
+const mtnFar = buildMountainRibbon(-320, 0x0b1f2c, 36, 1.3);
+const mtnNear = buildMountainRibbon(-275, 0x071520, 28, 3.7);
+lakeGroup.add(mtnFar.mesh, mtnNear.mesh);
+
+// ---- ACT 1: 2026 Silk-Fiber Digits + Soft Diffused Lake Reflection + Laser Cursor Bar ----
+const year2026 = buildFiberYearGroup('2026', [0x14d4f2, 0x24a8e8, 0xf276a4, 0xffaa58], 1.24, 24.5, IS_MOBILE ? 32 : 48);
+year2026.group.position.set(0, 11.5, -56);
+actGroups[0].add(year2026.group);
+
+// Soft blurred cyan lake reflection with vertical falloff (no hard wireframe "SOSE" look!)
+const year2026Refl = buildFiberYearGroup('2026', [0x24a6c8, 0x3ec8dc, 0x6cd8e8], 1.24, 24.5, IS_MOBILE ? 20 : 32);
+year2026Refl.group.scale.set(1, -0.50, 1);
+year2026Refl.group.position.set(0, -18.8, -54);
+year2026Refl.lMat.depthTest = false;
+year2026Refl.lMat.vertexShader = `
+  attribute vec3 aColor;
+  attribute float aProg;
+  varying vec3 vColor;
+  varying float vKeep, vFade;
+  uniform float uTime, uDraw;
+  void main() {
+    vColor = aColor;
+    vKeep = smoothstep(uDraw + 0.02, uDraw - 0.14, aProg);
+    vFade = smoothstep(13.0, -10.0, position.y);
+    vec3 p = position;
+    float rip = sin(uTime * 2.1 + p.y * 1.45) * 1.85 + sin(p.y * 3.1 - uTime * 1.6) * 0.9;
+    p.x += rip;
+    p.y += cos(uTime * 1.5 + p.x * 0.32) * 0.8;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }
+`;
+year2026Refl.lMat.fragmentShader = `
+  precision highp float;
+  varying vec3 vColor;
+  varying float vKeep, vFade;
+  uniform float uOpacity;
+  void main() {
+    float a = vKeep * uOpacity * vFade;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vColor, a);
+  }
+`;
+year2026Refl.lMat.uniforms.uOpacity.value = 0.30;
+year2026Refl.pMat.depthTest = false;
+year2026Refl.pMat.uniforms.uOpacity.value = 0.14;
+year2026Refl.group.children.forEach(ch => { ch.renderOrder = 3; });
+actGroups[0].add(year2026Refl.group);
+
+const cursorBarMat = new THREE.MeshBasicMaterial({ color: 0xffd888, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending });
+const cursorBar = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 34), cursorBarMat);
+cursorBar.position.set(57, 11.5, -54);
+actGroups[0].add(cursorBar);
+
+// ---- ACT 2: Cyber-Code City Hyperwarp Flight ----
+const cityGroup = actGroups[1];
+const winTex = makeBuildingWindowTex();
+const cityTowers = [];
+{
+  const bMat = new THREE.MeshBasicMaterial({ map: winTex, color: 0x8cc8e8 });
+  const eMat = new THREE.LineBasicMaterial({ color: 0x38dfff, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending });
+  for (let i = 0; i < 64; i++) {
+    const side = (i % 2 === 0) ? -1 : 1;
+    const lane = (i % 4 < 2) ? 1 : 2;
+    const h = 28 + Math.random() * 88;
+    const w = 10 + Math.random() * 14;
+    const d = 10 + Math.random() * 14;
+    const box = new THREE.BoxGeometry(w, h, d);
+    const tower = new THREE.Group();
+    const m = new THREE.Mesh(box, bMat);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), eMat);
+    tower.add(m, edges);
+    tower.position.set(side * (20 + lane * 22 + Math.random() * 16), h * 0.5 - 20, -i * 7.5 + 40);
+    cityGroup.add(tower);
+    cityTowers.push(tower);
+  }
+}
+// Highway light streaks
+{
+  const sPos = [], sCol = [];
+  for (let i = 0; i < 180; i++) {
+    const x = (Math.random() - 0.5) * 32;
+    const z = -Math.random() * 380 + 40;
+    const len = 18 + Math.random() * 38;
+    const c = Math.abs(x) < 5 ? (Math.random() < 0.5 ? 0xffe8c0 : 0xff5a4a) : (Math.random() < 0.7 ? 0x56ecff : 0xffffff);
+    const col = new THREE.Color(c);
+    sPos.push(x, -17.5, z, x, -17.5, z - len);
+    sCol.push(col.r, col.g, col.b, col.r, col.g, col.b);
+  }
+  const hg = new THREE.BufferGeometry();
+  hg.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+  hg.setAttribute('color', new THREE.Float32BufferAttribute(sCol, 3));
+  cityGroup.add(new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })));
+}
+// Dark glossy reflective asphalt highway deck so Act 2 corridor never shows bare sky underneath
+const hwyMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(180, 480),
+  new THREE.ShaderMaterial({
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vW;
+      void main() {
+        float edge = smoothstep(14.0, 15.6, abs(vW.x)) * (1.0 - smoothstep(16.0, 17.5, abs(vW.x)));
+        float lane = smoothstep(0.18, 0.0, abs(fract(vW.x * 0.22) - 0.5)) * smoothstep(22.0, 0.0, abs(vW.x));
+        float fog = smoothstep(-280.0, -30.0, vW.z);
+        vec3 col = vec3(0.012, 0.025, 0.050) + vec3(0.12, 0.65, 0.85) * edge * 0.65 + vec3(0.85, 0.62, 0.36) * lane * 0.14;
+        col = mix(vec3(0.06, 0.08, 0.12), col, fog);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  })
+);
+hwyMesh.rotation.x = -Math.PI / 2;
+hwyMesh.position.set(0, -18.2, -160);
+cityGroup.add(hwyMesh);
+
+// Overhead sweeping white-cyan light arches (raised high into a soaring cathedral canopy!)
+for (let i = 0; i < 8; i++) {
+  for (let s = 0; s < 3; s++) {
+    const arc = new THREE.Mesh(
+      new THREE.TorusGeometry(32 + i * 2.4 + s * 1.6, 0.20 + (s === 0 ? 0.16 : 0), 8, 56, Math.PI),
+      new THREE.MeshBasicMaterial({ color: s === 0 ? 0xc8f4ff : 0x52c8e8, transparent: true, opacity: 0.30 - s * 0.07, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    arc.position.set(0, -5, -42 - i * 44 - s * 3.0);
+    cityGroup.add(arc);
+  }
+}
+// Floating code tokens rushing past
+const codeSprites = [];
+const TOKENS = ['return', 'vec3', 'while', '0xFF', 'glow()', '2026', 'float', 'else', 'break;', '</>', 'void', 'true', '0101', 'time', 'seed'];
+for (let i = 0; i < 75; i++) {
+  const tok = TOKENS[i % TOKENS.length];
+  const hex = i % 3 === 0 ? '#ffd888' : (i % 3 === 1 ? '#7ef0ff' : '#d8e8ff');
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeCodeTokenTexture(tok, hex), transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sp.scale.set(11, 2.75, 1);
+  sp.position.set((Math.random() - 0.5) * 92, (Math.random() - 0.15) * 58, -Math.random() * 280 + 30);
+  cityGroup.add(sp);
+  codeSprites.push(sp);
+}
+// Vanishing-point controlled warm amber flare + crisp anamorphic streak (no center whiteout!)
+const cityFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xff9840, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
+cityFlare.scale.set(62, 42, 1);
+cityFlare.position.set(0, 2, -310);
+const cityStreak = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffd288, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false }));
+cityStreak.scale.set(170, 5.5, 1);
+cityStreak.position.set(0, 2, -305);
+cityGroup.add(cityFlare, cityStreak);
+
+// ---- ACT 3: Sculpted Hand + Golden Whale (Loaded from Blender GLBs!) ----
+const handGroup = new THREE.Group();
+actGroups[2].add(handGroup);
+const whaleAct3 = new THREE.Group();
+actGroups[2].add(whaleAct3);
+
+const handMat = makeContourAuraMaterial(0x52e4f8, 0x16647a, 14.0, false, true);
+const whaleMat3 = makeContourAuraMaterial(0xf0b252, 0x8c4e24, 18.0, true, false);
+const whaleMat4 = makeContourAuraMaterial(0xeaa442, 0x4cc4d4, 16.0, true, false);
+const whaleMat5 = makeContourAuraMaterial(0xec9e42, 0x52d4e8, 16.0, true, false);
+
+// Soft spherical golden stardust halo hugging the Act 3 palm whale (no vertical column box!)
+const handDust = (() => {
+  const N = 520, p = new Float32Array(N * 3), c = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    const r = 4.5 + Math.random() * 14.0;
+    p[i*3] = -10 + r * Math.sin(ph) * Math.cos(th) * 1.45;
+    p[i*3+1] = 8.5 + r * Math.cos(ph) * 0.65;
+    p[i*3+2] = r * Math.sin(ph) * Math.sin(th) * 0.55;
+    const col = new THREE.Color(Math.random() < 0.72 ? 0xffcb68 : 0x6ce8ff);
+    c[i*3] = col.r; c[i*3+1] = col.g; c[i*3+2] = col.b;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size: 0.68, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+})();
+actGroups[2].add(handDust);
+
+// ---- ACT 4: Soft Volumetric God-Rays + Richer Fish Vortex + Swimming Whale ----
+const whaleAct4 = new THREE.Group();
+actGroups[3].add(whaleAct4);
+
+// Subtle sunlit shimmering water surface portal at top center-right
+const waterCeiling = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0x7aeef4, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+waterCeiling.scale.set(110, 30, 1); waterCeiling.position.set(10, 30, -28);
+actGroups[3].add(waterCeiling);
+
+// Soft edge-falloff volumetric god-rays (ZERO razor-sharp cone edges!)
+const godRayMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x48e0de) } },
+  vertexShader: `
+    varying vec2 vUv; varying vec3 vN, vV;
+    void main() {
+      vUv = uv;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vN = normalize(mat3(modelMatrix) * normal);
+      vV = normalize(cameraPosition - wp.xyz);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv; varying vec3 vN, vV;
+    uniform float uTime; uniform vec3 uCol;
+    void main() {
+      float edgeFade = pow(abs(dot(normalize(vN), normalize(vV))), 2.6);
+      float vertFade = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.55, vUv.y);
+      float rays = 0.60 + 0.40 * sin(vUv.x * 28.0 + uTime * 0.45);
+      float a = edgeFade * vertFade * rays * 0.16;
+      gl_FragColor = vec4(uCol, a);
+    }
+  `
+});
+for (let i = 0; i < 6; i++) {
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(18 + i * 4.5, 118, 24, 1, true), godRayMat);
+  cone.position.set(-14 + i * 9, 24, -26 - (i % 2) * 14);
+  cone.rotation.z = -0.32 + i * 0.055;
+  actGroups[3].add(cone);
+}
+// Sleek fusiform fish geometry with forked tail fin (much more organic than a blunt cone!)
+function makeFishGeometry() {
+  const pts = [
+    // Body diamond profile (nose +X, tail -X)
+    1.25, 0.0, 0.0,   0.25, 0.36, 0.0,   0.25, 0.0, 0.16,
+    1.25, 0.0, 0.0,   0.25, 0.0, 0.16,   0.25, -0.32, 0.0,
+    1.25, 0.0, 0.0,   0.25, -0.32, 0.0,  0.25, 0.0, -0.16,
+    1.25, 0.0, 0.0,   0.25, 0.0, -0.16,  0.25, 0.36, 0.0,
+    -0.85, 0.0, 0.0,  0.25, 0.0, 0.16,   0.25, 0.36, 0.0,
+    -0.85, 0.0, 0.0,  0.25, -0.32, 0.0,  0.25, 0.0, 0.16,
+    -0.85, 0.0, 0.0,  0.25, 0.0, -0.16,  0.25, -0.32, 0.0,
+    -0.85, 0.0, 0.0,  0.25, 0.36, 0.0,   0.25, 0.0, -0.16,
+    // Forked tail fin
+    -0.80, 0.0, 0.0, -1.42, 0.44, 0.0,  -1.15, 0.0, 0.0,
+    -0.80, 0.0, 0.0, -1.15, 0.0, 0.0,   -1.42, -0.44, 0.0,
+  ];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const FISH_COUNT = IS_MOBILE ? 520 : 960;
+const fishGeo = makeFishGeometry();
+const fishMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.90, side: THREE.DoubleSide });
+const fishInst = new THREE.InstancedMesh(fishGeo, fishMat, FISH_COUNT);
+const fishMeta = [];
+const dummy = new THREE.Object3D();
+for (let i = 0; i < FISH_COUNT; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const rad = 10 + Math.random() * 44;
+  const y = -28 + Math.random() * 64;
+  fishMeta.push({ angle, rad, y, speed: 0.55 + Math.random() * 0.85, wobble: Math.random() * 6.28, scale: 0.55 + Math.random() * 0.9 });
+  const c = new THREE.Color(Math.random() < 0.62 ? 0xe89c3c : 0x46c0cc);
+  fishInst.setColorAt(i, c);
+}
+fishInst.instanceColor.needsUpdate = true;
+actGroups[3].add(fishInst);
+
+// ---- ACT 5: Unobstructed Full Cratered Moon + Wupeng Boat + Massive Breaching Whale + Spray ----
+const moonSprite = new THREE.Mesh(
+  new THREE.CircleGeometry(13.5, 48),
+  new THREE.MeshBasicMaterial({ map: makeMoonTexture(), transparent: true, opacity: 0.96 })
+);
+moonSprite.position.set(-60, 38, -140);
+actGroups[4].add(moonSprite);
+const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xc8e0ff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
+moonHalo.scale.set(44, 44, 1); moonHalo.position.set(-60, 38, -142);
+actGroups[4].add(moonHalo);
+
+const whaleAct5 = new THREE.Group();
+actGroups[4].add(whaleAct5);
+const boatGroup = new THREE.Group(); // Used in Act 5 AND Act 6!
+scene.add(boatGroup);
+
+// Organic parabolic sea-spray mist plumes curving gracefully from whale tail & chest (no boxy rectangles!)
+const splashPts = (() => {
+  const N = 460, p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const isTail = i < N * 0.58;
+    const cx = isTail ? -24 : 5;
+    const rx = isTail ? 14 : 10;
+    const hMax = isTail ? 7.5 : 5.2;
+    const u = (Math.random() - 0.5) * 2.0; // -1..1
+    const spread = u * Math.pow(Math.abs(u), 0.35) * rx;
+    const bell = Math.exp(-u * u * 2.6);
+    const y = -15.9 + Math.pow(Math.random(), 1.8) * hMax * bell;
+    p[i*3] = cx + spread + (Math.random() - 0.5) * 2.4;
+    p[i*3+1] = y;
+    p[i*3+2] = -58 + (Math.random() - 0.5) * 8;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size: 5.2, map: softDotTex, color: 0xcff4ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+})();
+actGroups[4].add(splashPts);
+
+// Whale -> Stardust dissolve particle sweep across sky (deterministic shader so pause/scrub matches!)
+const DISS_N = IS_MOBILE ? 2400 : 4200;
+const dissBase = new Float32Array(DISS_N * 3);
+const dissVel = new Float32Array(DISS_N * 3);
+const dissCol = new Float32Array(DISS_N * 3);
+for (let i = 0; i < DISS_N; i++) {
+  dissBase[i*3] = -26 + Math.random() * 52;
+  dissBase[i*3+1] = 6 + Math.random() * 26;
+  dissBase[i*3+2] = -60 + (Math.random() - 0.5) * 14;
+  dissVel[i*3] = -5 - Math.random() * 22;
+  dissVel[i*3+1] = 3 + Math.random() * 18;
+  dissVel[i*3+2] = (Math.random() - 0.5) * 8;
+  const c = new THREE.Color(Math.random() < 0.60 ? 0xffd278 : 0x7aeaff);
+  dissCol[i*3] = c.r; dissCol[i*3+1] = c.g; dissCol[i*3+2] = c.b;
+}
+const dissGeo = new THREE.BufferGeometry();
+dissGeo.setAttribute('position', new THREE.BufferAttribute(dissBase, 3));
+dissGeo.setAttribute('aVel', new THREE.BufferAttribute(dissVel, 3));
+dissGeo.setAttribute('aColor', new THREE.BufferAttribute(dissCol, 3));
+const dissMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uAge: { value: 0.0 }, uOpacity: { value: 0.0 }, uMap: { value: softDotTex } },
+  vertexShader: `
+    attribute vec3 aVel, aColor;
+    varying vec3 vColor;
+    uniform float uAge;
+    void main() {
+      vColor = aColor;
+      vec3 p = position + aVel * uAge;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(8.5 * (100.0 / max(15.0, -mv.z)), 1.5, 16.0);
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec3 vColor;
+    uniform float uOpacity;
+    uniform sampler2D uMap;
+    void main() {
+      float a = uOpacity * texture2D(uMap, gl_PointCoord).a;
+      if (a < 0.02) discard;
+      gl_FragColor = vec4(vColor, a);
+    }
+  `
+});
+const dissPts = new THREE.Points(dissGeo, dissMat);
+actGroups[4].add(dissPts);
+
+// ---- ACT 6: Twilight Rose Sunrise + Rich Gold 2027 Silk Fibers + Radial Chrysanthemum Fireworks ----
+const year2027 = buildFiberYearGroup('2027', [0xffb840, 0xf29438, 0xffd272, 0xf07860], 1.24, 24.5, IS_MOBILE ? 34 : 50);
+year2027.group.position.set(0, 17, -56);
+actGroups[5].add(year2027.group);
+
+// Helper: crisp radial chrysanthemum firework burst (visible even when paused!)
+function makeStarburstLines(cx, cy, cz, rMin, rMax, rays, hexA, hexB) {
+  const pos = [], col = [];
+  const cA = new THREE.Color(hexA), cB = new THREE.Color(hexB);
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
+    const len = rMin + Math.random() * (rMax - rMin);
+    const dx = Math.cos(a), dy = Math.sin(a);
+    pos.push(cx + dx * len * 0.14, cy + dy * len * 0.14, cz, cx + dx * len, cy + dy * len - len * 0.12, cz);
+    col.push(cA.r, cA.g, cA.b, cB.r * 0.25, cB.g * 0.25, cB.b * 0.25);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+}
+
+// Vertical luminous gold streak stopping cleanly beside '7' + crisp starburst (matches kf_19!)
+const streak2027 = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.75, 25),
+  new THREE.MeshBasicMaterial({ color: 0xffe4a0, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+streak2027.position.set(57.5, 16.5, -54);
+const streakBurst = makeStarburstLines(57.5, 29.0, -53, 5.5, 14.0, 56, 0xfff0b8, 0xffaa48);
+const streakCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xfff4c8, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }));
+streakCore.scale.set(9.5, 9.5, 1); streakCore.position.set(57.5, 29.0, -52);
+const fwStaticL = makeStarburstLines(-74, 18, -74, 9.0, 20.0, 64, 0xffd088, 0xff7c58);
+const fwStaticR = makeStarburstLines(82, 14, -78, 8.0, 18.0, 60, 0xffb892, 0xe85a68);
+actGroups[5].add(streak2027, streakBurst, streakCore, fwStaticL, fwStaticR);
+
+// Rising sun sits between mtnFar (-320) and mtnNear (-275), compact & golden right behind 加油
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(13.0, 48), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.96 }));
+sunDisc.position.set(0, -14, -298);
+const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffc078, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }));
+sunHalo.scale.set(54, 42, 1); sunHalo.position.set(0, -12, -302);
+actGroups[5].add(sunDisc, sunHalo);
+
+// Varied natural golden diagonal shooting-star meteors
+const meteorPts = [];
+for (let i = 0; i < 24; i++) {
+  const x = -98 + Math.random() * 196, y = 20 + Math.random() * 56, z = -70 - Math.random() * 90;
+  const len = 0.55 + Math.random() * 1.45;
+  meteorPts.push(x, y, z, x - 3.6 * len, y + 6.2 * len, z);
+}
+const metGeo = new THREE.BufferGeometry();
+metGeo.setAttribute('position', new THREE.Float32BufferAttribute(meteorPts, 3));
+const metLines = new THREE.LineSegments(metGeo, new THREE.LineBasicMaterial({ color: 0xffd896, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending }));
+actGroups[5].add(metLines);
+
+// Fireworks particle pool (interactive + finale volley!)
+const FW_MAX = IS_MOBILE ? 2800 : 4800;
+const fwPos = new Float32Array(FW_MAX * 3), fwCol = new Float32Array(FW_MAX * 3), fwVel = new Float32Array(FW_MAX * 3), fwLife = new Float32Array(FW_MAX);
+let fwHead = 0;
+for (let i = 0; i < FW_MAX; i++) fwPos[i*3+1] = -9999;
+const fwGeo = new THREE.BufferGeometry();
+fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3));
+fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
+const fwPoints = new THREE.Points(fwGeo, new THREE.PointsMaterial({ size: IS_MOBILE ? 1.8 : 1.45, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+fwPoints.frustumCulled = false;
+scene.add(fwPoints);
+
+function burstFirework(cx, cy, cz, colors) {
+  const N = IS_MOBILE ? 110 : 185;
+  for (let i = 0; i < N; i++) {
+    const idx = fwHead; fwHead = (fwHead + 1) % FW_MAX;
+    const i3 = idx * 3;
+    const u = Math.random(), v = Math.random();
+    const th = u * Math.PI * 2, ph = Math.acos(2 * v - 1);
+    const sp = 14 + Math.random() * 18;
+    fwPos[i3] = cx; fwPos[i3+1] = cy; fwPos[i3+2] = cz;
+    fwVel[i3] = sp * Math.sin(ph) * Math.cos(th);
+    fwVel[i3+1] = sp * Math.cos(ph);
+    fwVel[i3+2] = sp * Math.sin(ph) * Math.sin(th) * 0.4;
+    const c = new THREE.Color(colors[i % colors.length]);
+    fwCol[i3] = c.r; fwCol[i3+1] = c.g; fwCol[i3+2] = c.b;
+    fwLife[idx] = 1.6 + Math.random() * 1.1;
+  }
+}
+
+// Animated ink-brush calligraphy "加油" on overlay 2D canvas (matches kf_17-kf_20!)
+const jyCanvas = document.getElementById('jiayouCanvas');
+const jyCtx = jyCanvas.getContext('2d');
+function drawJiayou(progress) {
+  jyCtx.clearRect(0, 0, jyCanvas.width, jyCanvas.height);
+  if (progress <= 0.01) return;
+  const clipW = jyCanvas.width * Math.min(1, progress);
+  jyCtx.save();
+  jyCtx.beginPath();
+  jyCtx.rect(0, 0, clipW, jyCanvas.height);
+  jyCtx.clip();
+  jyCtx.font = 'italic 700 185px "STKaiti", "KaiTi", "Kaiti SC", "Xingkai SC", "FangSong", "PingFang SC", serif';
+  jyCtx.textAlign = 'center'; jyCtx.textBaseline = 'middle';
+  jyCtx.fillStyle = 'rgba(26, 22, 24, 0.90)';
+  jyCtx.shadowColor = 'rgba(255, 224, 180, 0.35)';
+  jyCtx.shadowBlur = 12;
+  jyCtx.fillText('加油', jyCanvas.width / 2, jyCanvas.height / 2 + 12);
+  jyCtx.restore();
+}
+
+// Kongming Wish Lanterns (on-demand user wishes!)
+const lanterns = [];
+function spawnWishLantern(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#d8762c'); g.addColorStop(0.6, '#f6b24c'); g.addColorStop(1, '#fff0be');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = 'rgba(62,20,6,0.88)'; ctx.font = '700 22px "KaiTi","PingFang SC",serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 64, 64); ctx.fillText(text, 192, 64);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 1.35, 4.4, 14, 1, true), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffbe5a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.scale.set(14, 14, 1); mesh.add(halo);
+  mesh.position.set((Math.random() - 0.5) * 60, -14, -40 - Math.random() * 25);
+  scene.add(mesh);
+  lanterns.push({ mesh, speed: 5.5 + Math.random() * 2.5, ph: Math.random() * 6.28 });
+}
+
+// ==================== LOAD BLENDER 5.3.1 HERO GLBS ====================
+const loader = new GLTFLoader();
+let loadedCount = 0;
+function markLoaded() {
+  loadedCount++;
+  if (loadedCount >= 3) document.getElementById('nyLoader').classList.add('hide');
+}
+loader.load('./assets/ny_whale.glb?v=20261230g', gltf => {
+  const mkLayered = (auraMat, coreHex, sc) => {
+    const wrap = new THREE.Group();
+    const core = gltf.scene.clone(true);
+    const coreMat = makeCoreOccluderMaterial(coreHex, true, auraMat);
+    core.traverse(o => { if (o.isMesh && !o.name.includes('Eye')) { o.material = coreMat; o.renderOrder = 1; } else if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ color: 0xffd270 }); o.renderOrder = 3; } });
+    const aura = gltf.scene.clone(true);
+    aura.traverse(o => { if (o.isMesh && !o.name.includes('Eye')) { o.material = auraMat; o.renderOrder = 2; } else if (o.isMesh) { o.visible = false; } });
+    wrap.add(core, aura);
+    wrap.scale.setScalar(sc);
+    return wrap;
+  };
+  whaleAct3.add(mkLayered(whaleMat3, 0x3b220d, 2.35));
+  whaleAct4.add(mkLayered(whaleMat4, 0x38200c, 4.1));
+  whaleAct5.add(mkLayered(whaleMat5, 0x2c1b10, 5.7));
+  markLoaded();
+}, undefined, markLoaded);
+
+loader.load('./assets/ny_hand.glb?v=20261230g', gltf => {
+  const core = gltf.scene.clone(true);
+  const coreMat = makeCoreOccluderMaterial(0x0a2936, false, handMat);
+  core.traverse(o => { if (o.isMesh) { o.material = coreMat; o.renderOrder = 1; } });
+  gltf.scene.traverse(o => { if (o.isMesh) { o.material = handMat; o.renderOrder = 2; } });
+  const wrap = new THREE.Group();
+  wrap.add(core, gltf.scene);
+  wrap.scale.setScalar(6.5);
+  wrap.rotation.set(0.22, 0.22, 0.14);
+  handGroup.add(wrap);
+  markLoaded();
+}, undefined, markLoaded);
+
+loader.load('./assets/ny_boat.glb?v=20261230g', gltf => {
+  gltf.scene.scale.setScalar(1.9);
+  const lanHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffcc68, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+  lanHalo.scale.set(3.4, 3.4, 1); lanHalo.position.set(2.46, 1.76, -0.1);
+  gltf.scene.add(lanHalo);
+  boatGroup.add(gltf.scene);
+  markLoaded();
+}, undefined, markLoaded);
+
+setTimeout(() => document.getElementById('nyLoader').classList.add('hide'), 3200);
+
+// ==================== TIMELINE STATE & UI ====================
+let filmT = 0.0;
+let playing = true;
+let lastFwT = -10;
+const chaps = Array.from(document.querySelectorAll('.chap'));
+const playBtn = document.getElementById('playBtn');
+const nyFill = document.getElementById('nyFill');
+const nyTime = document.getElementById('nyTime');
+
+function fmtSec(s) {
+  const k = Math.max(0, Math.floor(s));
+  const m = Math.floor(k / 60), r = k % 60;
+  return (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r);
+}
+
+playBtn.addEventListener('click', () => {
+  playing = !playing;
+  playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+});
+document.getElementById('replayBtn').addEventListener('click', () => {
+  filmT = 0; lastFwT = -10; playing = true; playBtn.textContent = '⏸ 暂停';
+});
+chaps.forEach(btn => {
+  btn.addEventListener('click', () => {
+    filmT = parseFloat(btn.dataset.t) || 0;
+    lastFwT = -10;
+  });
+});
+document.getElementById('nyProgress').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  filmT = Math.max(0, Math.min(DURATION - 0.1, ((e.clientX - r.left) / r.width) * DURATION));
+  lastFwT = -10;
+});
+document.getElementById('wishToggleBtn').addEventListener('click', () => {
+  document.getElementById('wishPop').classList.toggle('open');
+});
+function sendWish() {
+  const inp = document.getElementById('wishInput');
+  const v = inp.value.trim() || '2027 万事胜意';
+  spawnWishLantern(v); inp.value = '';
+  document.getElementById('wishPop').classList.remove('open');
+}
+document.getElementById('wishSendBtn').addEventListener('click', sendWish);
+document.getElementById('wishInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendWish(); });
+
 canvas.addEventListener('pointerdown', e => {
   const nx = (e.clientX / window.innerWidth) * 2 - 1;
   const ny = 1 - (e.clientY / window.innerHeight) * 2;
-  launchRocket(nx * 88, Math.max(12, ny * 62 + 32), curPal, 'auto');
+  burstFirework(nx * 56, 12 + ny * 32, -62, [0xffd888, 0xff85b8, 0x6ce8ff, 0xfff8e6]);
 });
-
-document.querySelectorAll('.pal-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    curPal = btn.dataset.pal;
-    launchRocket((Math.random() - 0.5) * 40, 48 + Math.random() * 14, curPal, 'chrysanthemum');
-  });
-});
-
-document.getElementById('autoBeatBtn').addEventListener('click', e => {
-  autoMode = !autoMode;
-  e.currentTarget.classList.toggle('active', autoMode);
-  showToast(autoMode ? '已开启自动烟花' : '已暂停自动烟花（可点屏幕发射）');
-});
-
-document.getElementById('previewBtn').addEventListener('click', () => {
-  finaleActive = false;
-  finaleBlend = 0;
-  previewEndsAt = Date.now() + 10200;
-  launchRocket(-44, 42, 'gold', 'willow');
-  launchRocket(44, 42, 'gold', 'willow');
-});
-
-const recBtnEl = document.getElementById('recBtn');
-if (recBtnEl) recBtnEl.addEventListener('click', () => {
-  if (window.__lmRecorder) window.__lmRecorder.open();
-});
-
-const wishInput = document.getElementById('wishInput');
-function fireWish() {
-  const txt = wishInput.value.trim() || '2027 平安喜乐';
-  spawnLantern(txt);
-  savedWishes.push(txt);
-  if (savedWishes.length > 20) savedWishes = savedWishes.slice(-20);
-  try { localStorage.setItem('lm_2027_wishes', JSON.stringify(savedWishes)); } catch (e) {}
-  wishInput.value = '';
-  showToast(`🏮 心愿「${txt}」已升空`);
-}
-document.getElementById('launchWishBtn').addEventListener('click', fireWish);
-wishInput.addEventListener('keydown', e => { if (e.key === 'Enter') fireWish(); });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Opening welcome firework pair
-setTimeout(() => { launchRocket(-38, 46, 'gold', 'chrysanthemum'); }, 350);
-setTimeout(() => { launchRocket(38, 52, 'sakura', 'heart'); }, 950);
-
-// ==================== ANIMATION LOOP ====================
+// ==================== 60-SECOND 6-ACT CHOREOGRAPHY ====================
+const txt1 = document.getElementById('txtAct1');
+const txt3 = document.getElementById('txtAct3');
 const clock = new THREE.Clock();
-let elapsed = 0;
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = Math.min(0.05, clock.getDelta());
-  elapsed += dt;
 
-  // Gentle auto-fireworks synced with audio bridge bass
-  let bass = 0;
-  try {
-    const ab = window.__lmAudioBridge || (window.parent && window.parent.__lmAudioBridge);
-    if (ab && typeof ab.bass === 'number') bass = ab.bass;
-  } catch (e) {}
-  if (autoMode && (elapsed - lastAutoAt > (bass > 0.28 ? 0.72 : 1.55))) {
-    lastAutoAt = elapsed;
-    launchRocket((Math.random() - 0.5) * 124, 30 + Math.random() * 42, curPal, 'auto');
-  }
+function updateSceneAt(t, dt) {
+  // Determine active Act (0..5)
+  const act = t < 6.5 ? 0 : (t < 15.0 ? 1 : (t < 21.5 ? 2 : (t < 30.5 ? 3 : (t < 42.5 ? 4 : 5))));
+  actGroups.forEach((g, idx) => { g.visible = (idx === act); });
+  lakeGroup.visible = (act === 0 || act === 4 || act === 5);
+  boatGroup.visible = (act === 4 || act === 5);
+  starMat.opacity = act === 3 ? 0.0 : (act === 5 ? 0.45 : 0.90);
 
-  // Update rockets
-  for (let i = rockets.length - 1; i >= 0; i--) {
-    const rk = rockets[i];
-    rk.t += dt;
-    rk.vy -= 36 * dt;
-    rk.x += rk.vx * dt; rk.y += rk.vy * dt; rk.z += rk.vz * dt;
-    spawnSpark(rk.x, rk.y, rk.z, (Math.random()-0.5)*3, -4, (Math.random()-0.5)*3, rk.col, 0.36, 0.94, 4);
-    if (rk.t >= rk.maxT || rk.vy <= 2) {
-      explodeFirework(rk.x, rk.y, rk.z, rk.palKey, rk.style);
-      rockets.splice(i, 1);
-    }
-  }
+  // Sync HUD chapters
+  chaps.forEach((c, idx) => c.classList.toggle('active', idx === act));
+  nyFill.style.width = ((t / DURATION) * 100).toFixed(2) + '%';
+  nyTime.textContent = `${fmtSec(t)} / 01:00`;
 
-  // Update sparks
-  for (let i = 0; i < MAX_SPARKS; i++) {
-    if (sparkLife[i] <= 0) continue;
-    sparkLife[i] -= dt;
-    const i3 = i * 3;
-    if (sparkLife[i] <= 0) { sparkPos[i3+1] = -9999; continue; }
-    const d = Math.pow(sparkDrag[i], dt * 60);
-    sparkVel[i3] *= d;
-    sparkVel[i3+1] = sparkVel[i3+1] * d - sparkGrav[i] * dt;
-    sparkVel[i3+2] *= d;
-    sparkPos[i3] += sparkVel[i3] * dt;
-    sparkPos[i3+1] += sparkVel[i3+1] * dt;
-    sparkPos[i3+2] += sparkVel[i3+2] * dt;
-    const fade = Math.max(0.0, sparkLife[i] / sparkMaxLife[i]);
-    sparkCol[i3] *= 0.985 + 0.015 * fade;
-    sparkCol[i3+1] *= 0.982 + 0.015 * fade;
-    sparkCol[i3+2] *= 0.982 + 0.015 * fade;
-  }
-  sparkGeo.attributes.position.needsUpdate = true;
-  sparkGeo.attributes.color.needsUpdate = true;
-
-  // Update 2027 finale particle morph
-  if (finaleActive) {
-    finaleBlend = Math.min(1, finaleBlend + dt * 0.85);
-    finaleTimer -= dt;
-    if (finaleTimer <= 0) finaleActive = false;
+  // Overlays
+  txt1.style.opacity = act === 0 ? String(smoothstep(0.2, 1.2, t) * (1 - smoothstep(5.4, 6.3, t))) : '0';
+  txt3.style.opacity = act === 2 ? String(smoothstep(15.6, 16.8, t) * (1 - smoothstep(20.4, 21.3, t))) : '0';
+  if (act === 5 && t >= 47.0) {
+    const jp = smoothstep(47.2, 50.8, t);
+    jyCanvas.style.opacity = String(smoothstep(47.0, 48.0, t));
+    drawJiayou(jp);
   } else {
-    finaleBlend = Math.max(0, finaleBlend - dt * 0.45);
+    jyCanvas.style.opacity = '0';
   }
-  numMat.opacity = finaleBlend * 0.96;
-  if (finaleBlend > 0.005) {
-    const np = numGeo.attributes.position.array;
-    const ease = finaleBlend * finaleBlend * (3 - 2 * finaleBlend);
-    for (let i = 0; i < NUM_COUNT; i++) {
-      const i3 = i * 3;
-      np[i3] = numBase[i3] + (numTarg[i3] - numBase[i3]) * ease;
-      np[i3+1] = numBase[i3+1] + (numTarg[i3+1] - numBase[i3+1]) * ease + Math.sin(elapsed * 2 + i * 0.03) * 0.25;
-      np[i3+2] = numBase[i3+2] + (numTarg[i3+2] - numBase[i3+2]) * ease;
+
+  // ---- ACT 1: 2026 Lake Mirror + Golden Cursor Bar ----
+  if (act === 0) {
+    camera.position.set(Math.sin(t * 0.2) * 3, 2.5, 58 - smoothstep(4.2, 6.5, t) * 26);
+    camera.lookAt(0, 6, -56);
+    skyDomeMat.uniforms.uTop.value.setHex(0x040d18);
+    skyDomeMat.uniforms.uMid.value.setHex(0x0d2838);
+    skyDomeMat.uniforms.uHor.value.setHex(0x1a485a);
+    skyDomeMat.uniforms.uSunGlow.value = 0.0;
+    skyDomeMat.uniforms.uCloudAmt.value = 0.38;
+    lakeMat.uniforms.uBase.value.setHex(0x051822);
+    lakeMat.uniforms.uRefl.value.setHex(0x1e5c72);
+    lakeMat.uniforms.uPathCol.value.setHex(0x78e4ff);
+    lakeMat.uniforms.uPathStr.value = 0.28;
+    lakeMat.uniforms.uPathX.value = 0;
+    mtnFar.mat.color.setHex(0x0e2a38); mtnNear.mat.color.setHex(0x081a24);
+    const d1 = smoothstep(0.0, 1.4, t);
+    year2026.lMat.uniforms.uTime.value = t;
+    year2026.lMat.uniforms.uDraw.value = d1;
+    year2026.pMat.uniforms.uDraw.value = d1;
+    year2026Refl.lMat.uniforms.uTime.value = t;
+    year2026Refl.lMat.uniforms.uDraw.value = d1;
+    year2026Refl.pMat.uniforms.uDraw.value = d1;
+    // Vertical golden cursor slices right next to '6' before warp!
+    cursorBarMat.opacity = smoothstep(3.6, 4.3, t) * (1.0 - smoothstep(6.1, 6.5, t)) * (0.72 + 0.28 * Math.sin(t * 14));
+  }
+
+  // ---- ACT 2: Cyber-Code City Hyperwarp ----
+  else if (act === 1) {
+    const u = (t - 6.5) / 8.5;
+    camera.position.set(Math.sin(t * 0.45) * 4, 4 + Math.sin(u * Math.PI) * 26, 20 - u * 40);
+    camera.lookAt(0, 6, -240);
+    skyDomeMat.uniforms.uTop.value.setHex(0x040914);
+    skyDomeMat.uniforms.uMid.value.setHex(0x0c1a28);
+    skyDomeMat.uniforms.uHor.value.setHex(0x281e1a);
+    skyDomeMat.uniforms.uSunGlow.value = 0.36;
+    skyDomeMat.uniforms.uSunPos.value.set(0, 2, -320);
+    cityTowers.forEach(tw => {
+      tw.position.z += dt * 78;
+      if (tw.position.z > 55) tw.position.z -= 480;
+    });
+    codeSprites.forEach(sp => {
+      sp.position.z += dt * 92;
+      if (sp.position.z > 40) sp.position.z -= 300;
+    });
+  }
+
+  // ---- ACT 3: Luminous Hand & Golden Whale ----
+  else if (act === 2) {
+    const u = (t - 15.0) / 6.5;
+    camera.position.set(0, 2, 54);
+    camera.lookAt(2, 3, 0);
+    skyDomeMat.uniforms.uTop.value.setHex(0x03111c);
+    skyDomeMat.uniforms.uMid.value.setHex(0x0a293a);
+    skyDomeMat.uniforms.uHor.value.setHex(0x143e50);
+    skyDomeMat.uniforms.uSunGlow.value = 0.08;
+    handGroup.position.set(-22.5 + smoothstep(0, 0.32, u) * 3, -9.5 + smoothstep(0, 0.32, u) * 4, 0);
+    handMat.uniforms.uTime.value = t;
+    handMat.uniforms.uOpacity.value = smoothstep(0, 0.18, u) * (1 - smoothstep(0.88, 1.0, u));
+    whaleAct3.position.set(-12.5 + Math.sin(u * Math.PI * 0.5) * 4.5, 8.2 + Math.sin(t * 1.1) * 1.0, 1);
+    whaleAct3.rotation.set(0.08, -0.35, 0.24);
+    whaleMat3.uniforms.uTime.value = t;
+    whaleMat3.uniforms.uOpacity.value = smoothstep(0.05, 0.25, u) * (1 - smoothstep(0.88, 1.0, u));
+    whaleMat3.uniforms.uDissolve.value = 0.0;
+    handDust.rotation.y = t * 0.08;
+  }
+
+  // ---- ACT 4: Underwater God-Rays & Fish Vortex ----
+  else if (act === 3) {
+    const u = (t - 21.5) / 9.0;
+    camera.position.set(Math.sin(t * 0.25) * 6, -4 + u * 8, 56);
+    camera.lookAt(0, 2, -20);
+    skyDomeMat.uniforms.uTop.value.setHex(0x084c5c);
+    skyDomeMat.uniforms.uMid.value.setHex(0x032230);
+    skyDomeMat.uniforms.uHor.value.setHex(0x010a12);
+    skyDomeMat.uniforms.uSunGlow.value = 0.24;
+    skyDomeMat.uniforms.uSunPos.value.set(10, 110, -140);
+    godRayMat.uniforms.uTime.value = t;
+    whaleAct4.position.set(-6 + u * 12, -2 + Math.sin(t * 0.9) * 2.5, -18);
+    whaleAct4.rotation.set(0.12, -0.25 + u * 0.45, -0.10 + Math.sin(t * 0.8) * 0.08);
+    whaleMat4.uniforms.uTime.value = t;
+    whaleMat4.uniforms.uOpacity.value = 0.96;
+    for (let i = 0; i < FISH_COUNT; i++) {
+      const m = fishMeta[i];
+      m.angle += dt * m.speed;
+      const r = m.rad * (0.72 + 0.28 * Math.sin(m.y * 0.07 + t * 0.4));
+      const x = Math.cos(m.angle) * r;
+      const z = -22 + Math.sin(m.angle) * r;
+      const y = m.y + Math.sin(t * 1.4 + m.wobble) * 1.5;
+      dummy.position.set(x, y, z);
+      dummy.lookAt(Math.cos(m.angle + 0.1) * r, y + 0.4, -22 + Math.sin(m.angle + 0.1) * r);
+      dummy.rotateY(Math.PI / 2);
+      dummy.scale.setScalar(m.scale);
+      dummy.updateMatrix();
+      fishInst.setMatrixAt(i, dummy.matrix);
     }
-    numGeo.attributes.position.needsUpdate = true;
+    fishInst.instanceMatrix.needsUpdate = true;
   }
+
+  // ---- ACT 5: Moonlit Lake Breach + Wupeng Boat + Whale Dissolve ----
+  else if (act === 4) {
+    const u = (t - 30.5) / 12.0;
+    camera.position.set(0, 2.5, 62);
+    camera.lookAt(0, 10, -60);
+    skyDomeMat.uniforms.uTop.value.setHex(0x051422);
+    skyDomeMat.uniforms.uMid.value.setHex(0x0f2f42);
+    skyDomeMat.uniforms.uHor.value.setHex(0x284e5e);
+    skyDomeMat.uniforms.uSunGlow.value = 0.0;
+    lakeMat.uniforms.uBase.value.setHex(0x071a26);
+    lakeMat.uniforms.uRefl.value.setHex(0x286274);
+    lakeMat.uniforms.uPathCol.value.setHex(0xb8dcf0);
+    lakeMat.uniforms.uPathStr.value = 0.40;
+    lakeMat.uniforms.uPathX.value = -28;
+    mtnFar.mat.color.setHex(0x0c2432); mtnNear.mat.color.setHex(0x071620);
+
+    // Wupeng boat glides calmly in foreground lake + lantern light illuminates traveler & wood
+    boatGroup.position.set(-22 + u * 8, -14.8 + Math.sin(t * 1.4) * 0.35, -36);
+    boatGroup.rotation.set(0, 0.25, Math.sin(t * 1.1) * 0.04);
+    lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
+    lanternLight.intensity = 18;
+    hemiLight.color.setHex(0x6ca8d8); hemiLight.groundColor.setHex(0x0c1e2e); hemiLight.intensity = 0.9;
+    keyLight.color.setHex(0xc8e0ff); keyLight.position.set(-46, 36, -20); keyLight.intensity = 1.65;
+    rimLight.color.setHex(0x88f0ff); rimLight.intensity = 1.0;
+
+    // Massive whale breaches dramatically past unobstructed upper-left full moon!
+    const rise = smoothstep(0.0, 0.42, u);
+    const diss = smoothstep(0.54, 0.96, u);
+    whaleAct5.position.set(-2 + u * 16, -22 + rise * 38, -62);
+    whaleAct5.rotation.set(0.08, -0.16, 0.52 - rise * 0.22);
+    whaleMat5.uniforms.uTime.value = t;
+    whaleMat5.uniforms.uOpacity.value = 1.0 - smoothstep(0.86, 1.0, u);
+    whaleMat5.uniforms.uDissolve.value = diss;
+    splashPts.material.opacity = Math.sin(Math.min(1, u / 0.65) * Math.PI) * 0.42;
+    dissMat.uniforms.uOpacity.value = smoothstep(0.52, 0.68, u) * (1.0 - smoothstep(0.92, 1.0, u));
+    dissMat.uniforms.uAge.value = Math.max(0, (u - 0.50) * 3.8);
+  }
+
+  // ---- ACT 6: Twilight Rose Sunrise + 2027 Silk Fibers + 加油 + Fireworks ----
+  else {
+    const u = (t - 42.5) / 17.5;
+    camera.position.set(Math.sin(t * 0.16) * 2.5, 2.5, 58);
+    camera.lookAt(0, 8, -56);
+    const dawn = smoothstep(0.0, 0.55, u);
+    skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x0a1322), new THREE.Color(0x101826), dawn);
+    skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x262638), new THREE.Color(0x4c3042), dawn);
+    skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x523c48), new THREE.Color(0xc47e5a), dawn);
+    skyDomeMat.uniforms.uSunGlow.value = 0.18 + dawn * 0.34;
+    skyDomeMat.uniforms.uCloudAmt.value = 0.36;
+    skyDomeMat.uniforms.uSunPos.value.set(0, -14 + dawn * 12, -298);
+    sunDisc.position.y = -24 + dawn * 13.5;
+    sunHalo.position.y = -22 + dawn * 13.5;
+    lakeMat.uniforms.uBase.value.setHex(0x122230);
+    lakeMat.uniforms.uRefl.value.setHex(0x3f435a);
+    lakeMat.uniforms.uPathCol.value.setHex(0xffc878);
+    lakeMat.uniforms.uPathStr.value = 0.42 + dawn * 0.58;
+    lakeMat.uniforms.uPathX.value = 0;
+    mtnFar.mat.color.setHex(0x2e2230); mtnNear.mat.color.setHex(0x1e1622);
+
+    boatGroup.position.set(-14 + u * 8, -14.8 + Math.sin(t * 1.4) * 0.3, -38);
+    boatGroup.rotation.set(0, 0.18, Math.sin(t * 1.1) * 0.03);
+    lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
+    lanternLight.intensity = 18;
+    hemiLight.color.setHex(0xffc8a4); hemiLight.groundColor.setHex(0x241e28); hemiLight.intensity = 1.0;
+    keyLight.color.setHex(0xffd89c); keyLight.position.set(0, 14, -90); keyLight.intensity = 1.8;
+    rimLight.color.setHex(0xffe0b2); rimLight.intensity = 1.2;
+
+    const d6 = smoothstep(0.0, 0.30, u);
+    year2027.lMat.uniforms.uTime.value = t;
+    year2027.lMat.uniforms.uDraw.value = d6;
+    year2027.pMat.uniforms.uDraw.value = d6;
+    year2027.lMat.uniforms.uOpacity.value = 1.0;
+    const spOp = smoothstep(0.18, 0.36, u);
+    streak2027.material.opacity = spOp * (0.76 + 0.18 * Math.sin(t * 9.0));
+    streakBurst.material.opacity = spOp * 0.85;
+    streakCore.material.opacity = spOp * 0.82;
+    fwStaticL.material.opacity = spOp * (0.60 + 0.25 * Math.sin(t * 2.2));
+    fwStaticR.material.opacity = spOp * (0.58 + 0.25 * Math.sin(t * 2.5 + 1.6));
+
+    // Seed initial hero fireworks when paused/scrubbed so still screenshots show festive finale!
+    if (fwHead === 0 && t > 44.0) {
+      burstFirework(-46, 28, -72, [0xffe8a8, 0xffaa52, 0x62f0ec]);
+      burstFirework(52, 24, -76, [0xffd8ec, 0xff9268, 0xffeeb8]);
+      burstFirework(57, 30, -56, [0xfff4c8, 0xffcc72]);
+      lastFwT = t;
+    } else if (t - lastFwT > 1.75) {
+      lastFwT = t;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      burstFirework(side * (36 + Math.random() * 24), 16 + Math.random() * 24, -68 - Math.random() * 25,
+        Math.random() < 0.5 ? [0xffe8a8, 0xffaa52, 0x62f0ec] : [0xffd8ec, 0xff9268, 0xffeeb8]);
+    }
+    metLines.position.x = (t * 8) % 24 - 12;
+    metLines.position.y = -((t * 12) % 20) + 10;
+  }
+
+  // Update sky dome clock for cloud drift
+  skyDomeMat.uniforms.uTime.value = t;
+
+  // Update fireworks particles globally
+  for (let i = 0; i < FW_MAX; i++) {
+    if (fwLife[i] <= 0) continue;
+    fwLife[i] -= dt;
+    const i3 = i * 3;
+    if (fwLife[i] <= 0) { fwPos[i3+1] = -9999; continue; }
+    fwVel[i3] *= 0.98; fwVel[i3+1] = fwVel[i3+1] * 0.98 - 10 * dt; fwVel[i3+2] *= 0.98;
+    fwPos[i3] += fwVel[i3] * dt; fwPos[i3+1] += fwVel[i3+1] * dt; fwPos[i3+2] += fwVel[i3+2] * dt;
+    fwCol[i3] *= 0.988; fwCol[i3+1] *= 0.985; fwCol[i3+2] *= 0.985;
+  }
+  fwGeo.attributes.position.needsUpdate = true;
+  fwGeo.attributes.color.needsUpdate = true;
 
   // Update floating wish lanterns
   for (let i = lanterns.length - 1; i >= 0; i--) {
-    const ln = lanterns[i];
-    ln.group.position.y += ln.speed * dt;
-    ln.group.position.x += Math.sin(elapsed * 0.55 + ln.phase) * ln.sway * dt * 8;
-    ln.group.rotation.y += dt * 0.28;
-    ln.group.rotation.z = Math.sin(elapsed * 0.9 + ln.phase) * 0.06;
-    if (ln.group.position.y > 125) {
-      ln.group.position.y = -28;
-      ln.group.position.x = (Math.random() - 0.5) * 140;
-    }
+    const l = lanterns[i];
+    l.mesh.position.y += l.speed * dt;
+    l.mesh.position.x += Math.sin(t * 0.7 + l.ph) * dt * 2.5;
+    l.mesh.rotation.y += dt * 0.3;
+    if (l.mesh.position.y > 90) { scene.remove(l.mesh); lanterns.splice(i, 1); }
   }
 
-  flashEnergy = Math.max(0, flashEnergy - dt * 1.9);
-  horizonMat.uniforms.uTime.value = elapsed;
-  horizonMat.uniforms.uFlash.value = flashEnergy;
+  lakeMat.uniforms.uTime.value = t;
+}
 
-  // Subtle breathing camera drift
-  camera.position.x = Math.sin(elapsed * 0.14) * 10;
-  camera.lookAt(0, 32, 0);
+// Allow clean URL ?t=xx jump for previewing any act immediately
+const qT = parseFloat(new URLSearchParams(location.search).get('t'));
+if (!isNaN(qT) && qT >= 0 && qT <= DURATION) {
+  filmT = qT;
+  if (new URLSearchParams(location.search).get('pause') === '1') {
+    playing = false; playBtn.textContent = '▶ 播放';
+  }
+}
 
-  renderer.render(scene, camera);
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  if (playing) {
+    filmT += dt;
+    if (filmT >= DURATION) { filmT = 0; lastFwT = -10; }
+  }
+  updateSceneAt(filmT, dt);
+  composer.render();
 }
 animate();
 </script>
 <script src="./video-recorder.js?v=20261230f"></script>
-<script src="./webgl-guard.js?v=20261230d"></script>
+<script src="./webgl-guard.js?v=20261230b"></script>
 </body>
 </html>

@@ -1203,6 +1203,7 @@ body.mode-mobile .modal-input {
 <input type="file" id="videoInput" multiple accept="video/*,.mp4,.mov,.webm,.m4v">
 <input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac">
 <input type="file" id="albumInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
+<audio id="defaultBgm" src="./assets/bgm.mp3?v=20261230c" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
 
 <script>
 const MicroTween = (() => {
@@ -1477,6 +1478,9 @@ function startApp() {
 
     let audioCtx = null, audioAnalyser = null, audioDataArray = null;
     let currentAudioEl = null, currentAudioUrl = null, mediaElementSource = null;
+    let defaultBgmEl = null, defaultBgmSource = null, defaultBgmConnected = false;
+    let isDefaultBgm = false, userPausedBgm = false, bgmUnlockBound = false;
+    const DEFAULT_BGM_TITLE = 'Dehors · Jordann';
     let audioBassIntensity = 1.0, audioHighIntensity = 1.0;
 
     let shakeListenerBound = false, notifyTimer = null;
@@ -2611,6 +2615,7 @@ function startApp() {
         bindEvents();
 
         setTimeout(() => { dom.intro.classList.add('hidden'); dom.ui.classList.add('visible'); }, 5000);
+        startDefaultBgm();
         animate();
     }
 
@@ -5200,13 +5205,133 @@ function startApp() {
     }
 
     function stopAllAudio() {
-        if (currentAudioEl) { currentAudioEl.pause(); currentAudioEl.src = ''; currentAudioEl = null; }
-        if (currentAudioUrl) { URL.revokeObjectURL(currentAudioUrl); currentAudioUrl = null; }
-        if (mediaElementSource) { try { mediaElementSource.disconnect(); } catch (e) {} mediaElementSource = null; }
+        if (currentAudioEl) {
+            currentAudioEl.pause();
+            if (currentAudioEl !== defaultBgmEl) {
+                currentAudioEl.src = '';
+            }
+            currentAudioEl = null;
+        }
+        if (currentAudioUrl) {
+            if (currentAudioUrl.startsWith('blob:')) URL.revokeObjectURL(currentAudioUrl);
+            currentAudioUrl = null;
+        }
+        if (mediaElementSource) {
+            try { mediaElementSource.disconnect(); } catch (e) {}
+            mediaElementSource = null;
+        }
+        if (defaultBgmSource && defaultBgmConnected) {
+            try { defaultBgmSource.disconnect(); } catch (e) {}
+            defaultBgmConnected = false;
+        }
+    }
+
+    function connectDefaultBgmAnalyser() {
+        if (!defaultBgmEl || !isDefaultBgm) return;
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        try {
+            if (!defaultBgmSource) {
+                defaultBgmSource = audioCtx.createMediaElementSource(defaultBgmEl);
+            }
+            if (!defaultBgmConnected) {
+                defaultBgmSource.connect(audioAnalyser);
+                defaultBgmConnected = true;
+            }
+        } catch (err) {}
+    }
+
+    function unlockAndConnectDefaultBgm() {
+        if (!defaultBgmEl || !isDefaultBgm) return;
+        try { ensureAudioContext(); } catch (err) { return; }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().then(() => {
+                if (isDefaultBgm && audioCtx && audioCtx.state === 'running') {
+                    connectDefaultBgmAnalyser();
+                }
+            }).catch(() => {});
+        } else {
+            connectDefaultBgmAnalyser();
+        }
+    }
+
+    function bindBgmUnlock() {
+        if (bgmUnlockBound) return;
+        bgmUnlockBound = true;
+        const events = ['pointerdown', 'touchstart', 'click', 'keydown'];
+        const cleanup = () => {
+            events.forEach(ev => document.removeEventListener(ev, onFirstGesture, true));
+            bgmUnlockBound = false;
+        };
+        const onFirstGesture = e => {
+            if (!isDefaultBgm) { cleanup(); return; }
+            if (e && e.target && e.target.closest && e.target.closest('#musicToggleBtn, #musicUploadMoreBtn, #uploadAudioBtn, #albumUploadAudioBtn, #landmarkUploadAudioBtn')) {
+                return;
+            }
+            if (userPausedBgm) {
+                unlockAndConnectDefaultBgm();
+                return;
+            }
+            unlockAndConnectDefaultBgm();
+            if (defaultBgmEl && defaultBgmEl.paused) {
+                const p = defaultBgmEl.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        if (isDefaultBgm && currentAudioEl === defaultBgmEl) {
+                            dom.musicToggleBtn.innerText = '⏸️';
+                        }
+                        if (defaultBgmConnected) cleanup();
+                    }).catch(() => {});
+                }
+            } else if (defaultBgmConnected) {
+                cleanup();
+            }
+        };
+        events.forEach(ev => document.addEventListener(ev, onFirstGesture, { capture: true, passive: true }));
+    }
+
+    function startDefaultBgm() {
+        defaultBgmEl = defaultBgmEl || document.getElementById('defaultBgm');
+        if (!defaultBgmEl) return;
+        if (currentAudioEl && !isDefaultBgm) return;
+        isDefaultBgm = true;
+        userPausedBgm = false;
+        currentAudioEl = defaultBgmEl;
+        defaultBgmEl.loop = true;
+        defaultBgmEl.volume = 0.72;
+        if (!defaultBgmEl.dataset.bgmWired) {
+            defaultBgmEl.dataset.bgmWired = '1';
+            defaultBgmEl.addEventListener('play', () => {
+                if (isDefaultBgm && currentAudioEl === defaultBgmEl) dom.musicToggleBtn.innerText = '⏸️';
+            });
+            defaultBgmEl.addEventListener('pause', () => {
+                if (isDefaultBgm && currentAudioEl === defaultBgmEl) dom.musicToggleBtn.innerText = '▶️';
+            });
+            defaultBgmEl.addEventListener('ended', () => {
+                if (isDefaultBgm && !userPausedBgm && defaultBgmEl.loop) {
+                    defaultBgmEl.play().catch(() => {});
+                }
+            });
+        }
+        dom.musicTitle.innerText = DEFAULT_BGM_TITLE;
+        dom.musicPill.classList.add('active');
+        bindBgmUnlock();
+        const playPromise = defaultBgmEl.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(() => {
+                if (isDefaultBgm && currentAudioEl === defaultBgmEl) {
+                    dom.musicToggleBtn.innerText = '⏸️';
+                }
+            }).catch(() => {
+                if (isDefaultBgm && currentAudioEl === defaultBgmEl) {
+                    dom.musicToggleBtn.innerText = '▶️';
+                }
+            });
+        }
     }
 
     function handleAudioUpload(e) {
         const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+        isDefaultBgm = false; userPausedBgm = false;
         stopAllAudio(); ensureAudioContext();
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         currentAudioUrl = URL.createObjectURL(file); currentAudioEl = new Audio();
@@ -5221,10 +5346,26 @@ function startApp() {
     }
 
     function toggleMusicPlayback() {
-        if (!currentAudioEl) return;
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        if (currentAudioEl.paused) { currentAudioEl.play(); dom.musicToggleBtn.innerText = '⏸️'; }
-        else { currentAudioEl.pause(); dom.musicToggleBtn.innerText = '▶️'; }
+        if (!currentAudioEl) {
+            if (defaultBgmEl && isDefaultBgm) currentAudioEl = defaultBgmEl;
+            else return;
+        }
+        if (currentAudioEl.paused) {
+            userPausedBgm = false;
+            if (isDefaultBgm) unlockAndConnectDefaultBgm();
+            else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            const p = currentAudioEl.play();
+            if (p && typeof p.then === 'function') {
+                p.then(() => { dom.musicToggleBtn.innerText = '⏸️'; })
+                 .catch(() => { dom.musicToggleBtn.innerText = '▶️'; });
+            } else {
+                dom.musicToggleBtn.innerText = '⏸️';
+            }
+        } else {
+            if (isDefaultBgm) userPausedBgm = true;
+            currentAudioEl.pause();
+            dom.musicToggleBtn.innerText = '▶️';
+        }
     }
 
     function handleImageUpload(e) {
@@ -5822,7 +5963,8 @@ function startApp() {
     function animate(now = performance.now()) {
         requestAnimationFrame(animate); MicroTween.update(now);
         const musicPlaying = !!(currentAudioEl && !currentAudioEl.paused);
-        if (audioAnalyser && musicPlaying) {
+        const usingRealAnalyser = !!(audioAnalyser && musicPlaying && (!isDefaultBgm || defaultBgmConnected));
+        if (usingRealAnalyser) {
             audioAnalyser.getByteFrequencyData(audioDataArray);
             if (params.mode === 'album') {
                 let bassSum = 0, highSum = 0;
@@ -5845,6 +5987,13 @@ function startApp() {
                 }
             }
             for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;
+        } else if (musicPlaying) {
+            audioBassIntensity = 1.0;
+            audioHighIntensity = 1.0;
+            const eqT = now * 0.008;
+            for (let b = 0; b < dom.eqBars.length; b++) {
+                dom.eqBars[b].style.height = `${4 + Math.round((0.5 + 0.5 * Math.sin(eqT + b * 1.35)) * 8)}px`;
+            }
         } else {
             audioBassIntensity = 1.0;
             audioHighIntensity = 1.0;
@@ -5852,6 +6001,7 @@ function startApp() {
                 particles.scale.lerp({ x: 1, y: 1, z: 1 }, 0.15);
                 particles.position.z += (0 - particles.position.z) * 0.15;
             }
+            for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = '3px';
         }
 
         const delta = Math.min(clock.getDelta(), 0.05);

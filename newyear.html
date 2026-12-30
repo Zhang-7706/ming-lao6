@@ -115,6 +115,11 @@
     transition: opacity 0.6s ease;
   }
   #nyLoader.hide { opacity: 0; pointer-events: none; }
+  #breachVeil {
+    position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at 50% 48%, rgba(220, 252, 255, 0.85) 0%, rgba(102, 224, 238, 0.42) 38%, rgba(18, 86, 108, 0.16) 76%, transparent 100%);
+    mix-blend-mode: screen;
+  }
 
   @media (max-width: 720px) {
     #txtAct3 { left: 50%; top: 70%; transform: translate(-50%, -50%); text-align: center; }
@@ -127,6 +132,7 @@
 <body>
 <div id="nyLoader">正在载入 2027 跨年电影引擎…</div>
 <canvas id="nyCanvas"></canvas>
+<div id="breachVeil"></div>
 
 <div class="ny-top-r">
   <button class="ny-btn" id="playBtn">⏸ 暂停</button>
@@ -1199,7 +1205,7 @@ actGroups[3].add(waterCeiling);
 // Soft edge-falloff volumetric god-rays (ZERO razor-sharp cone edges!)
 const godRayMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-  uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x48e0de) } },
+  uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x48e0de) }, uOpacity: { value: 1.0 } },
   vertexShader: `
     varying vec2 vUv; varying vec3 vN, vV;
     void main() {
@@ -1213,12 +1219,12 @@ const godRayMat = new THREE.ShaderMaterial({
   fragmentShader: `
     precision highp float;
     varying vec2 vUv; varying vec3 vN, vV;
-    uniform float uTime; uniform vec3 uCol;
+    uniform float uTime, uOpacity; uniform vec3 uCol;
     void main() {
       float edgeFade = pow(abs(dot(normalize(vN), normalize(vV))), 2.6);
       float vertFade = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.55, vUv.y);
       float rays = 0.60 + 0.40 * sin(vUv.x * 28.0 + uTime * 0.45);
-      float a = edgeFade * vertFade * rays * 0.16;
+      float a = edgeFade * vertFade * rays * 0.16 * uOpacity;
       gl_FragColor = vec4(uCol, a);
     }
   `
@@ -1655,15 +1661,25 @@ window.addEventListener('resize', () => {
 // ==================== 60-SECOND 6-ACT CHOREOGRAPHY ====================
 const txt1 = document.getElementById('txtAct1');
 const txt3 = document.getElementById('txtAct3');
+const breachVeil = document.getElementById('breachVeil');
 const clock = new THREE.Clock();
 
 function updateSceneAt(t, dt) {
-  // Determine active Act (0..5)
+  // Determine active Act (0..5), with seamless cross-breach overlap between Act 4 & Act 5 (29.8s..31.4s)!
   const act = t < 6.5 ? 0 : (t < 15.0 ? 1 : (t < 21.5 ? 2 : (t < 30.5 ? 3 : (t < 42.5 ? 4 : 5))));
-  actGroups.forEach((g, idx) => { g.visible = (idx === act); });
-  lakeGroup.visible = (act === 0 || act === 4 || act === 5);
-  boatGroup.visible = (act === 4 || act === 5);
-  starMat.opacity = act === 3 ? 0.0 : (act === 5 ? 0.45 : 0.90);
+  const inBreach = (t >= 29.6 && t < 31.4);
+  actGroups.forEach((g, idx) => {
+    if (idx === 3) g.visible = (act === 3 || (t >= 29.6 && t < 31.2));
+    else if (idx === 4) g.visible = (act === 4 || (t >= 30.1 && t < 31.4));
+    else g.visible = (idx === act);
+  });
+  lakeGroup.visible = (act === 0 || act === 4 || act === 5 || t >= 30.2);
+  boatGroup.visible = (act === 4 || act === 5 || t >= 30.2);
+  starMat.opacity = act === 3 ? smoothstep(29.8, 31.2, t) * 0.90 : (act === 5 ? 0.45 : 0.90);
+
+  // Shimmering ocean-surface breach lens-veil peaking softly at exact surface break (t=30.45s!)
+  const veilAmt = Math.sin(smoothstep(29.7, 31.25, t) * Math.PI);
+  breachVeil.style.opacity = inBreach ? String((veilAmt * 0.56).toFixed(3)) : '0';
 
   // Sync HUD chapters
   chaps.forEach((c, idx) => c.classList.toggle('active', idx === act));
@@ -1765,79 +1781,117 @@ function updateSceneAt(t, dt) {
     handDust.rotation.y = t * 0.08;
   }
 
-  // ---- ACT 4: Underwater God-Rays & Fish Vortex + Particle Whale ----
-  else if (act === 3) {
-    const u = (t - 21.5) / 9.0;
-    camera.position.set(Math.sin(t * 0.25) * 6, -4 + u * 8, 56);
-    camera.lookAt(0, 2, -20);
-    skyDomeMat.uniforms.uTop.value.setHex(0x084c5c);
-    skyDomeMat.uniforms.uMid.value.setHex(0x032230);
-    skyDomeMat.uniforms.uHor.value.setHex(0x010a12);
-    skyDomeMat.uniforms.uSunGlow.value = 0.24;
-    skyDomeMat.uniforms.uSunPos.value.set(10, 110, -140);
-    godRayMat.uniforms.uTime.value = t;
-    whaleAct4.position.set(-6 + u * 12, -2 + Math.sin(t * 0.9) * 2.5, -18);
-    whaleAct4.rotation.set(0.12, -0.25 + u * 0.45, -0.10 + Math.sin(t * 0.8) * 0.08);
-    whaleShell4.uniforms.uTime.value = t;
-    whaleShell4.uniforms.uOpacity.value = 0.96;
-    whalePart4.uniforms.uTime.value = t;
-    whalePart4.uniforms.uOpacity.value = 0.96;
-    for (let i = 0; i < FISH_COUNT; i++) {
-      const m = fishMeta[i];
-      m.angle += dt * m.speed;
-      const r = m.rad * (0.72 + 0.28 * Math.sin(m.y * 0.07 + t * 0.4));
-      const x = Math.cos(m.angle) * r;
-      const z = -22 + Math.sin(m.angle) * r;
-      const y = m.y + Math.sin(t * 1.4 + m.wobble) * 1.5;
-      dummy.position.set(x, y, z);
-      dummy.lookAt(Math.cos(m.angle + 0.1) * r, y + 0.4, -22 + Math.sin(m.angle + 0.1) * r);
-      dummy.rotateY(Math.PI / 2);
-      dummy.scale.setScalar(m.scale);
-      dummy.updateMatrix();
-      fishInst.setMatrixAt(i, dummy.matrix);
+  // ---- ACT 4 & 5 SEAMLESS ONE-TAKE SHOT: Deep Ocean Swim -> Charge Up & Breach Out -> Moonlit Leap -> Dissolve ----
+  else if (act === 3 || act === 4) {
+    // 1. Update fading underwater layer whenever Act 4 is still visible (21.5 -> 31.2s)
+    if (actGroups[3].visible) {
+      const uwFade = 1.0 - smoothstep(29.5, 31.1, t);
+      const charge = smoothstep(26.8, 30.5, t); // accelerating upward breach charge!
+      const swimU = Math.min(1.0, (t - 21.5) / 5.5);
+      godRayMat.uniforms.uTime.value = t;
+      godRayMat.uniforms.uOpacity.value = uwFade;
+      waterCeiling.material.opacity = 0.34 * (1.0 + charge * 1.15) * uwFade;
+      fishMat.opacity = 0.90 * uwFade;
+
+      // Whale swims left->right through vortex, then pitches sharply UP (+44 deg) charging straight through sunlit surface!
+      whaleAct4.position.set(
+        -12 + swimU * 10 - charge * 6,
+        -6 + swimU * 6 + charge * 26 + Math.sin(t * 0.9) * 1.4 * (1.0 - charge),
+        -20 - charge * 20
+      );
+      whaleAct4.rotation.set(0.10, -0.22 + swimU * 0.16, 0.04 + charge * 0.72);
+      const w4Vis = uwFade > 0.02 && t < 30.55;
+      whaleAct4.visible = w4Vis;
+      whaleShell4.uniforms.uTime.value = t;
+      whaleShell4.uniforms.uOpacity.value = (1.0 - smoothstep(30.0, 30.55, t)) * 0.96;
+      whalePart4.uniforms.uTime.value = t;
+      whalePart4.uniforms.uOpacity.value = (1.0 - smoothstep(30.0, 30.55, t)) * 0.96;
+
+      for (let i = 0; i < FISH_COUNT; i++) {
+        const m = fishMeta[i];
+        m.angle += dt * m.speed * (1.0 + charge * 0.65);
+        // Fish part slightly outward as whale rockets upward toward the surface!
+        const r = m.rad * (0.72 + 0.28 * Math.sin(m.y * 0.07 + t * 0.4) + charge * 0.38);
+        const x = Math.cos(m.angle) * r;
+        const z = -22 + Math.sin(m.angle) * r;
+        const y = m.y + Math.sin(t * 1.4 + m.wobble) * 1.5 - charge * 10.0;
+        dummy.position.set(x, y, z);
+        dummy.lookAt(Math.cos(m.angle + 0.1) * r, y + 0.4 + charge * 1.2, -22 + Math.sin(m.angle + 0.1) * r);
+        dummy.rotateY(Math.PI / 2);
+        dummy.scale.setScalar(m.scale);
+        dummy.updateMatrix();
+        fishInst.setMatrixAt(i, dummy.matrix);
+      }
+      fishInst.instanceMatrix.needsUpdate = true;
     }
-    fishInst.instanceMatrix.needsUpdate = true;
-  }
 
-  // ---- ACT 5: Moonlit Lake Breach + Wupeng Boat + Particle Whale Dissolve ----
-  else if (act === 4) {
-    const u = (t - 30.5) / 12.0;
-    camera.position.set(0, 2.5, 62);
-    camera.lookAt(0, 10, -60);
-    skyDomeMat.uniforms.uTop.value.setHex(0x051422);
-    skyDomeMat.uniforms.uMid.value.setHex(0x0f2f42);
-    skyDomeMat.uniforms.uHor.value.setHex(0x284e5e);
-    skyDomeMat.uniforms.uSunGlow.value = 0.0;
-    lakeMat.uniforms.uBase.value.setHex(0x071a26);
-    lakeMat.uniforms.uRefl.value.setHex(0x286274);
-    lakeMat.uniforms.uPathCol.value.setHex(0xb8dcf0);
-    lakeMat.uniforms.uPathStr.value = 0.40;
-    lakeMat.uniforms.uPathX.value = -28;
-    mtnFar.mat.color.setHex(0x0c2432); mtnNear.mat.color.setHex(0x071620);
+    // 2. Smoothly blend sky, camera, moonlit lake, boat & breaching whale right through the surface!
+    const br = smoothstep(29.5, 31.3, t); // 0 = underwater, 1 = moonlit night air
+    skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x084c5c), new THREE.Color(0x051422), br);
+    skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x032230), new THREE.Color(0x0f2f42), br);
+    skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x010a12), new THREE.Color(0x284e5e), br);
+    skyDomeMat.uniforms.uSunGlow.value = (1.0 - br) * (0.24 + smoothstep(27.0, 30.2, t) * 0.55);
+    skyDomeMat.uniforms.uSunPos.value.set(10, 110, -140);
 
-    // Wupeng boat glides calmly in foreground lake + lantern light illuminates traveler & wood
-    boatGroup.position.set(-22 + u * 8, -14.8 + Math.sin(t * 1.4) * 0.35, -36);
-    boatGroup.rotation.set(0, 0.25, Math.sin(t * 1.1) * 0.04);
-    lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
-    lanternLight.intensity = 18;
-    hemiLight.color.setHex(0x6ca8d8); hemiLight.groundColor.setHex(0x0c1e2e); hemiLight.intensity = 0.9;
-    keyLight.color.setHex(0xc8e0ff); keyLight.position.set(-46, 36, -20); keyLight.intensity = 1.65;
-    rimLight.color.setHex(0x88f0ff); rimLight.intensity = 1.0;
+    // Unified camera: follows whale upward toward sunlit surface -> bursts out smoothly onto moonlit lake view!
+    const chargeCam = smoothstep(26.8, 30.5, t);
+    const outSettle = smoothstep(30.5, 33.4, t);
+    if (t < 30.5) {
+      camera.position.set(
+        Math.sin(t * 0.25) * 6 * (1.0 - chargeCam),
+        -4 + chargeCam * 16,
+        56 + chargeCam * 4
+      );
+      camera.lookAt(
+        -2 * chargeCam,
+        2 + chargeCam * 16,
+        -20 - chargeCam * 28
+      );
+    } else {
+      camera.position.set(0, 6.5 - outSettle * 4.0, 60 + outSettle * 2.0);
+      camera.lookAt(0, 12 - outSettle * 2.0, -56 - outSettle * 4.0);
+    }
 
-    // Massive particle-hybrid whale breaches cleanly past unobstructed upper-left full moon!
-    const rise = smoothstep(0.0, 0.42, u);
-    const diss = smoothstep(0.54, 0.96, u);
-    whaleAct5.position.set(-2 + u * 16, -22 + rise * 38, -62);
-    whaleAct5.rotation.set(0.08, -0.16, 0.50 - rise * 0.20);
-    whaleShell5.uniforms.uTime.value = t;
-    whaleShell5.uniforms.uOpacity.value = 1.0 - smoothstep(0.84, 1.0, u);
-    whaleShell5.uniforms.uDissolve.value = diss;
-    whalePart5.uniforms.uTime.value = t;
-    whalePart5.uniforms.uOpacity.value = 1.0 - smoothstep(0.86, 1.0, u);
-    whalePart5.uniforms.uDissolve.value = diss;
-    splashPts.material.opacity = Math.sin(Math.min(1, u / 0.65) * Math.PI) * 0.42;
-    dissMat.uniforms.uOpacity.value = smoothstep(0.52, 0.68, u) * (1.0 - smoothstep(0.92, 1.0, u)) * 0.72;
-    dissMat.uniforms.uAge.value = Math.max(0, (u - 0.50) * 3.8);
+    // 3. Above-water moonlit lake, boat & continuous breach arc (30.1 -> 42.5s)!
+    if (actGroups[4].visible) {
+      const airIn = smoothstep(30.1, 31.3, t);
+      moonSprite.material.opacity = 0.96 * airIn;
+      moonHalo.material.opacity = 0.30 * airIn;
+      lakeMat.uniforms.uBase.value.setHex(0x071a26);
+      lakeMat.uniforms.uRefl.value.setHex(0x286274);
+      lakeMat.uniforms.uPathCol.value.setHex(0xb8dcf0);
+      lakeMat.uniforms.uPathStr.value = 0.40 * airIn;
+      lakeMat.uniforms.uPathX.value = -28;
+      mtnFar.mat.color.setHex(0x0c2432); mtnNear.mat.color.setHex(0x071620);
+
+      const u5 = Math.max(0, (t - 30.2) / 12.3);
+      // Wupeng boat glides calmly in foreground lake + lantern light illuminates traveler & wood
+      boatGroup.position.set(-22 + u5 * 8, -14.8 + Math.sin(t * 1.4) * 0.35, -36);
+      boatGroup.rotation.set(0, 0.25, Math.sin(t * 1.1) * 0.04);
+      lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
+      lanternLight.intensity = 18 * airIn;
+      hemiLight.color.setHex(0x6ca8d8); hemiLight.groundColor.setHex(0x0c1e2e); hemiLight.intensity = 0.9;
+      keyLight.color.setHex(0xc8e0ff); keyLight.position.set(-46, 36, -20); keyLight.intensity = 1.65;
+      rimLight.color.setHex(0x88f0ff); rimLight.intensity = 1.0;
+
+      // Whale bursts STRAIGHT out of the moonlit lake at matching upward-right breach angle (~44 deg -> levels past moon)!
+      const rise = smoothstep(0.0, 0.46, u5);
+      const diss = smoothstep(0.55, 0.96, u5);
+      whaleAct5.position.set(-10 + u5 * 22, -26 + rise * 42, -62);
+      whaleAct5.rotation.set(0.08, -0.18, 0.78 - rise * 0.48);
+      const w5Op = smoothstep(30.1, 30.65, t) * (1.0 - smoothstep(0.84, 1.0, u5));
+      whaleShell5.uniforms.uTime.value = t;
+      whaleShell5.uniforms.uOpacity.value = w5Op;
+      whaleShell5.uniforms.uDissolve.value = diss;
+      whalePart5.uniforms.uTime.value = t;
+      whalePart5.uniforms.uOpacity.value = smoothstep(30.1, 30.65, t) * (1.0 - smoothstep(0.86, 1.0, u5));
+      whalePart5.uniforms.uDissolve.value = diss;
+      // Explosive sea-spray peaks right as whale torso breaks surface (t=30.8..33.0s) and lingers delicately!
+      const burstPeak = Math.sin(smoothstep(30.15, 36.8, t) * Math.PI);
+      splashPts.material.opacity = burstPeak * 0.56;
+      dissMat.uniforms.uOpacity.value = smoothstep(0.53, 0.68, u5) * (1.0 - smoothstep(0.92, 1.0, u5)) * 0.72;
+      dissMat.uniforms.uAge.value = Math.max(0, (u5 - 0.50) * 3.8);
+    }
   }
 
   // ---- ACT 6: Twilight Rose Sunrise + 2027 Silk Fibers + 加油 + Fireworks ----

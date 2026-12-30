@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#050b1a" />
+<meta name="format-detection" content="telephone=no" />
+<title>生态灵境 · 光蝶 / 萤火虫 / 星河飞鸟（Blender 5.3 + Three.js）</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --gold: #ffda78;
+    --cyan: #72f0ff;
+    --glass: rgba(8, 12, 24, 0.72);
+    --border: rgba(255, 218, 120, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: #050b1a; color: #f6f3e8;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none; touch-action: manipulation;
+  }
+  #webgl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #webgl:active { cursor: grabbing; }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(3, 6, 16, 0.52) 100%);
+  }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 42%, rgba(20, 26, 48, 0.96), rgba(4, 8, 18, 0.99));
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader-ring {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 2px solid rgba(255, 218, 120, 0.18);
+    border-top-color: var(--gold); border-right-color: var(--cyan);
+    animation: spin 1.05s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loaderTitle { font-size: 14px; letter-spacing: 2px; color: #fff6de; font-weight: 600; }
+  #loaderSub { font-size: 11.5px; color: rgba(214, 224, 240, 0.78); }
+
+  .top-bar {
+    position: fixed;
+    top: calc(10px + var(--safe-top)); left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right));
+    z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .pill-group {
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    pointer-events: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  }
+  .pill-group::-webkit-scrollbar { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4f0e4; font-size: 12px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: rgba(255, 218, 120, 0.16); border-color: rgba(255, 218, 120, 0.5); }
+  .btn:active { transform: scale(0.95); }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(255, 206, 98, 0.30), rgba(114, 240, 255, 0.24));
+    border-color: rgba(255, 224, 142, 0.85);
+    color: #fff; box-shadow: 0 0 14px rgba(255, 210, 108, 0.24);
+  }
+  .btn.gold { background: rgba(255, 194, 78, 0.18); border-color: rgba(255, 214, 118, 0.52); color: #ffe8ad; }
+  .btn.icon-only { padding: 6px 9px; }
+
+  .eq { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; width: 13px; }
+  .eq i { display: block; width: 2px; height: 3px; border-radius: 1px; background: var(--gold); transition: height 0.08s; }
+
+  .info-badge {
+    position: fixed; top: calc(60px + var(--safe-top)); left: calc(14px + var(--safe-left));
+    z-index: 15; padding: 8px 13px; border-radius: 14px;
+    background: rgba(7, 11, 22, 0.58); border: 1px solid rgba(255, 218, 120, 0.22);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: none; max-width: 310px;
+  }
+  .info-kicker { font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); font-weight: 700; white-space: nowrap; }
+  .info-name { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+  .info-stats { font-size: 10.5px; color: rgba(226, 220, 206, 0.82); margin-top: 3px; }
+
+  .dock {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 20;
+    width: min(680px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    padding: 10px 13px 11px; border-radius: 18px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.52);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .dock-row {
+    display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; scrollbar-width: none; justify-content: center;
+  }
+  .dock-row::-webkit-scrollbar { display: none; }
+
+  #toast {
+    position: fixed; bottom: calc(116px + var(--safe-bottom)); left: 50%;
+    transform: translate(-50%, 10px); z-index: 40; padding: 7px 14px; border-radius: 999px;
+    background: rgba(10, 14, 26, 0.90); border: 1px solid rgba(255, 218, 120, 0.45);
+    color: #fff6de; font-size: 12px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease; backdrop-filter: blur(10px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  body.hud-hidden .info-badge,
+  body.hud-hidden .dock { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    .top-bar { gap: 6px; }
+    .pill-group { padding: 4px 6px; gap: 4px; }
+    .btn { padding: 5px 9px; font-size: 11px; }
+    .info-badge { top: calc(56px + var(--safe-top)); left: calc(10px + var(--safe-left)); padding: 6px 10px; }
+    .info-name { font-size: 13.5px; }
+    .info-stats { font-size: 9.8px; }
+    .dock { padding: 9px 10px; border-radius: 16px; gap: 7px; }
+    .dock-row { justify-content: flex-start; }
+    #musicName { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="webgl"></canvas>
+<div class="vignette"></div>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div id="loaderTitle">正在唤醒紫禁城生态灵境</div>
+  <div id="loaderSub">载入夜景飞檐 + 发光灵蝶群集动态照明…</div>
+</div>
+
+<div class="top-bar">
+  <div class="pill-group">
+    <button class="btn" onclick="window.location.href='index.html'">← 主舞台</button>
+    <button class="btn" onclick="window.location.href='quantum.html'">⚡ 量子解构</button>
+    <button class="btn" onclick="window.location.href='stardust.html'">✨ 星尘塑像</button>
+    <button class="btn" onclick="window.location.href='theater.html'">🎵 音乐剧场</button>
+    <button class="btn" onclick="window.location.href='portal.html'">🌀 时空门</button>
+  </div>
+  <div class="pill-group" style="flex-shrink:0;">
+    <button class="btn icon-only" id="musicBtn" title="播放/暂停音乐">
+      <span class="eq" id="eq"><i></i><i></i><i></i></span>
+      <span id="musicName" style="max-width:86px;overflow:hidden;text-overflow:ellipsis;">Dehors</span>
+      <span id="musicIcon">▶️</span>
+    </button>
+    <label class="btn gold icon-only" for="audioUpload" title="上传本地音乐">📂</label>
+    <button class="btn icon-only" id="hideHudBtn" title="纯净模式">👁️</button>
+  </div>
+</div>
+
+<div class="info-badge">
+  <div class="info-kicker">BIOLUMINESCENT ECOSYSTEM · MODE 05</div>
+  <div class="info-name" id="infoName">太和飞檐 · 琉璃光蝶夜舞</div>
+  <div class="info-stats" id="infoStats">实时动态补光 · 点击画面可引蝶聚灵</div>
+</div>
+
+<div id="toast"></div>
+
+<div class="dock">
+  <div class="dock-row">
+    <button class="btn active" data-sp="butterfly">🦋 琉璃光蝶</button>
+    <button class="btn" data-sp="firefly">✨ 翡翠萤火</button>
+    <button class="btn" data-sp="bird">🕊️ 星河灵鸟</button>
+    <button class="btn gold" id="scatterBtn">🌪️ 惊起散舞</button>
+  </div>
+  <div class="dock-row">
+    <button class="btn active" data-sc="forbidden">🏯 太和飞檐</button>
+    <button class="btn" data-sc="eiffel">🗼 埃菲尔</button>
+    <button class="btn" data-sc="island">❄️ 雪夜浮空岛</button>
+    <button class="btn active" id="trailBtn">✨ 仙尘尾迹</button>
+    <button class="btn" id="saveShotBtn">📷 存壁纸</button>
+  </div>
+</div>
+
+<input type="file" id="audioUpload" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" style="display:none;" />
+<audio id="defaultBgm" src="./assets/bgm.mp3?v=20261230c" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const BUTTERFLY_COUNT = IS_MOBILE ? 180 : 320;
+const FIREFLY_COUNT = IS_MOBILE ? 360 : 620;
+const BIRD_COUNT = IS_MOBILE ? 95 : 160;
+const TRAIL_COUNT = IS_MOBILE ? 2400 : 4200;
+
+/* ==================== Scenes Registry ==================== */
+const SCENES = {
+  forbidden: {
+    name: '太和飞檐 · 琉璃光蝶夜舞',
+    url: './landmarks/forbidden.glb',
+    keep: n => n.startsWith('TaiheDian') || n.startsWith('Bal_') || n === 'ThreeHalls_3Tier_Terrace' || n.startsWith('ZhongheDian'),
+    pivot: new THREE.Vector3(0, 17, 94),
+    camOffset: new THREE.Vector3(-56, 4, 72), // dramatic low upward hero angle!
+    swarmScale: 1.0,
+    eaveY: 16.5,
+    spanX: 34, spanZ: 22
+  },
+  eiffel: {
+    name: '巴黎星夜 · 铁塔灵蝶盘旋',
+    url: './landmarks/eiffel.glb',
+    keep: n => n !== 'Eiffel_District',
+    pivot: new THREE.Vector3(0, 48, 0),
+    camOffset: new THREE.Vector3(-92, 6, 108),
+    swarmScale: 1.4,
+    eaveY: 50,
+    spanX: 28, spanZ: 28
+  },
+  island: {
+    name: '雪夜浮空岛 · 灵蝶绕宫',
+    url: './assets/theater_forbidden_island.glb',
+    keep: () => true,
+    pivot: new THREE.Vector3(0, 0.9, 0),
+    camOffset: new THREE.Vector3(-6.2, 2.2, 8.8),
+    swarmScale: 0.16,
+    eaveY: 1.5,
+    spanX: 3.4, spanZ: 3.4
+  }
+};
+let curSceneKey = 'forbidden';
+let curSpecies = 'butterfly';
+
+/* ==================== Renderer / Composer ==================== */
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.94;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040814);
+scene.fog = new THREE.FogExp2(0x050a18, 0.0024);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.28;
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 1400);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.56;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  IS_MOBILE ? 0.22 : 0.26, 0.40, 1.08
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+/* ==================== Twilight Blue-Hour Sky Dome ==================== */
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(680, 32, 20),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: `varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec3 vW;
+      void main() {
+        float h = normalize(vW).y;
+        vec3 zenith = vec3(0.01, 0.02, 0.06);
+        vec3 mid = vec3(0.03, 0.06, 0.14);
+        vec3 horizon = vec3(0.08, 0.11, 0.19);
+        vec3 c = h > 0.0 ? mix(horizon, mix(mid, zenith, smoothstep(0.15, 0.85, h)), pow(clamp(h, 0.0, 1.0), 0.58)) : horizon * 0.5;
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `
+  })
+);
+scene.add(skyDome);
+
+/* ==================== Soft Circular Dot Sprite ==================== */
+const softDotTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0.0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.30, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.66, 'rgba(255,255,255,0.22)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+/* ==================== Subtle Night Moonlight + Swarm Bounce Lights! ==================== */
+const hemi = new THREE.HemisphereLight(0x6e96dc, 0x261a14, 0.36);
+scene.add(hemi);
+const moon = new THREE.DirectionalLight(0xaecbff, 0.92);
+moon.position.set(-90, 110, 70);
+scene.add(moon);
+const rim = new THREE.DirectionalLight(0xffd092, 0.35);
+rim.position.set(110, 48, -90);
+scene.add(rim);
+
+// 3 REAL moving bounce PointLights riding straight inside the glowing swarm!
+const swarmLights = [
+  new THREE.PointLight(0xffc966, 65, 65, 1.9),
+  new THREE.PointLight(0x6eeaff, 48, 58, 1.9),
+  new THREE.PointLight(0xffd888, 58, 62, 1.9),
+];
+swarmLights.forEach(l => scene.add(l));
+
+/* ==================== Distant Stars ==================== */
+const sN = 1800, sPos = new Float32Array(sN * 3);
+for (let i = 0; i < sN; i++) {
+  const r = 360 + Math.random() * 240;
+  const th = Math.random() * Math.PI * 2;
+  const ph = Math.acos(Math.random()); // upper hemisphere
+  sPos[i*3] = r*Math.sin(ph)*Math.cos(th); sPos[i*3+1] = r*Math.cos(ph); sPos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+  size: 2.2, map: softDotTex, color: 0xe6f0ff, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending
+})));
+
+/* ==================== Architecture Loader ==================== */
+const loader = new GLTFLoader();
+let archGroup = null;
+let loadToken = 0;
+
+function loadArch(key) {
+  const cfg = SCENES[key];
+  if (!cfg) return;
+  curSceneKey = key;
+  const tok = ++loadToken;
+  document.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('active', b.dataset.sc === key));
+  document.getElementById('loader').classList.remove('hide');
+
+  loader.load(cfg.url, gltf => {
+    if (tok !== loadToken) return;
+    if (archGroup) {
+      archGroup.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (Array.isArray(o.material)) o.material.forEach(m => m.dispose()); else o.material?.dispose(); } });
+      scene.remove(archGroup);
+    }
+    archGroup = new THREE.Group();
+    const root = gltf.scene;
+    root.updateMatrixWorld(true);
+    root.traverse(obj => {
+      if (!obj.isMesh) return;
+      let top = obj; while (top.parent && top.parent !== root) top = top.parent;
+      if (!cfg.keep(top.name || obj.name || '')) return;
+      const geo = obj.geometry.clone(); geo.applyMatrix4(obj.matrixWorld);
+      const mat = obj.material.clone();
+      const mn = (mat.name || '').toLowerCase();
+      if (mn.includes('white_marble') || mn.includes('snow')) { mat.color.multiplyScalar(0.68); mat.roughness = 0.74; }
+      archGroup.add(new THREE.Mesh(geo, mat));
+    });
+    scene.add(archGroup);
+
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const pBoost = aspect < 0.85 ? Math.min(2.05, (0.95 / Math.max(0.42, aspect)) * 0.90) : 1.0;
+    controls.target.copy(cfg.pivot);
+    camera.position.copy(cfg.pivot).addScaledVector(cfg.camOffset, pBoost);
+    camera.position.y = cfg.pivot.y + cfg.camOffset.y * (aspect < 0.85 ? 1.5 : 1.0);
+    controls.minDistance = 4 * cfg.swarmScale;
+    controls.maxDistance = 260 * cfg.swarmScale;
+    controls.update();
+
+    initSwarmForScene(cfg);
+    document.getElementById('infoName').textContent = cfg.name;
+    document.getElementById('loader').classList.add('hide');
+    showToast(`已切换场景：${cfg.name}`);
+  }, undefined, err => {
+    console.error(err);
+    document.getElementById('loaderSub').textContent = '场景加载失败';
+  });
+}
+
+/* ==================== Species Geometries & Flapping Shaders ==================== */
+function makeButterflyGeo() {
+  // Iconic V-wing silhouette composed of 2 graceful curved triangular butterfly wings!
+  const verts = new Float32Array([
+    // Left forewing + hindwing
+    0, 0, 0.25,  -0.95, 0, 0.55,  -0.78, 0, -0.30,
+    0, 0, 0.25,  -0.78, 0, -0.30, -0.25, 0, -0.68,
+    0, 0, 0.25,  -0.25, 0, -0.68,  0, 0, -0.25,
+    // Right forewing + hindwing
+    0, 0, 0.25,   0.78, 0, -0.30,  0.95, 0, 0.55,
+    0, 0, 0.25,   0.25, 0, -0.68,  0.78, 0, -0.30,
+    0, 0, 0.25,   0, 0, -0.25,     0.25, 0, -0.68,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function makeBirdGeo() {
+  const verts = new Float32Array([
+    0, 0, 0.45,  -1.25, 0, -0.15,  -0.18, 0, -0.25,
+    0, 0, 0.45,   0.18, 0, -0.25,   1.25, 0, -0.15,
+    0, 0, -0.22, -0.26, 0, -0.62,   0.26, 0, -0.62,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const swarmUniforms = { uTime: { value: 0 }, uPulse: { value: 0 } };
+
+function makeFlapMat(colorA, colorB, flapFreq, flapAmp) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...swarmUniforms, uColA: { value: new THREE.Color(colorA) }, uColB: { value: new THREE.Color(colorB) }, uFreq: { value: flapFreq }, uAmp: { value: flapAmp } },
+    vertexShader: `
+      uniform float uTime; uniform float uPulse; uniform float uFreq; uniform float uAmp;
+      varying float vWing; varying float vRand;
+      void main() {
+        vec3 p = position;
+        float id = float(gl_InstanceID);
+        float phase = fract(sin(id * 12.9898) * 43758.5453) * 6.283;
+        float speedVar = 0.78 + fract(sin(id * 78.233) * 43758.5453) * 0.55;
+        float flap = sin(uTime * uFreq * speedVar + phase) * uAmp * (1.0 + uPulse * 0.35);
+        p.y += abs(p.x) * flap;
+        vWing = clamp(abs(p.x) * 1.15, 0.0, 1.0);
+        vRand = fract(sin(id * 37.719) * 43758.5453);
+        vec4 mv = modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColA; uniform vec3 uColB; uniform float uPulse;
+      varying float vWing; varying float vRand;
+      void main() {
+        vec3 c = mix(uColA, uColB, step(0.76, vRand));
+        vec3 glow = c * (1.0 + vWing * 0.65 + uPulse * 0.48);
+        gl_FragColor = vec4(glow, 0.72 + 0.28 * (1.0 - vWing * 0.4));
+      }
+    `,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+}
+
+const bfMesh = new THREE.InstancedMesh(makeButterflyGeo(), makeFlapMat(0xffd268, 0x74f2ff, 11.5, 0.85), BUTTERFLY_COUNT);
+const birdMesh = new THREE.InstancedMesh(makeBirdGeo(), makeFlapMat(0xe8f4ff, 0xffdc96, 6.2, 0.65), BIRD_COUNT);
+bfMesh.frustumCulled = false; birdMesh.frustumCulled = false;
+scene.add(bfMesh); scene.add(birdMesh); birdMesh.visible = false;
+
+// Firefly Points
+const ffPos = new Float32Array(FIREFLY_COUNT * 3);
+const ffCol = new Float32Array(FIREFLY_COUNT * 3);
+const ffGeo = new THREE.BufferGeometry();
+ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+ffGeo.setAttribute('color', new THREE.BufferAttribute(ffCol, 3));
+const ffMat = new THREE.PointsMaterial({
+  size: IS_MOBILE ? 1.45 : 1.35, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.94,
+  depthWrite: false, blending: THREE.AdditiveBlending
+});
+const ffPoints = new THREE.Points(ffGeo, ffMat);
+ffPoints.frustumCulled = false; ffPoints.visible = false;
+scene.add(ffPoints);
+
+// Stardust wake trail particles following the main ribbon swarm!
+const trPos = new Float32Array(TRAIL_COUNT * 3);
+const trCol = new Float32Array(TRAIL_COUNT * 3);
+const trGeo = new THREE.BufferGeometry();
+trGeo.setAttribute('position', new THREE.BufferAttribute(trPos, 3));
+trGeo.setAttribute('color', new THREE.BufferAttribute(trCol, 3));
+const trMat = new THREE.PointsMaterial({
+  size: IS_MOBILE ? 0.85 : 0.72, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.78,
+  depthWrite: false, blending: THREE.AdditiveBlending
+});
+const trailPoints = new THREE.Points(trGeo, trMat);
+trailPoints.frustumCulled = false;
+scene.add(trailPoints);
+
+/* ==================== Swarm Simulation State ==================== */
+let swarmAgents = [];
+let ffSeeds = [];
+let trailSeeds = [];
+let attractor = null;
+let scatterBoost = 0;
+let activeCurve = null;
+
+function initSwarmForScene(cfg) {
+  const px = cfg.pivot.x, pz = cfg.pivot.z, ey = cfg.eaveY, sx = cfg.spanX, sz = cfg.spanZ, sc = cfg.swarmScale;
+  // Sweeping graceful S-curve wrapping right past Taihe Dian's eaves & columns!
+  activeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(px - sx * 1.18, ey - 1.5 * sc, pz + sz * 0.45),
+    new THREE.Vector3(px - sx * 0.65, ey - 3.0 * sc, pz + sz * 1.05),
+    new THREE.Vector3(px - sx * 0.08, ey - 4.0 * sc, pz + sz * 1.25),
+    new THREE.Vector3(px + sx * 0.58, ey - 1.2 * sc, pz + sz * 1.08),
+    new THREE.Vector3(px + sx * 0.96, ey + 9.2 * sc, pz + sz * 0.55),
+    new THREE.Vector3(px + sx * 0.35, ey + 15.0 * sc, pz - sz * 0.35),
+    new THREE.Vector3(px - sx * 0.48, ey + 12.0 * sc, pz - sz * 0.78),
+    new THREE.Vector3(px - sx * 1.08, ey + 4.5 * sc, pz - sz * 0.15),
+  ], true);
+
+  swarmAgents = [];
+  for (let i = 0; i < Math.max(BUTTERFLY_COUNT, BIRD_COUNT); i++) {
+    swarmAgents.push({
+      t: Math.random(),
+      speed: 0.032 + Math.random() * 0.034,
+      offset: new THREE.Vector3((Math.random() - 0.5) * 9 * sc, (Math.random() - 0.5) * 6 * sc, (Math.random() - 0.5) * 9 * sc),
+      scale: (0.68 + Math.random() * 0.82) * sc,
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(1, 0, 0),
+      scatterVel: new THREE.Vector3()
+    });
+  }
+
+  ffSeeds = [];
+  for (let i = 0; i < FIREFLY_COUNT; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = (0.3 + Math.random() * 1.15) * sx;
+    ffSeeds.push({
+      bx: px + Math.cos(a) * r,
+      by: ey - 6 * sc + Math.random() * 20 * sc,
+      bz: pz + Math.sin(a) * (r * 0.85),
+      phase: Math.random() * 6.283,
+      spd: 0.45 + Math.random() * 0.65,
+      isCyan: Math.random() > 0.68
+    });
+    const c = ffSeeds[i].isCyan ? new THREE.Color(0x6af0ff) : new THREE.Color(0xffd268);
+    ffCol[i*3] = c.r; ffCol[i*3+1] = c.g; ffCol[i*3+2] = c.b;
+  }
+  ffGeo.attributes.color.needsUpdate = true;
+
+  trailSeeds = [];
+  for (let i = 0; i < TRAIL_COUNT; i++) {
+    trailSeeds.push({
+      t: Math.random(),
+      spd: 0.025 + Math.random() * 0.045,
+      rad: (0.4 + Math.random() * 5.2) * sc,
+      ang: Math.random() * 6.283,
+      isCyan: Math.random() > 0.72
+    });
+    const c = trailSeeds[i].isCyan ? new THREE.Color(0x78efff) : new THREE.Color(0xffcf6a);
+    const br = 0.55 + Math.random() * 0.45;
+    trCol[i*3] = c.r * br; trCol[i*3+1] = c.g * br; trCol[i*3+2] = c.b * br;
+  }
+  trGeo.attributes.color.needsUpdate = true;
+  trMat.size = (IS_MOBILE ? 0.92 : 0.78) * Math.max(0.28, sc);
+  ffMat.size = (IS_MOBILE ? 1.55 : 1.38) * Math.max(0.32, sc);
+
+  // Scale dynamic bounce light radius to scene
+  const lr = 65 * Math.max(0.18, sc);
+  const li = sc < 0.4 ? 5.5 : 65;
+  swarmLights.forEach((l, i) => { l.distance = lr; l.intensity = i === 1 ? li * 0.72 : li; });
+}
+
+/* ==================== UI Controls & Click-to-Attract ==================== */
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => {
+  curSpecies = b.dataset.sp;
+  document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('active', x === b));
+  bfMesh.visible = (curSpecies === 'butterfly');
+  ffPoints.visible = (curSpecies === 'firefly');
+  birdMesh.visible = (curSpecies === 'bird');
+  showToast(`已召唤：${b.textContent.trim()}`);
+}));
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => loadArch(b.dataset.sc)));
+document.getElementById('scatterBtn').addEventListener('click', () => {
+  scatterBoost = 1.0;
+  swarmAgents.forEach(a => a.scatterVel.set((Math.random()-0.5)*2, Math.random()*1.4, (Math.random()-0.5)*2).normalize());
+  showToast('🌪️ 灵群惊起散舞！');
+});
+document.getElementById('trailBtn').addEventListener('click', e => {
+  trailPoints.visible = !trailPoints.visible;
+  e.currentTarget.classList.toggle('active', trailPoints.visible);
+});
+document.getElementById('hideHudBtn').addEventListener('click', () => document.body.classList.toggle('hud-hidden'));
+document.getElementById('saveShotBtn').addEventListener('click', () => {
+  composer.render();
+  const a = document.createElement('a'); a.download = `ecosystem_${curSceneKey}.png`; a.href = canvas.toDataURL('image/png'); a.click();
+  showToast('📷 已保存生态灵境壁纸');
+});
+
+// Tap screen to gently draw the swarm toward pointer!
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane();
+let ptrDownX = 0, ptrDownY = 0;
+canvas.addEventListener('pointerdown', e => { ptrDownX = e.clientX; ptrDownY = e.clientY; });
+canvas.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - ptrDownX, e.clientY - ptrDownY) > 10) return; // ignore drags
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  plane.setFromNormalAndCoplanarPoint(dir, controls.target);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(plane, hit)) {
+    attractor = { pos: hit, life: 3.4 };
+    showToast('✨ 已聚灵引导飞舞方向');
+  }
+});
+
+/* ==================== Default Looping BGM ==================== */
+const bgm = document.getElementById('defaultBgm');
+const musicBtn = document.getElementById('musicBtn');
+const musicIcon = document.getElementById('musicIcon');
+const musicName = document.getElementById('musicName');
+const eqBars = document.getElementById('eq').querySelectorAll('i');
+let audioCtx = null, analyser = null, freqData = null;
+let bgmSource = null, bgmConnected = false, uploadSource = null;
+let activeAudio = bgm, isDefault = true, userPaused = false, uploadUrl = null, unlockBound = false;
+
+function ensureCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    audioCtx = new AC(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.8;
+    freqData = new Uint8Array(analyser.frequencyBinCount); analyser.connect(audioCtx.destination);
+  }
+}
+function connectDefault() {
+  if (!isDefault || !audioCtx || audioCtx.state !== 'running') return;
+  try { if (!bgmSource) bgmSource = audioCtx.createMediaElementSource(bgm); if (!bgmConnected) { bgmSource.connect(analyser); bgmConnected = true; } } catch (e) {}
+}
+function unlockDefault() {
+  if (!isDefault) return; ensureCtx();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().then(connectDefault).catch(() => {}); else connectDefault();
+}
+function bindUnlock() {
+  if (unlockBound) return; unlockBound = true;
+  const evs = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  const fn = e => {
+    if (!isDefault) { evs.forEach(v => document.removeEventListener(v, fn, true)); return; }
+    if (e.target && e.target.closest && e.target.closest('#musicBtn, label[for="audioUpload"]')) return;
+    unlockDefault();
+    if (!userPaused && bgm.paused) bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => {});
+    if (bgmConnected && (!bgm.paused || userPaused)) evs.forEach(v => document.removeEventListener(v, fn, true));
+  };
+  evs.forEach(v => document.addEventListener(v, fn, { capture: true, passive: true }));
+}
+bgm.volume = 0.68;
+bgm.addEventListener('play', () => { if (isDefault) musicIcon.textContent = '⏸️'; });
+bgm.addEventListener('pause', () => { if (isDefault) musicIcon.textContent = '▶️'; });
+bindUnlock();
+bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+
+musicBtn.addEventListener('click', () => {
+  if (activeAudio.paused) {
+    userPaused = false; if (isDefault) unlockDefault(); else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    activeAudio.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+  } else {
+    if (isDefault) userPaused = true; activeAudio.pause(); musicIcon.textContent = '▶️';
+  }
+});
+document.getElementById('audioUpload').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+  isDefault = false; userPaused = false; bgm.pause();
+  if (bgmSource && bgmConnected) { try { bgmSource.disconnect(); } catch (err) {} bgmConnected = false; }
+  if (uploadSource) { try { uploadSource.disconnect(); } catch (err) {} uploadSource = null; }
+  if (uploadUrl) { URL.revokeObjectURL(uploadUrl); uploadUrl = null; }
+  ensureCtx(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  uploadUrl = URL.createObjectURL(file); const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el;
+  try { uploadSource = audioCtx.createMediaElementSource(el); uploadSource.connect(analyser); } catch (err) {}
+  const title = file.name.replace(/\.[^/.]+$/, ''); musicName.textContent = title;
+  el.play().then(() => { musicIcon.textContent = '⏸️'; showToast(`🎵 正在播放：${title}`); }).catch(() => { musicIcon.textContent = '▶️'; });
+});
+
+/* ==================== Resize & Main Loop ==================== */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h); composer.setSize(w, h); bloomPass.setSize(w, h);
+});
+
+const dummy = new THREE.Object3D();
+const tmpGoal = new THREE.Vector3(), tmpTan = new THREE.Vector3();
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  swarmUniforms.uTime.value = t;
+
+  let pulse = 0;
+  const playing = activeAudio && !activeAudio.paused;
+  if (playing && analyser && (!isDefault || bgmConnected)) {
+    analyser.getByteFrequencyData(freqData);
+    let b = 0; for (let i = 0; i < 10; i++) b += freqData[i];
+    pulse = Math.pow(b / 10 / 255, 1.15);
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${Math.max(3, Math.round((freqData[i * 5 + 1] / 255) * 11))}px`;
+  } else if (playing) {
+    pulse = 0.25 + 0.14 * Math.sin(t * 4.2);
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + i * 1.4)) * 7)}px`;
+  } else {
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = '3px';
+  }
+  swarmUniforms.uPulse.value += (pulse - swarmUniforms.uPulse.value) * 0.2;
+
+  if (scatterBoost > 0) scatterBoost = Math.max(0, scatterBoost - dt * 0.72);
+  if (attractor) { attractor.life -= dt; if (attractor.life <= 0) attractor = null; }
+
+  const cfg = SCENES[curSceneKey];
+  if (activeCurve && swarmAgents.length > 0) {
+    const sc = cfg.swarmScale;
+    const isBird = (curSpecies === 'bird');
+    const activeMesh = isBird ? birdMesh : bfMesh;
+    const count = isBird ? BIRD_COUNT : BUTTERFLY_COUNT;
+    for (let i = 0; i < count; i++) {
+      const a = swarmAgents[i];
+      a.t = (a.t + a.speed * dt * (isBird ? 1.25 : 1.0) * (1.0 + swarmUniforms.uPulse.value * 0.25)) % 1.0;
+      activeCurve.getPointAt(a.t, tmpGoal);
+      activeCurve.getTangentAt(a.t, tmpTan);
+      tmpGoal.add(a.offset);
+      if (isBird) tmpGoal.y += 12 * sc;
+      tmpGoal.y += Math.sin(t * 2.2 + i * 0.7) * 1.6 * sc;
+      if (attractor) tmpGoal.lerp(attractor.pos, 0.72);
+      if (scatterBoost > 0.01) tmpGoal.addScaledVector(a.scatterVel, scatterBoost * 24 * sc);
+
+      if (a.pos.lengthSq() < 0.001) a.pos.copy(tmpGoal);
+      const prev = a.pos.clone();
+      a.pos.lerp(tmpGoal, 0.08 + (isBird ? 0.02 : 0.0));
+      a.vel.subVectors(a.pos, prev);
+      dummy.position.copy(a.pos);
+      if (a.vel.lengthSq() > 0.00001) dummy.lookAt(a.pos.clone().add(a.vel));
+      else dummy.lookAt(a.pos.clone().add(tmpTan));
+      dummy.scale.setScalar(a.scale * (isBird ? 1.45 : 1.0));
+      dummy.updateMatrix();
+      activeMesh.setMatrixAt(i, dummy.matrix);
+    }
+    activeMesh.instanceMatrix.needsUpdate = true;
+
+    // Move real dynamic bounce lights right along the densest swarm arcs!
+    const baseI = sc < 0.4 ? 5.5 : 65;
+    swarmLights.forEach((l, li) => {
+      const lt = (t * 0.055 + li / 3.0) % 1.0;
+      activeCurve.getPointAt(lt, l.position);
+      l.intensity = (li === 1 ? baseI * 0.75 : baseI) * (0.85 + swarmUniforms.uPulse.value * 0.55);
+    });
+
+    // Update glittering stardust wake trail ribbon
+    if (trailPoints.visible) {
+      const p = trGeo.attributes.position.array;
+      for (let i = 0; i < TRAIL_COUNT; i++) {
+        const ts = trailSeeds[i];
+        ts.t = (ts.t + ts.spd * dt) % 1.0;
+        activeCurve.getPointAt(ts.t, tmpGoal);
+        const a = ts.ang + t * 0.9;
+        p[i*3] = tmpGoal.x + Math.cos(a) * ts.rad;
+        p[i*3+1] = tmpGoal.y + Math.sin(t * 1.4 + i * 0.1) * 1.2 * sc + (Math.sin(a * 2.0) * ts.rad * 0.42);
+        p[i*3+2] = tmpGoal.z + Math.sin(a) * ts.rad;
+      }
+      trGeo.attributes.position.needsUpdate = true;
+    }
+
+    // Update lazy courtyard fireflies
+    if (ffPoints.visible) {
+      const fp = ffGeo.attributes.position.array;
+      for (let i = 0; i < FIREFLY_COUNT; i++) {
+        const s = ffSeeds[i];
+        fp[i*3] = s.bx + Math.sin(t * s.spd + s.phase) * 3.4 * sc;
+        fp[i*3+1] = s.by + Math.cos(t * s.spd * 0.8 + s.phase) * 2.4 * sc;
+        fp[i*3+2] = s.bz + Math.sin(t * s.spd * 0.6 + s.phase * 1.4) * 3.4 * sc;
+        if (attractor) {
+          fp[i*3] += (attractor.pos.x - fp[i*3]) * 0.04;
+          fp[i*3+1] += (attractor.pos.y - fp[i*3+1]) * 0.04;
+          fp[i*3+2] += (attractor.pos.z - fp[i*3+2]) * 0.04;
+        }
+      }
+      ffGeo.attributes.position.needsUpdate = true;
+    }
+  }
+
+  controls.update();
+  composer.render();
+}
+
+loadArch('forbidden');
+animate();
+</script>
+</body>
+</html>

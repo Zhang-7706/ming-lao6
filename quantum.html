@@ -252,7 +252,7 @@
 <div class="top-bar">
   <div class="pill-group">
     <button class="btn" id="backBtn" onclick="window.location.href='index.html'">← 主舞台</button>
-    <button class="btn active" data-mon="forbidden">🏯 太和殿</button>
+    <button class="btn active" data-mon="forbidden">🏯 故宫全景</button>
     <button class="btn" data-mon="eiffel">🗼 埃菲尔</button>
     <button class="btn" data-mon="liberty">🗽 自由女神</button>
     <button class="btn" data-mon="sydney">🐚 歌剧院</button>
@@ -271,7 +271,7 @@
 
 <div class="info-badge">
   <div class="info-kicker">QUANTUM DISASSEMBLY · MODE 01</div>
-  <div class="info-name" id="infoName">故宫太和殿 · 重檐庑殿顶</div>
+  <div class="info-name" id="infoName">故宫博物院 · 1:1 完整紫禁城</div>
   <div class="info-stats" id="infoStats">加载结构与粒子数据中…</div>
 </div>
 
@@ -293,6 +293,7 @@
     <div style="display:flex;gap:6px;flex-shrink:0;">
       <button class="btn active" id="autoScanBtn">🔄 自动扫描</button>
       <button class="btn active" id="tetherBtn">✨ 线框连线</button>
+      <button class="btn" id="focusBtn" title="切换全景/太和殿近景">🔍 太和殿近景</button>
       <button class="btn gold" id="pulseBtn">💥 爆碎重组</button>
     </div>
     <span class="hint-text">拖拽 360° 环视 · 滚轮/双指缩放 · 双击切换形态</span>
@@ -331,18 +332,27 @@ const PARTICLE_BUDGET = IS_MOBILE ? 32000 : 60000;
 /* ==================== Monument Registry ==================== */
 const MONUMENTS = {
   forbidden: {
-    name: '故宫太和殿 · 重檐庑殿顶',
+    name: '故宫博物院 · 1:1 完整紫禁城',
     url: './landmarks/forbidden.glb',
     scale: 1.0,
-    keepNode: n => n.startsWith('TaiheDian') || n.startsWith('Bal_') || n === 'ThreeHalls_3Tier_Terrace',
-    pivot: [0, 17, 94],
-    camOffset: [68, 25, 76],
-    minDist: 28, maxDist: 380,
-    scanDir: [0.68, 0.58, -0.44],
-    scanSpan: 72,
-    baseLift: 1.0,
-    fanScale: 0.26,
-    extraStats: '明清官式木构 · 三层汉白玉台基'
+    keepNode: n => true,
+    pivot: [0, 14, 10],
+    camOffset: [470, 340, 740],
+    closeTarget: [0, 19, 94],
+    closeCam: [68, 42, 178],
+    minDist: 42, maxDist: 2100,
+    camFar: 5600,
+    fogDensity: 0.00014,
+    shadowExtent: 640,
+    floorScale: 9.2,
+    starScale: 2.8,
+    scanDir: [0.58, 0.22, -0.78],
+    scanSpan: 1120,
+    baseLift: 1.25,
+    fanScale: 0.34,
+    bandWidth: 28.0,
+    noiseAmp: 18.0,
+    extraStats: '1:1 紫禁城全景 · 737 构件 · 中轴线与东西六宫'
   },
   eiffel: {
     name: '埃菲尔铁塔 · 熟铁桁架结构',
@@ -420,7 +430,7 @@ scene.fog = new THREE.FogExp2(0x030610, 0.0011);
 scene.environment = createCinemaEnvironment(renderer, 'night_palace');
 scene.environmentIntensity = 0.55;
 
-const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 1800);
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 1.0, 5200);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
@@ -451,7 +461,8 @@ if (true) {
   sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
   sun.shadow.camera.left = -120; sun.shadow.camera.right = 120;
   sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.bias = -0.0018;
+  sun.shadow.normalBias = 0.85;
 }
 scene.add(sun);
 
@@ -540,9 +551,33 @@ function patchMaterialForQuantum(origMat, allowDissolve = true) {
   mat.side = THREE.DoubleSide;
   enhancePalaceMaterial(mat, PALACE_PBR);
   const mn = (mat.name || '').toLowerCase();
+  // Preserve ForbiddenCity's vibrant imperial yellow glaze albedo (layer ONLY ribbed normal/roughness!)
+  if (mn.includes('glazedtile_gold') || mn.includes('goldroof')) {
+    if (origMat.color) mat.color.copy(origMat.color);
+    mat.map = origMat.map || null;
+    if (PALACE_PBR.roof.normalMap) {
+      mat.normalMap = PALACE_PBR.roof.normalMap;
+      mat.normalScale = new THREE.Vector2(0.75, 0.75);
+    }
+    mat.roughness = 0.28;
+    mat.metalness = 0.14;
+    mat.needsUpdate = true;
+  }
   if (mn.includes('white_marble') && mat.color) {
-    mat.color.multiplyScalar(0.78);
-    mat.roughness = 0.72;
+    mat.color.multiplyScalar(0.84);
+    mat.roughness = 0.70;
+  }
+  // Mood-match gugong.html night courtyard: rich dark royal slate so golden roofs & cyan scan pop!
+  if (mn.includes('stone_paving') || mn.includes('inner_city') || mn.includes('blue_brick')) {
+    if (mat.color) mat.color.multiplyScalar(0.32);
+    mat.roughness = 0.88;
+    mat.metalness = 0.02;
+    mat.envMapIntensity = 0.08;
+    mat.needsUpdate = true;
+  }
+  if (mn.includes('ctx_grass') || mn.includes('ctx_road') || mn.includes('garden_grass')) {
+    if (mat.color) mat.color.multiplyScalar(0.50);
+    mat.envMapIntensity = 0.12;
   }
   if (!allowDissolve) return mat;
   mat.customProgramCacheKey = () => 'quantum-pbr-dissolve-v2';
@@ -606,21 +641,48 @@ function classifyPart(nodeName, matName, relY, monKey) {
   const n = (nodeName || '').toLowerCase();
   const m = (matName || '').toLowerCase();
   if (monKey === 'forbidden') {
-    if (n.includes('terrace') || n.startsWith('bal_t0')) return { layer: 0, lift: 0, fan: 0, tether: false };
-    if (n.startsWith('bal_t1') || n.startsWith('chishou') || n.startsWith('taihedian_bronzecauldron')) return { layer: 1, lift: 4.5, fan: 0.16, tether: true };
-    if (n.startsWith('bal_t2')) return { layer: 1, lift: 7.5, fan: 0.22, tether: true };
-    if (n.includes('zhonghedian') || n.includes('baohedian')) return { layer: 1, lift: relY > 18 ? 14.0 : 5.0, fan: 0.08, tether: false };
-    if (m.includes('white_marble')) return { layer: 0, lift: 2.0, fan: 0.0, tether: false };
-    if (m.includes('vermilion') || m.includes('dark_wood') || m.includes('red_palace')) return { layer: 2, lift: 9.5, fan: 0.12, tether: true };
-    if (m.includes('painted_eave')) return { layer: 3, lift: 17.5, fan: 0.20, tether: true };
-    if (n.includes('dougong_lower')) return { layer: 3, lift: 14.5, fan: 0.30, tether: true };
-    if (n.includes('dougong_upper')) return { layer: 3, lift: 23.0, fan: 0.34, tether: true };
-    if (n.includes('tilerib_l')) return { layer: 4, lift: 20.0, fan: 0.36, tether: true };
-    if (n.includes('tilerib_u')) return { layer: 5, lift: 31.5, fan: 0.40, tether: true };
-    if (m.includes('glazedtile')) return { layer: 5, lift: 29.0, fan: 0.24, tether: true };
-    if (n.includes('ridgebeast')) return { layer: 6, lift: 41.0, fan: 0.46, tether: true };
-    if (m.includes('gold_metal')) return { layer: 6, lift: 37.0, fan: 0.18, tether: true };
-    return { layer: 3, lift: Math.max(4, relY * 0.65), fan: 0.15, tether: false };
+    // Solid ground/water/context anchors (0 lift, keeps 100% of 6W GPU particles on the imperial architecture!)
+    if (n.includes('inner_city_ground') || n.includes('moat_water') || n.includes('forbidden_context') || n.includes('royalgarden_lawn') || n.includes('outerpark_tree') || n.includes('central_imperial') || n.includes('outer_ground')) {
+      return { layer: 0, lift: 0, fan: 0, tether: false };
+    }
+    if (n.includes('threehalls_3tier') || n.startsWith('bal_t0') || n.includes('moat_embankment') || n.includes('inner_golden')) {
+      return { layer: 0, lift: 0, fan: 0, tether: false };
+    }
+    // Tier 1: City walls, golden water bridges, garden cypress/rockery, dividing walls
+    if (n.includes('citywall') || n.includes('goldenwaterbridge') || n.includes('divwall') || n.includes('duixiushan') || n.includes('ancientcypress') || n.startsWith('bal_t1') || n.startsWith('chishou') || n.startsWith('taihedian_bronzecauldron')) {
+      return { layer: 1, lift: 10.0, fan: 0.18, tether: n.includes('citywall') || n.includes('bridge') };
+    }
+    if (n.startsWith('bal_t2')) return { layer: 2, lift: 16.0, fan: 0.22, tether: true };
+    // Tier 2-3: Outer/side palaces (East/West Six, Ningshou, Cining, Wenhua, Wuying, Hongyi, Tiren, Garden pavilions)
+    if (n.includes('eastsix') || n.includes('westsix') || n.includes('ningshou') || n.includes('cining') || n.includes('wenhua') || n.includes('wuying') || n.includes('tiren') || n.includes('hongyi') || n.includes('qianqiu') || n.includes('wanchun') || n.includes('qinandian')) {
+      return { layer: 3, lift: 24.0 + (m.includes('glazedtile') ? 16.0 : 0.0), fan: 0.28, tether: true };
+    }
+    // Tier 3-4: Four corner towers & city gates
+    if (n.includes('cornertower') || n.includes('donghuamen') || n.includes('xihuamen')) {
+      return { layer: 4, lift: 32.0 + (m.includes('glazedtile') ? 18.0 : 0.0), fan: 0.34, tether: true };
+    }
+    if (n.includes('wumen') || n.includes('shenwumen') || n.includes('taihemen') || n.includes('qianqingmen') || n.includes('gateportal') || n.includes('plaque_')) {
+      return { layer: 4, lift: 30.0 + (m.includes('glazedtile') ? 16.0 : 0.0), fan: 0.22, tether: true };
+    }
+    // Tier 4-5: Inner Court Three Palaces (Qianqing, Jiaotai, Kunning) & Zhonghe/Baohe
+    if (n.includes('qianqinggong') || n.includes('jiaotaidian') || n.includes('kunninggong') || n.includes('innercourt_threepalaces')) {
+      return { layer: 4, lift: m.includes('glazedtile') ? 46.0 : 20.0, fan: 0.20, tether: true };
+    }
+    if (n.includes('zhonghedian') || n.includes('baohedian')) {
+      return { layer: 5, lift: m.includes('glazedtile') ? 54.0 : 22.0, fan: 0.20, tether: true };
+    }
+    // Hero Centerpiece: TaiheDian rises highest in dramatic multi-tier imperial decomposition!
+    if (m.includes('white_marble')) return { layer: 0, lift: 3.0, fan: 0.0, tether: false };
+    if (m.includes('vermilion') || m.includes('dark_wood') || m.includes('red_palace')) return { layer: 3, lift: 22.0, fan: 0.16, tether: true };
+    if (m.includes('painted_eave')) return { layer: 4, lift: 34.0, fan: 0.24, tether: true };
+    if (n.includes('dougong_lower')) return { layer: 4, lift: 28.0, fan: 0.32, tether: true };
+    if (n.includes('dougong_upper')) return { layer: 5, lift: 44.0, fan: 0.36, tether: true };
+    if (n.includes('tilerib_l')) return { layer: 5, lift: 40.0, fan: 0.38, tether: true };
+    if (n.includes('tilerib_u')) return { layer: 6, lift: 62.0, fan: 0.42, tether: true };
+    if (m.includes('glazedtile')) return { layer: 6, lift: 56.0, fan: 0.28, tether: true };
+    if (n.includes('ridgebeast')) return { layer: 6, lift: 76.0, fan: 0.48, tether: true };
+    if (m.includes('gold_metal')) return { layer: 6, lift: 68.0, fan: 0.24, tether: true };
+    return { layer: 3, lift: Math.max(8, relY * 1.1), fan: 0.18, tether: false };
   }
   if (monKey === 'eiffel') {
     if (n.includes('site') || n.includes('champ')) return { layer: 0, lift: 0, fan: 0, tether: false };
@@ -838,10 +900,10 @@ function buildSurfaceParticles(triData, totalArea, targetCount, cfg) {
             sin(swirlAng) * swirlR * 0.65 + aRadial.z * drift * 0.25
           );
           col = mix(col, vec3(0.24, 0.92, 1.0), bandGlow * 0.78);
-          col = mix(col, vec3(1.0, 0.88, 0.48), bandGlow * 0.35 * aRand.w);
-          alpha = qActive * (0.36 + 0.64 * (1.0 - smoothstep(10.0, 95.0, qEdge)));
-          alpha = max(alpha, bandGlow * 0.98);
-          size = uPointScale * (0.85 + bandGlow * 1.65 + aRand.y * 0.45 + uAudioPulse * 0.35);
+          col = mix(col, vec3(1.0, 0.88, 0.48), bandGlow * 0.45 * aRand.w);
+          alpha = qActive * (0.58 + 0.42 * (1.0 - smoothstep(18.0, 220.0, qEdge)));
+          alpha = max(alpha, bandGlow * 1.0);
+          size = uPointScale * (1.55 + bandGlow * 2.25 + aRand.y * 0.65 + uAudioPulse * 0.40);
         } else if (uMode < 1.5) {
           // MODE 1: LAYERED EXPLODE (ambient floating magic dust between separated layers)
           float keep = step(0.76, aRand.w);
@@ -872,8 +934,8 @@ function buildSurfaceParticles(triData, totalArea, targetCount, cfg) {
 
         vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(size * uDpr * (190.0 / max(-mv.z, 20.0)), 1.2, 22.0);
-        vColor = col * (1.0 + uAudioPulse * 0.25);
+        gl_PointSize = clamp(size * uDpr * (290.0 / max(-mv.z, 20.0)), 2.0, 26.0);
+        vColor = col * (1.28 + uAudioPulse * 0.30);
         vAlpha = alpha;
       }
     `,
@@ -987,9 +1049,10 @@ function loadMonument(key) {
       };
       partEntries.push(entry);
 
-      // Register blueprint tether anchor for upper hero parts (layer >= 2 only, grounded cleanly on terrace)
-      if (cls.tether && cls.layer >= 2 && cls.lift >= 8.0 && tetherPairs.length < (IS_MOBILE ? 120 : 220)) {
-        const foot = new THREE.Vector3(center.x, key === 'forbidden' ? 8.2 : 0.25, center.z);
+      // Register blueprint tether anchor for upper hero parts (layer >= 2 only, grounded cleanly on courtyard/terrace)
+      const isThreeHall = nodeName.startsWith('TaiheDian') || nodeName.startsWith('ZhongheDian') || nodeName.startsWith('BaoheDian') || nodeName.startsWith('Bal_T2');
+      if (cls.tether && cls.layer >= 2 && cls.lift >= 8.0 && tetherPairs.length < (IS_MOBILE ? 200 : 380)) {
+        const foot = new THREE.Vector3(center.x, (key === 'forbidden' && isThreeHall) ? 8.2 : 0.25, center.z);
         tetherPairs.push({ entry, foot, headOffset: new THREE.Vector3(0, 0, 0) });
       }
 
@@ -1048,11 +1111,30 @@ function loadMonument(key) {
     particleSystem = buildSurfaceParticles(triData, totalArea, PARTICLE_BUDGET, cfg);
     if (particleSystem) scene.add(particleSystem);
 
-    // Configure camera & floor & scan plane
+    // Configure camera, shadows, fog, star dome, floor & scan plane scaled to monument!
+    const shE = cfg.shadowExtent || 120;
+    sun.position.set(key === 'forbidden' ? 380 : 110, key === 'forbidden' ? 420 : 125, key === 'forbidden' ? 520 : 145);
+    sun.shadow.camera.left = -shE; sun.shadow.camera.right = shE;
+    sun.shadow.camera.top = shE; sun.shadow.camera.bottom = -shE;
+    sun.shadow.camera.far = Math.max(420, shE * 4.5);
+    sun.shadow.camera.updateProjectionMatrix();
+    camera.far = cfg.camFar || 1800;
+    camera.updateProjectionMatrix();
+    scene.fog.density = cfg.fogDensity || 0.0011;
+    stars.scale.setScalar(cfg.starScale || 1.0);
+    sharedUniforms.uBandWidth.value = cfg.bandWidth || 1.5;
+    sharedUniforms.uNoiseAmp.value = cfg.noiseAmp || 5.0;
     sharedUniforms.uCenter.value.set(cfg.pivot[0], cfg.pivot[1], cfg.pivot[2]);
     sharedUniforms.uScanDir.value.set(cfg.scanDir[0], cfg.scanDir[1], cfg.scanDir[2]).normalize();
     sharedUniforms.uFanScale.value = cfg.fanScale;
-    holoFloor.position.set(cfg.pivot[0], 0, cfg.pivot[2]);
+    holoFloor.position.set(cfg.pivot[0], key === 'forbidden' ? -2.2 : 0, cfg.pivot[2]);
+    holoFloor.scale.setScalar(cfg.floorScale || 1.0);
+    const focusBtn = document.getElementById('focusBtn');
+    if (focusBtn) {
+      focusBtn.style.display = (key === 'forbidden') ? 'inline-flex' : 'none';
+      focusBtn.textContent = '🔍 太和殿近景';
+      isCloseView = false;
+    }
     controls.target.set(cfg.pivot[0], cfg.pivot[1] + 5, cfg.pivot[2]);
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const portraitBoost = aspect < 0.85 ? Math.min(2.15, (0.95 / Math.max(0.42, aspect)) * 0.92) : 1.0;
@@ -1087,9 +1169,10 @@ function loadMonument(key) {
 
 /* ==================== Interactive Controls State ==================== */
 let qMode = 0; // 0=Fusion, 1=Explode, 2=Particle, 3=Intact
-let progress = 0.44;
+let progress = 0.26;
 let autoScan = true;
 let showTethers = true;
+let isCloseView = false;
 let scanPhase = 0.0;
 let pulseTween = null;
 
@@ -1147,6 +1230,24 @@ tetherBtn.addEventListener('click', () => {
   showTethers = !showTethers;
   tetherBtn.classList.toggle('active', showTethers);
   showToast(showTethers ? '已显示蓝图能量连线' : '已隐藏蓝图连线');
+});
+
+document.getElementById('focusBtn').addEventListener('click', () => {
+  const cfg = MONUMENTS[currentMonKey];
+  if (!cfg || !cfg.closeTarget) return;
+  isCloseView = !isCloseView;
+  if (isCloseView) {
+    controls.target.set(...cfg.closeTarget);
+    camera.position.set(...cfg.closeCam);
+    document.getElementById('focusBtn').textContent = '🏯 紫禁城全景';
+    showToast('已拉近至太和殿重檐庑殿顶特写');
+  } else {
+    controls.target.set(cfg.pivot[0], cfg.pivot[1] + 5, cfg.pivot[2]);
+    camera.position.set(cfg.pivot[0] + cfg.camOffset[0], cfg.pivot[1] + cfg.camOffset[1], cfg.pivot[2] + cfg.camOffset[2]);
+    document.getElementById('focusBtn').textContent = '🔍 太和殿近景';
+    showToast('已回到 1:1 紫禁城全景俯瞰');
+  }
+  controls.update();
 });
 
 document.getElementById('pulseBtn').addEventListener('click', () => {
@@ -1341,8 +1442,10 @@ function animate() {
     progressSlider.value = String((progress * 100).toFixed(1));
     progressVal.textContent = `${Math.round(progress * 100)}%`;
   } else if (autoScan && qMode !== 3) {
-    scanPhase += dt * 0.36;
-    progress = 0.44 + 0.22 * Math.sin(scanPhase);
+    scanPhase += dt * 0.34;
+    progress = currentMonKey === 'forbidden'
+      ? (0.28 + 0.16 * Math.sin(scanPhase))
+      : (0.44 + 0.22 * Math.sin(scanPhase));
     progressSlider.value = String((progress * 100).toFixed(1));
     progressVal.textContent = `${Math.round(progress * 100)}%`;
   }

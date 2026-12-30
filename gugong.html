@@ -404,6 +404,7 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { Sky } from 'three/addons/objects/Sky.js';
     import { createCinemaEnvironment, createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js?v=20261230c';
+import { ensureSnowSpinAttributes, createCrystalSnowMaterial, createHeroCrystalSnow3D } from './crystal-snowflake.js?v=20261231b';
 
     // =========================================================
     // 1. RENDERER, SCENE, 360° ORBIT CONTROLS
@@ -889,14 +890,18 @@
     }
     const snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-    const snowMat = new THREE.PointsMaterial({
-      map: createSnowTexture(), size: 4.8, sizeAttenuation: true,
-      transparent: true, opacity: 0.92, depthWrite: false, color: 0xffffff
-    });
+    ensureSnowSpinAttributes(snowGeo, SNOW_COUNT);
+    snowGeo.setDrawRange(0, 820);
+    const snowMat = createCrystalSnowMaterial({ size: 20.0, opacity: 0.82, color: 0x8fd6ff, sizeAttenuation: true });
     const snowSystem = new THREE.Points(snowGeo, snowMat);
     snowSystem.frustumCulled = false;
     snowSystem.visible = false;
     scene.add(snowSystem);
+    const heroSnowWrap = new THREE.Group();
+    scene.add(heroSnowWrap);
+    const heroSnow3D = createHeroCrystalSnow3D(heroSnowWrap, {
+      count: 72, box: 320, height: 180, minY: 0, scaleMin: 1.8, scaleMax: 3.6, speedMin: 10, speedMax: 20
+    });
 
     // =========================================================
     // 5. BEIJING LIVE TIME & SOLAR ASTRONOMY (Asia/Shanghai)
@@ -1266,10 +1271,16 @@
         rainSystem.visible = false;
       }
 
-      // Update Snow Particles around current camera target
+      // Update Snow Particles around current camera target (Unified Blender + Three.js hexagonal crystal snowflakes!)
       if (curW.snow > 0.04) {
+        const sOp = Math.min(0.92, curW.snow * 0.90);
         snowSystem.visible = true;
-        snowMat.opacity = Math.min(0.88, curW.snow * 0.85);
+        snowMat.uniforms.uOpacity.value = sOp;
+        snowMat.uniforms.uTime.value = elapsed;
+        heroSnowWrap.position.set(center.x, Math.max(0, center.y - 25), center.z);
+        heroSnow3D.setVisible(true);
+        heroSnow3D.setOpacity(sOp);
+        heroSnow3D.update(dt, elapsed, windX, 1.0);
         const sArr = snowGeo.attributes.position.array;
         for (let i = 0; i < SNOW_COUNT; i++) {
           snowSeeds[i * 3 + 1] -= snowSpeeds[i] * dt;
@@ -1287,6 +1298,7 @@
         snowGeo.attributes.position.needsUpdate = true;
       } else {
         snowSystem.visible = false;
+        heroSnow3D.setVisible(false);
       }
     }
 
@@ -1327,6 +1339,6 @@
     animate();
   </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
-<script src="./video-recorder.js?v=20261230f" data-auto-btn="1"></script>
+<script src="./video-recorder.js?v=20261231a" data-auto-btn="1"></script>
 </body>
 </html>

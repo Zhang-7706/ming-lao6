@@ -190,7 +190,7 @@
 <div class="dock">
   <div class="dock-row" id="nodeRow"></div>
   <div class="dock-row">
-    <label class="btn gold" for="photoInput">📸 挂载记忆照片</label>
+    <label class="btn gold" for="photoInput" id="photoUploadLabel">📸 挂载记忆照片（无上限）</button>
     <button class="btn active" id="autoOrbitBtn">🔄 星河巡航</button>
     <button class="btn" id="overviewBtn">🌌 全览星图</button>
     <button class="btn" id="saveShotBtn">📷 存壁纸</button>
@@ -542,23 +542,50 @@ function makeDefaultPolaroidTex(idx) {
   return tex;
 }
 
+const polaroidGeo = new THREE.PlaneGeometry(1.75, 2.08);
 const polaroids = [];
-for (let i = 0; i < 9; i++) {
-  const ang = (i / 9) * Math.PI * 2 + 0.35;
-  const r = 6.8 + (i % 3) * 4.4;
-  const mat = new THREE.MeshBasicMaterial({ map: makeDefaultPolaroidTex(i), side: THREE.DoubleSide, transparent: true, opacity: 0.90 });
-  polaroidMats.push(mat);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.08), mat);
-  m.position.set(Math.cos(ang) * r, -0.6 + (i % 3) * 1.4, Math.sin(ang) * r);
-  m.rotation.set((Math.random()-0.5)*0.24, -ang + Math.PI/2, (Math.random()-0.5)*0.22);
-  polaroidGroup.add(m);
-  polaroids.push({ mesh: m, baseY: m.position.y, phase: Math.random() * 6.283 });
+let uploadedPhotoCount = 0;
+
+function layoutPolaroidSlot(mesh, idx) {
+  // Golden-angle phyllotaxis spiral rings expand smoothly with ZERO cap & ZERO overlap!
+  if (idx < 9) {
+    const ang = (idx / 9) * Math.PI * 2 + 0.35;
+    const r = 6.8 + (idx % 3) * 4.4;
+    const y = -0.6 + (idx % 3) * 1.4;
+    mesh.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+    mesh.rotation.set((Math.random() - 0.5) * 0.22, -ang + Math.PI / 2, (Math.random() - 0.5) * 0.18);
+    return y;
+  }
+  const ex = idx - 9;
+  const ang = ex * 2.3999632 + 0.55; // golden angle (137.508 deg)
+  const r = 10.6 + Math.sqrt(ex + 1) * 2.45;
+  const y = -1.6 + ((ex % 5) - 2) * 1.15;
+  mesh.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+  mesh.rotation.set((Math.random() - 0.5) * 0.20, -ang + Math.PI / 2, (Math.random() - 0.5) * 0.16);
+  return y;
 }
 
+function addPolaroidSlot(tex) {
+  const idx = polaroids.length;
+  const mat = new THREE.MeshBasicMaterial({ map: tex || makeDefaultPolaroidTex(idx), side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+  polaroidMats.push(mat);
+  const m = new THREE.Mesh(polaroidGeo, mat);
+  const baseY = layoutPolaroidSlot(m, idx);
+  polaroidGroup.add(m);
+  polaroids.push({ mesh: m, baseY, phase: Math.random() * 6.283 });
+  return idx;
+}
+
+for (let i = 0; i < 9; i++) addPolaroidSlot(null);
+
+const photoUploadLabel = document.getElementById('photoUploadLabel');
 document.getElementById('photoInput').addEventListener('change', e => {
   const files = Array.from(e.target.files || []); e.target.value = '';
   if (!files.length) return;
-  files.slice(0, polaroidMats.length).forEach((file, idx) => {
+  const startSlot = uploadedPhotoCount;
+  uploadedPhotoCount += files.length;
+  files.forEach((file, offset) => {
+    const slotIdx = startSlot + offset;
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -573,14 +600,17 @@ document.getElementById('photoInput').addEventListener('change', e => {
       ctx.fillStyle = '#4a4350'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(file.name.replace(/\.[^/.]+$/, '').slice(0, 14), 128, 272);
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-      polaroidMats[idx].map?.dispose();
-      polaroidMats[idx].map = tex;
-      polaroidMats[idx].needsUpdate = true;
+      while (polaroidMats.length <= slotIdx) addPolaroidSlot(null);
+      polaroidMats[slotIdx].map?.dispose();
+      polaroidMats[slotIdx].map = tex;
+      polaroidMats[slotIdx].needsUpdate = true;
       URL.revokeObjectURL(url);
     };
+    img.onerror = () => URL.revokeObjectURL(url);
     img.src = url;
   });
-  showToast(`📸 已将 ${Math.min(files.length, polaroidMats.length)} 张照片挂入星河拍立得！`);
+  if (photoUploadLabel) photoUploadLabel.textContent = `📸 挂载记忆照片 (${uploadedPhotoCount} 张)`;
+  showToast(`📸 新增 ${files.length} 张 · 当前共 ${uploadedPhotoCount} 张记忆照片已挂入星河（无上限）！`);
 });
 
 /* ==================== Cinematic Focus Fly-In & Interactions ==================== */
@@ -770,6 +800,6 @@ function animate() {
 animate();
 </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
-<script src="./video-recorder.js?v=20261230f"></script>
+<script src="./video-recorder.js?v=20261231a"></script>
 </body>
 </html>

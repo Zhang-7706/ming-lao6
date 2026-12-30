@@ -219,6 +219,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js?v=20261230e';
 import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js?v=20261230c';
+import { ensureSnowSpinAttributes, createCrystalSnowMaterial, createHeroCrystalSnow3D } from './crystal-snowflake.js?v=20261231b';
 mountFusionNav('theater');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -584,7 +585,22 @@ const wMat = new THREE.PointsMaterial({
   depthWrite: false, blending: THREE.AdditiveBlending
 });
 const weatherPoints = new THREE.Points(wGeo, wMat);
+weatherPoints.visible = false;
 islandGroup.add(weatherPoints);
+
+// Unified Blender 5.3.1 + Three.js Hexagonal Ice-Blue Crystal Snowflakes!
+const cSnowGeo = wGeo.clone();
+ensureSnowSpinAttributes(cSnowGeo, WEATHER_COUNT);
+cSnowGeo.setDrawRange(0, IS_MOBILE ? 180 : 280);
+const cSnowMat = createCrystalSnowMaterial({ size: IS_MOBILE ? 0.95 : 1.05, opacity: 0.80, color: 0x8fd6ff, sizeAttenuation: true });
+const crystalSnowPoints = new THREE.Points(cSnowGeo, cSnowMat);
+islandGroup.add(crystalSnowPoints);
+const heroCrystalSnow = createHeroCrystalSnow3D(islandGroup, {
+  count: IS_MOBILE ? 22 : 34,
+  radial: true, radialMax: 6.8, height: 9.0, minY: -1.8,
+  scaleMin: 0.055, scaleMax: 0.135, speedMin: 0.32, speedMax: 0.72, opacity: 0.86
+});
+heroCrystalSnow.setVisible(true);
 
 // Sky lanterns group (shown in 'lantern' mode)
 const lanternGroup = new THREE.Group();
@@ -605,18 +621,18 @@ function setWeather(mode) {
   weatherMode = mode;
   document.querySelectorAll('[data-weather]').forEach(b => b.classList.toggle('active', b.dataset.weather === mode));
   lanternGroup.visible = (mode === 'lantern');
-  weatherPoints.visible = (mode !== 'lantern');
+  weatherPoints.visible = (mode === 'sakura');
+  crystalSnowPoints.visible = (mode === 'snow');
+  heroCrystalSnow.setVisible(mode === 'snow');
   for (let i = 0; i < WEATHER_COUNT; i++) {
     const b = 0.6 + Math.random() * 0.4;
     if (mode === 'sakura') {
       wCol[i*3] = 1.0 * b; wCol[i*3+1] = (0.40 + Math.random()*0.22) * b; wCol[i*3+2] = (0.68 + Math.random()*0.18) * b;
-    } else {
-      wCol[i*3] = 0.84 * b; wCol[i*3+1] = 0.96 * b; wCol[i*3+2] = 1.0 * b;
     }
   }
   wGeo.attributes.color.needsUpdate = true;
   wMat.size = mode === 'sakura' ? (IS_MOBILE ? 0.19 : 0.16) : (IS_MOBILE ? 0.14 : 0.12);
-  showToast(mode === 'snow' ? '❄️ 飞雪极光已开启' : (mode === 'sakura' ? '🌸 绯樱暖夜已开启' : '🏮 孔明灯海已升空'));
+  showToast(mode === 'snow' ? '❄️ 六角冰晶飞雪已开启' : (mode === 'sakura' ? '🌸 绯樱暖夜已开启' : '🏮 孔明灯海已升空'));
 }
 
 /* ==================== UI Controls ==================== */
@@ -811,15 +827,29 @@ function animate() {
   lanternMats.forEach(m => { m.emissiveIntensity = 0.45 + bass * 0.95; });
   goldRoofMats.forEach(m => { m.emissiveIntensity = 0.14 + bass * 0.26; });
 
-  // Weather update
+  // Weather update (Unified Blender 3D + spinning hexagonal crystal snowflakes!)
+  if (crystalSnowPoints.visible) {
+    const p = cSnowGeo.attributes.position.array;
+    const speedMul = 1.0 + bass * 1.4;
+    cSnowMat.uniforms.uTime.value = t;
+    for (let i = 0; i < WEATHER_COUNT; i++) {
+      const ix = i * 3;
+      p[ix + 1] -= wVel[ix] * speedMul;
+      p[ix] += Math.sin(t * 0.8 + wVel[ix + 1]) * 0.005;
+      p[ix + 2] += Math.cos(t * 0.7 + wVel[ix + 1]) * 0.004;
+      if (p[ix + 1] < -2.4) p[ix + 1] = 7.2;
+    }
+    cSnowGeo.attributes.position.needsUpdate = true;
+    heroCrystalSnow.update(dt, t, 0, speedMul);
+  }
   if (weatherPoints.visible) {
     const p = wGeo.attributes.position.array;
     const speedMul = 1.0 + bass * 1.6;
     for (let i = 0; i < WEATHER_COUNT; i++) {
       const ix = i * 3;
       p[ix + 1] -= wVel[ix] * speedMul;
-      p[ix] += Math.sin(t * 0.8 + wVel[ix + 1]) * (weatherMode === 'sakura' ? 0.012 : 0.005);
-      p[ix + 2] += Math.cos(t * 0.7 + wVel[ix + 1]) * (weatherMode === 'sakura' ? 0.010 : 0.004);
+      p[ix] += Math.sin(t * 0.8 + wVel[ix + 1]) * 0.012;
+      p[ix + 2] += Math.cos(t * 0.7 + wVel[ix + 1]) * 0.010;
       if (p[ix + 1] < -2.4) p[ix + 1] = 7.2;
     }
     wGeo.attributes.position.needsUpdate = true;
@@ -858,6 +888,6 @@ function animate() {
 animate();
 </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
-<script src="./video-recorder.js?v=20261230f"></script>
+<script src="./video-recorder.js?v=20261231a"></script>
 </body>
 </html>

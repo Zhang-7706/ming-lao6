@@ -1,6 +1,6 @@
-/*! video-recorder.js v2 — Global 4K / 2K / 1080p, up to 60s, cross-mode Canvas & Full-UI Screen Recorder */
+/*! video-recorder.js v3 — Global 4K / 2K / 1080p, UNLIMITED duration, cross-mode Canvas & Full-UI Screen Recorder */
 (function () {
-  if (window.__lmRecorder && window.__lmRecorder.version === 2) return;
+  if (window.__lmRecorder && window.__lmRecorder.version === 3) return;
 
   // If running inside main shell iframe, delegate open() directly to parent so recording spans ALL mode switches!
   function getParentRecorder() {
@@ -74,7 +74,7 @@
     res: '4k',
     aspect: '16:9',
     fps: 30,
-    duration: 30,
+    duration: 0, // 0 = unlimited recording until user manually stops!
     watermark: true,
     wmText: '2026 ZHANG ❤️ MING',
     recorder: null,
@@ -163,11 +163,12 @@
       '    <button class="lmrec-opt active" data-fps="30">30fps</button>',
       '    <button class="lmrec-opt" data-fps="60">60fps</button>',
       '  </div>',
-      '  <div class="lmrec-lbl">录制时长（最长 1 分钟，随时可手动完成）</div>',
+      '  <div class="lmrec-lbl">录制时长（支持无限制秒数，随时点击「■ 完成」保存）</div>',
       '  <div class="lmrec-row">',
-      '    <button class="lmrec-opt" data-dur="15">15 秒</button>',
-      '    <button class="lmrec-opt active" data-dur="30">30 秒</button>',
-      '    <button class="lmrec-opt" data-dur="60">60 秒（1分钟）</button>',
+      '    <button class="lmrec-opt active" data-dur="0"><span>∞ 无限制</span><span class="lmrec-osub">手动停止</span></button>',
+      '    <button class="lmrec-opt" data-dur="30">30 秒</button>',
+      '    <button class="lmrec-opt" data-dur="60">60 秒</button>',
+      '    <button class="lmrec-opt" data-dur="180">3 分钟</button>',
       '  </div>',
       '  <label class="lmrec-toggle"><span>极简角落水印（画布模式）</span><input type="checkbox" id="lmRecWmCheck" checked></label>',
       '  <input class="lmrec-input" id="lmRecWmInput" value="2026 ZHANG ❤️ MING" maxlength="36" placeholder="自定义水印文字">',
@@ -184,7 +185,7 @@
 
     var hud = document.createElement('div');
     hud.id = 'lmRecHud';
-    hud.innerHTML = '<span class="lmrec-dot"></span><span id="lmRecTimer">录制中 00:00 / 00:30</span><button class="lmrec-stop" id="lmRecStopBtn">■ 完成</button>';
+    hud.innerHTML = '<span class="lmrec-dot"></span><span id="lmRecTimer">录制中 00:00 · 无限制</span><button class="lmrec-stop" id="lmRecStopBtn">■ 完成</button>';
     document.body.appendChild(hud);
 
     bd.addEventListener('click', function (e) { if (e.target === bd) bd.classList.remove('open'); });
@@ -208,7 +209,7 @@
     bindGroup('data-res', 'res');
     bindGroup('data-aspect', 'aspect');
     bindGroup('data-fps', 'fps', function (v) { return parseInt(v, 10) || 30; });
-    bindGroup('data-dur', 'duration', function (v) { return parseInt(v, 10) || 30; });
+    bindGroup('data-dur', 'duration', function (v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : Math.max(0, n); });
 
     bd.querySelector('#lmRecStartBtn').addEventListener('click', function () {
       state.watermark = bd.querySelector('#lmRecWmCheck').checked;
@@ -251,8 +252,10 @@
 
   function fmt(sec) {
     var s = Math.max(0, Math.floor(sec));
-    var m = Math.floor(s / 60), r = s % 60;
-    return (m < 10 ? '0' + m : '' + m) + ':' + (r < 10 ? '0' + r : '' + r);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60), r = s % 60;
+    var mm = (m < 10 ? '0' + m : '' + m), rr = (r < 10 ? '0' + r : '' + r);
+    return h > 0 ? (h + ':' + mm + ':' + rr) : (mm + ':' + rr);
   }
 
   function finalizeOutput(rec, fallbackMime, hasAudio, labelText) {
@@ -288,13 +291,18 @@
     var hud = document.getElementById('lmRecHud');
     var timerEl = document.getElementById('lmRecTimer');
     hud.classList.add('active');
-    var maxStr = fmt(state.duration);
-    timerEl.textContent = '录制中 00:00 / ' + maxStr + ' · ' + state.activeW + '×' + state.activeH;
+    var unlimited = !state.duration || state.duration <= 0;
+    var maxStr = unlimited ? '无限制' : fmt(state.duration);
+    timerEl.textContent = unlimited
+      ? ('录制中 00:00 · 无限制 · ' + state.activeW + '×' + state.activeH)
+      : ('录制中 00:00 / ' + maxStr + ' · ' + state.activeW + '×' + state.activeH);
     state.timerId = setInterval(function () {
       var elap = (performance.now() - state.startAt) / 1000;
-      timerEl.textContent = '录制中 ' + fmt(elap) + ' / ' + maxStr + ' · ' + state.activeW + '×' + state.activeH;
-      if (elap >= state.duration) stopRecording();
-    }, 200);
+      timerEl.textContent = unlimited
+        ? ('录制中 ' + fmt(elap) + ' · 无限制 · ' + state.activeW + '×' + state.activeH)
+        : ('录制中 ' + fmt(elap) + ' / ' + maxStr + ' · ' + state.activeW + '×' + state.activeH);
+      if (!unlimited && elap >= state.duration) stopRecording();
+    }, 250);
   }
 
   function startScreenRecording() {
@@ -329,7 +337,7 @@
       state.recorder = rec;
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) state.chunks.push(ev.data); };
       rec.onstop = function () { finalizeOutput(rec, mime, hasAudio, '含界面全屏录 ' + state.activeW + '×' + state.activeH); };
-      rec.start(250);
+      rec.start(state.duration === 0 ? 1000 : 250);
       beginHudTimer();
     }).catch(function () {
       // User cancelled share picker — do nothing loudly
@@ -426,7 +434,7 @@
             var optTry = { videoBitsPerSecond: preset.bps };
             if (cand) optTry.mimeType = cand;
             var rTry = new MediaRecorder(stream, optTry);
-            rTry.start(250);
+            rTry.start(state.duration === 0 ? 1000 : 250);
             rec = rTry;
             usedCandidate = cand;
             break;
@@ -465,12 +473,12 @@
     var btn = document.createElement('button');
     btn.id = 'lmAutoRecBtn';
     btn.textContent = '🎬 录4K';
-    btn.title = '录制最高 4K / 60 秒超清视频';
+    btn.title = '录制最高 4K 无限制时长超清视频';
     btn.addEventListener('click', openModal);
     document.body.appendChild(btn);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', maybeMountAutoBtn);
   else maybeMountAutoBtn();
 
-  window.__lmRecorder = { version: 2, open: openModal, stop: stopRecording };
+  window.__lmRecorder = { version: 3, open: openModal, stop: stopRecording };
 })();

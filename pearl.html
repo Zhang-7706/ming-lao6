@@ -401,6 +401,7 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { createMicroDetailNormalMap, attachLandmarkMicroDetail } from './fusion-pbr.js?v=20261230c';
+import { ensureSnowSpinAttributes, createCrystalSnowMaterial, createHeroCrystalSnow3D } from './crystal-snowflake.js?v=20261231b';
     import { Sky } from 'three/addons/objects/Sky.js';
 
     const container = document.getElementById('canvas-container');
@@ -640,8 +641,12 @@
     const sPos = new Float32Array(SNOW_N*3), snSeed = new Float32Array(SNOW_N*3), sSpd = new Float32Array(SNOW_N);
     for (let i=0;i<SNOW_N;i++){ snSeed[i*3]=(Math.random()-0.5)*SB; snSeed[i*3+1]=Math.random()*SH; snSeed[i*3+2]=(Math.random()-0.5)*SB; sSpd[i]=14+Math.random()*14; }
     const sGeo = new THREE.BufferGeometry(); sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
-    const sMat = new THREE.PointsMaterial({ map: makeSnowTex(), size: 4.8, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false });
+    ensureSnowSpinAttributes(sGeo, SNOW_N);
+    sGeo.setDrawRange(0, 720);
+    const sMat = createCrystalSnowMaterial({ size: 20.0, opacity: 0.82, color: 0x8fd6ff, sizeAttenuation: true });
     const snowSys = new THREE.Points(sGeo, sMat); snowSys.frustumCulled = false; snowSys.visible = false; scene.add(snowSys);
+    const heroSnowWrap = new THREE.Group(); scene.add(heroSnowWrap);
+    const heroSnow3D = createHeroCrystalSnow3D(heroSnowWrap, { count: 64, box: 320, height: 220, minY: 0, scaleMin: 1.8, scaleMax: 3.8, speedMin: 10, speedMax: 20 });
 
     // Live Shanghai Time & Lujiazui Weather (31.2397, 121.4998)
     let timeMode = 'live', manualHour = 21.0, ledMode = 'rainbow';
@@ -826,16 +831,20 @@
         rGeo.attributes.position.needsUpdate=true;
       } else rainSys.visible=false;
       if(curW.snow>0.04){
-        snowSys.visible=true; sMat.opacity=Math.min(0.88,curW.snow*0.85); const arr=sGeo.attributes.position.array;
+        const sOp = Math.min(0.92, curW.snow*0.90);
+        snowSys.visible=true; sMat.uniforms.uOpacity.value=sOp; sMat.uniforms.uTime.value=elapsed;
+        heroSnowWrap.position.set(center.x, Math.max(0, center.y-40), center.z);
+        heroSnow3D.setVisible(true); heroSnow3D.setOpacity(sOp); heroSnow3D.update(dt, elapsed, windX, 1.0);
+        const arr=sGeo.attributes.position.array;
         for(let i=0;i<SNOW_N;i++){ snSeed[i*3+1]-=sSpd[i]*dt; snSeed[i*3]+=(Math.sin(elapsed*0.8+i)*6+windX*0.25)*dt; snSeed[i*3+2]+=Math.cos(elapsed*0.7+i*0.5)*4*dt; if(snSeed[i*3+1]<0)snSeed[i*3+1]=SH; if(snSeed[i*3]>SB*0.5)snSeed[i*3]-=SB; if(snSeed[i*3]<-SB*0.5)snSeed[i*3]+=SB; arr[i*3]=center.x+snSeed[i*3]; arr[i*3+1]=Math.max(0,center.y-40)+snSeed[i*3+1]; arr[i*3+2]=center.z+snSeed[i*3+2]; }
         sGeo.attributes.position.needsUpdate=true;
-      } else snowSys.visible=false;
+      } else { snowSys.visible=false; heroSnow3D.setVisible(false); }
 
       controls.update(); renderer.render(scene, camera);
     }
     animate();
   </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
-<script src="./video-recorder.js?v=20261230f" data-auto-btn="1"></script>
+<script src="./video-recorder.js?v=20261231a" data-auto-btn="1"></script>
 </body>
 </html>

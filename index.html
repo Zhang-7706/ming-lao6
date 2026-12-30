@@ -1090,7 +1090,6 @@ body.mode-mobile .modal-input {
         <label for="imageInput" class="ui-btn" id="uploadImgBtn">📸 传图</label>
         <label for="videoInput" class="ui-btn" id="uploadVidBtn">🎥 视频</label>
         <label for="audioInput" class="ui-btn" id="uploadAudioBtn">🎵 本地音乐</label>
-        <button id="cosmosSkyBtn">🌌 宇宙星空</button>
         <button id="albumModeBtn">🎄 3D相册</button>
         <button id="landmarkModeBtn">🏛️ 著名建筑</button>
         <button id="gestureToggleBtn">👋 手势控</button>
@@ -2514,26 +2513,6 @@ function startApp() {
         }
     }
 
-    function toggleCosmosSkyMode() {
-        if (params.mode === 'album') exitAlbumMode();
-        if (params.mode === 'landmark') exitLandmarkMode(true);
-        const cosmosBtn = document.getElementById('cosmosSkyBtn');
-        if (params.mode === 'sky') {
-            params.mode = params.lastBaseMode || 'photo';
-            if (params.mode === 'video' && video && video.paused) video.play().catch(() => {});
-            cosmosBtn.classList.remove('active-toggle');
-            if (starField) new MicroTween.Tween(starField.material).to({ opacity: 0.18 }, 600).start();
-            showNotification('已退出宇宙星空漫游模式');
-        } else {
-            params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
-            params.mode = 'sky';
-            if (params.lastBaseMode === 'video' && video && video.paused) video.play().catch(() => {});
-            cosmosBtn.classList.add('active-toggle');
-            if (starField) new MicroTween.Tween(starField.material).to({ opacity: 0.95 }, 800).start();
-            showNotification('🌌 已开启宇宙星空漫游模式');
-        }
-    }
-
     function detectOS() {
         const ua = navigator.userAgent || '';
         const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
@@ -2671,7 +2650,7 @@ function startApp() {
     }
 
     function createStarField() {
-        const starGeo = new THREE.BufferGeometry(), count = 4000;
+        const starGeo = new THREE.BufferGeometry(), count = 4200;
         const starPos = new Float32Array(count * 3), starColors = new Float32Array(count * 3);
         const palette = [[1, 0.85, 0.92], [0.75, 0.88, 1], [1, 1, 1], [0.82, 0.78, 1]];
         for (let i = 0; i < count; i++) {
@@ -2681,8 +2660,8 @@ function startApp() {
         starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
         starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
         starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
-            size: 2.2, map: softDotTexture, vertexColors: true, transparent: true,
-            opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false
+            size: 2.6, map: softDotTexture, vertexColors: true, transparent: true,
+            opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
         }));
         scene.add(starField);
     }
@@ -3160,7 +3139,7 @@ function startApp() {
     function enterAlbumMode() {
         if (params.mode === 'album') return;
         if (params.mode === 'landmark') exitLandmarkMode(true);
-        if (params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+        params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
 
         // 完全关闭进入 3D 相册之前的全部粒子特效、拖尾、星空与后台视频演算（零后台消耗！）
         wasPausedBeforeAlbum = params.isPaused;
@@ -5116,7 +5095,7 @@ function startApp() {
     function enterLandmarkMode() {
         if (params.mode === 'landmark') return;
         if (params.mode === 'album') exitAlbumMode();
-        if (params.mode !== 'sky') params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
+        params.lastBaseMode = (params.mode === 'video') ? 'video' : 'photo';
         // 进入著名建筑时，自动暂停全部主舞台粒子特效与自动巡演
         wasPausedBeforeLandmark = params.isPaused;
         wasTrailBeforeLandmark = params.showTrail;
@@ -5508,7 +5487,6 @@ function startApp() {
             showNotification(msg);
         });
         document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
-        document.getElementById('cosmosSkyBtn').addEventListener('click', toggleCosmosSkyMode);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
         document.getElementById('landmarkModeBtn').addEventListener('click', enterLandmarkMode);
         document.getElementById('landmarkPrevBtn').addEventListener('click', () => {
@@ -5890,7 +5868,7 @@ function startApp() {
                     updateParticleTexture(textures[currentTextureIndex]);
                 }
             }
-            const hasUserVideo = (params.mode === 'video') || (params.mode === 'sky' && params.lastBaseMode === 'video');
+            const hasUserVideo = (params.mode === 'video');
             if (hasUserVideo && videoTexture && !colorOverrideModules.includes(params.currentModule) && !params.isCustomColor) {
                 videoSampleTimer += delta;
                 if (videoSampleTimer >= 0.033) {
@@ -6074,11 +6052,8 @@ function startApp() {
                 geometry.attributes.position.needsUpdate = true;
                 geometry.attributes.color.needsUpdate = true;
             }
-        } else if (params.mode === 'sky') {
-            starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale;
-            if (particles.visible) { particles.rotation.y += 0.008 * params.rotationSpeed * params.timeScale; particles.rotation.z += 0.003 * params.rotationSpeed * params.timeScale; }
         } else {
-            starField.rotation.y += 0.0003 * params.timeScale;
+            if (starField && starField.visible) { starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale; }
             if (particles.visible) { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
         }
         if (params.showTrail && params.mode !== 'album') { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }

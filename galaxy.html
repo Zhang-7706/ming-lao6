@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#03040c" />
+<meta name="format-detection" content="telephone=no" />
+<title>个人星系纪念馆 · 3D 宇宙记忆星图（6 合 1 融合总馆）</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --rose: #e9b4b8;
+    --cyan: #8ce4ff;
+    --gold: #ffe09e;
+    --glass: rgba(8, 10, 22, 0.72);
+    --border: rgba(206, 182, 232, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: #03040c; color: #f5f2ff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none; touch-action: manipulation;
+  }
+  #webgl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #webgl:active { cursor: grabbing; }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(2, 3, 10, 0.62) 100%);
+  }
+
+  .top-bar {
+    position: fixed;
+    top: calc(10px + var(--safe-top)); left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right));
+    z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .pill-group {
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
+    pointer-events: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  }
+  .pill-group::-webkit-scrollbar { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f3efff; font-size: 12px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: rgba(196, 168, 255, 0.18); border-color: rgba(224, 198, 255, 0.55); }
+  .btn:active { transform: scale(0.95); }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(235, 178, 186, 0.30), rgba(140, 228, 255, 0.26));
+    border-color: rgba(242, 210, 220, 0.88);
+    color: #fff; box-shadow: 0 0 14px rgba(212, 176, 232, 0.28);
+  }
+  .btn.gold { background: rgba(255, 214, 140, 0.18); border-color: rgba(255, 224, 158, 0.55); color: #ffedc4; }
+  .btn.icon-only { padding: 6px 9px; }
+
+  .eq { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; width: 13px; }
+  .eq i { display: block; width: 2px; height: 3px; border-radius: 1px; background: var(--rose); transition: height 0.08s; }
+
+  .info-badge {
+    position: fixed; top: calc(60px + var(--safe-top)); left: calc(14px + var(--safe-left));
+    z-index: 15; padding: 8px 13px; border-radius: 14px;
+    background: rgba(8, 10, 22, 0.60); border: 1px solid rgba(206, 182, 232, 0.24);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: none; max-width: 320px;
+  }
+  .info-kicker { font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); font-weight: 700; white-space: nowrap; }
+  .info-name { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+  .info-stats { font-size: 10.5px; color: rgba(226, 218, 240, 0.82); margin-top: 3px; }
+
+  /* Focused Sphere Action Card */
+  #focusCard {
+    position: fixed; right: calc(16px + var(--safe-right)); bottom: calc(118px + var(--safe-bottom));
+    z-index: 25; width: min(290px, calc(100vw - 32px));
+    padding: 13px 15px; border-radius: 16px;
+    background: rgba(10, 12, 26, 0.86); border: 1px solid rgba(255, 220, 156, 0.45);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.56);
+    opacity: 0; visibility: hidden; transform: translateY(10px);
+    transition: all 0.25s ease;
+  }
+  #focusCard.show { opacity: 1; visibility: visible; transform: translateY(0); }
+  #focusTitle { font-size: 15px; font-weight: 700; color: #fff5df; }
+  #focusDesc { font-size: 11.5px; color: rgba(224, 220, 240, 0.84); margin: 5px 0 10px; line-height: 1.45; }
+  .focus-actions { display: flex; gap: 7px; }
+
+  .dock {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 20;
+    width: min(740px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    padding: 10px 13px 11px; border-radius: 18px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.54);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .dock-row {
+    display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; scrollbar-width: none; justify-content: center;
+  }
+  .dock-row::-webkit-scrollbar { display: none; }
+
+  #toast {
+    position: fixed; bottom: calc(124px + var(--safe-bottom)); left: 50%;
+    transform: translate(-50%, 10px); z-index: 40; padding: 7px 14px; border-radius: 999px;
+    background: rgba(12, 12, 26, 0.90); border: 1px solid rgba(235, 198, 224, 0.48);
+    color: #fff3fa; font-size: 12px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease; backdrop-filter: blur(10px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  body.hud-hidden .info-badge,
+  body.hud-hidden .dock,
+  body.hud-hidden #focusCard { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  @media (max-width: 720px) {
+    .top-bar { gap: 6px; }
+    .pill-group { padding: 4px 6px; gap: 4px; }
+    .btn { padding: 5px 9px; font-size: 11px; }
+    .info-badge { top: calc(56px + var(--safe-top)); left: calc(10px + var(--safe-left)); padding: 6px 10px; }
+    .info-name { font-size: 13.5px; }
+    .info-stats { font-size: 9.8px; }
+    .dock { padding: 9px 10px; border-radius: 16px; gap: 7px; }
+    .dock-row { justify-content: flex-start; }
+    #focusCard { right: 50%; transform: translate(50%, 10px); bottom: calc(120px + var(--safe-bottom)); }
+    #focusCard.show { transform: translate(50%, 0); }
+    #musicName { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="webgl"></canvas>
+<div class="vignette"></div>
+
+<div class="top-bar">
+  <div class="pill-group">
+    <button class="btn" onclick="window.location.href='index.html'">← 主舞台</button>
+    <button class="btn" onclick="window.location.href='quantum.html'">⚡ 量子解构</button>
+    <button class="btn" onclick="window.location.href='stardust.html'">✨ 星尘塑像</button>
+    <button class="btn" onclick="window.location.href='theater.html'">🎵 音乐剧场</button>
+    <button class="btn" onclick="window.location.href='portal.html'">🌀 时空门</button>
+    <button class="btn" onclick="window.location.href='ecosystem.html'">🦋 生态灵境</button>
+  </div>
+  <div class="pill-group" style="flex-shrink:0;">
+    <button class="btn icon-only" id="musicBtn" title="播放/暂停音乐">
+      <span class="eq" id="eq"><i></i><i></i><i></i></span>
+      <span id="musicName" style="max-width:86px;overflow:hidden;text-overflow:ellipsis;">Dehors</span>
+      <span id="musicIcon">▶️</span>
+    </button>
+    <label class="btn gold icon-only" for="audioUpload" title="上传本地音乐">📂</label>
+    <button class="btn icon-only" id="hideHudBtn" title="纯净模式">👁️</button>
+  </div>
+</div>
+
+<div class="info-badge">
+  <div class="info-kicker">PERSONAL GALAXY MUSEUM · MODE 06</div>
+  <div class="info-name">个人星系 · 宇宙记忆星图</div>
+  <div class="info-stats" id="infoStats">加载 6W 星尘银河 + 水晶星泡馆藏中…</div>
+</div>
+
+<div id="focusCard">
+  <div id="focusTitle"></div>
+  <div id="focusDesc"></div>
+  <div class="focus-actions">
+    <button class="btn active" id="enterNodeBtn">🚀 进入实景</button>
+    <button class="btn" id="resetViewBtn">↺ 返回星海</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="dock">
+  <div class="dock-row" id="nodeRow"></div>
+  <div class="dock-row">
+    <label class="btn gold" for="photoInput">📸 挂载记忆照片</label>
+    <button class="btn active" id="autoOrbitBtn">🔄 星河巡航</button>
+    <button class="btn" id="overviewBtn">🌌 全览星图</button>
+    <button class="btn" id="saveShotBtn">📷 存壁纸</button>
+  </div>
+</div>
+
+<input type="file" id="photoInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp" style="display:none;" />
+<input type="file" id="audioUpload" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" style="display:none;" />
+<audio id="defaultBgm" src="./assets/bgm.mp3?v=20261230c" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const GALAXY_STARS = IS_MOBILE ? 30000 : 60000;
+
+/* ==================== Crystal Memory Sphere Nodes ==================== */
+const NODES = [
+  { id: 'eiffel',    label: '🗼 埃菲尔', title: '巴黎 · 埃菲尔铁塔', desc: '1:1 熟铁桁架水晶微缩馆，可进入时空门或实景漫游。', url: './landmarks/eiffel.glb', targetUrl: 'quantum.html', pos: [-9.6, 1.2, 8.2], r: 3.0, fit: 4.3, tint: 0xffd288, hideDistrict: true },
+  { id: 'island',    label: '🏯 雪夜故宫', title: '雪夜紫禁 · 浮空宫城', desc: 'Blender 雪夜紫禁浮空岛，点击进入音乐活体剧场。', url: './assets/theater_forbidden_island.glb', targetUrl: 'theater.html', pos: [0.0, 1.6, 1.0], r: 3.3, fit: 4.7, tint: 0x8ef2ff },
+  { id: 'heart',     label: '💗 玫瑰心', title: '水晶黑曜石 · 玫瑰心脏', desc: '24K 金脉琉璃雕塑，点击进入星尘作画沙盘。', url: './assets/stardust_heart_rose.glb', targetUrl: 'stardust.html', pos: [8.8, 2.0, -5.0], r: 2.6, fit: 3.7, tint: 0xffa0cc },
+  { id: 'ferris',    label: '🎡 摩天轮', title: '伦敦眼 · 3D 相册馆', desc: '旋转摩天轮纪念相册场景，挂载你的专属回忆。', url: './assets/album_ferris_wheel.glb', targetUrl: 'index.html', pos: [12.0, 1.0, 4.2], r: 2.8, fit: 4.1, tint: 0xe6c8ff },
+  { id: 'lotus',     label: '🪷 琉璃莲', title: '琉璃星环 · 三重莲台', desc: '36 片双曲冰蓝莲瓣与星轨金环，点击进入塑像馆。', url: './assets/stardust_lotus_orb.glb', targetUrl: 'stardust.html', pos: [-11.8, 0.4, -3.2], r: 2.6, fit: 3.5, tint: 0x9ee8ff },
+  { id: 'butterfly', label: '🦋 灵蝶', title: '幻彩琉璃 · 金脉灵蝶', desc: '点击进入太和殿夜间灵蝶涌动生态灵境。', url: './assets/stardust_butterfly_prism.glb', targetUrl: 'ecosystem.html', pos: [4.2, 0.6, 9.8], r: 2.3, fit: 3.2, tint: 0xffe49c },
+  { id: 'pyramid',   label: '🔺 金字塔', title: '吉萨黄昏 · 金字塔群', desc: '穿越星环传送门，直达沙漠黄昏古埃及奇观。', url: './landmarks/pyramid.glb', targetUrl: 'portal.html', pos: [-3.8, 0.8, -10.8], r: 2.6, fit: 3.8, tint: 0xffc684, hideDistrict: true },
+];
+
+/* ==================== Renderer / Scene / Camera ==================== */
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03040c);
+scene.fog = new THREE.FogExp2(0x03040c, 0.0042);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.72;
+
+const aspect0 = window.innerWidth / Math.max(1, window.innerHeight);
+const pBoost = aspect0 < 0.85 ? Math.min(1.65, (0.95 / Math.max(0.42, aspect0)) * 0.82) : 1.0;
+const OVERVIEW_POS = new THREE.Vector3(-2.5 * pBoost, 19.5 * pBoost, 36.5 * pBoost);
+const OVERVIEW_TGT = new THREE.Vector3(0, 0.4, 0);
+
+const camera = new THREE.PerspectiveCamera(46, aspect0, 0.1, 220);
+camera.position.copy(OVERVIEW_POS);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.copy(OVERVIEW_TGT);
+controls.minDistance = 4.2;
+controls.maxDistance = 68.0;
+
+/* ==================== Lighting ==================== */
+scene.add(new THREE.HemisphereLight(0xc2d8ff, 0x261830, 0.95));
+const keyL = new THREE.DirectionalLight(0xffe8c2, 1.9); keyL.position.set(18, 22, 24); scene.add(keyL);
+const rimL = new THREE.DirectionalLight(0x7ae8ff, 1.1); rimL.position.set(-20, 12, -16); scene.add(rimL);
+const coreLight = new THREE.PointLight(0xffd29a, 35, 36, 1.6); coreLight.position.set(0, 1.0, 0); scene.add(coreLight);
+
+/* ==================== Soft Radial Dot Sprite ==================== */
+const softDotTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0.0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.30, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.65, 'rgba(255,255,255,0.22)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+/* ==================== 60,000-Star Tilted Spiral Galaxy ==================== */
+const galaxyGroup = new THREE.Group();
+galaxyGroup.rotation.z = -0.18;
+galaxyGroup.rotation.x = 0.08;
+scene.add(galaxyGroup);
+
+const gPos = new Float32Array(GALAXY_STARS * 3);
+const gCol = new Float32Array(GALAXY_STARS * 3);
+const gSize = new Float32Array(GALAXY_STARS);
+const cCore = new THREE.Color(0xfff0d6);
+const cRose = new THREE.Color(0xe6a6b8);
+const cCyan = new THREE.Color(0x7acaff);
+const cIndigo = new THREE.Color(0x5264c4);
+const tmpCol = new THREE.Color();
+
+const arms = 4;
+for (let i = 0; i < GALAXY_STARS; i++) {
+  const r = Math.pow(Math.random(), 0.78) * 32.0;
+  const arm = (i % arms) * ((Math.PI * 2) / arms);
+  const spin = r * 0.24;
+  const scatter = (0.35 + r * 0.14);
+  const rx = Math.pow(Math.random(), 2.2) * (Math.random() > 0.5 ? 1 : -1) * scatter;
+  const ry = Math.pow(Math.random(), 2.6) * (Math.random() > 0.5 ? 1 : -1) * (0.45 + 0.08 * r);
+  const rz = Math.pow(Math.random(), 2.2) * (Math.random() > 0.5 ? 1 : -1) * scatter;
+  const a = arm + spin;
+  gPos[i*3] = Math.cos(a) * r + rx;
+  gPos[i*3+1] = ry;
+  gPos[i*3+2] = Math.sin(a) * r + rz;
+
+  const t = r / 32.0;
+  if (t < 0.28) tmpCol.copy(cCore).lerp(cRose, t / 0.28);
+  else if (t < 0.65) tmpCol.copy(cRose).lerp(cCyan, (t - 0.28) / 0.37);
+  else tmpCol.copy(cCyan).lerp(cIndigo, (t - 0.65) / 0.35);
+  const br = 0.55 + Math.random() * 0.45;
+  gCol[i*3] = tmpCol.r * br; gCol[i*3+1] = tmpCol.g * br; gCol[i*3+2] = tmpCol.b * br;
+  gSize[i] = (0.9 + Math.random() * 1.9) * (t < 0.2 ? 1.35 : 1.0);
+}
+const gGeo = new THREE.BufferGeometry();
+gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+gGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+gGeo.setAttribute('aSize', new THREE.BufferAttribute(gSize, 1));
+const galUniforms = { uTime: { value: 0 }, uPulse: { value: 0 }, uDpr: { value: Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2) }, uMap: { value: softDotTex } };
+const galaxyPoints = new THREE.Points(gGeo, new THREE.ShaderMaterial({
+  uniforms: galUniforms,
+  vertexShader: `
+    attribute float aSize;
+    uniform float uTime; uniform float uPulse; uniform float uDpr;
+    varying vec3 vColor;
+    void main() {
+      vColor = color;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float tw = 0.85 + 0.15 * sin(uTime * 2.4 + position.x * 1.3 + position.z * 1.7);
+      gl_PointSize = clamp(aSize * tw * (1.0 + uPulse * 0.32) * uDpr * (54.0 / max(-mv.z, 2.0)), 1.2, 16.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D uMap;
+    varying vec3 vColor;
+    void main() {
+      vec4 t = texture2D(uMap, gl_PointCoord);
+      if (t.a < 0.04) discard;
+      gl_FragColor = vec4(vColor * (1.42 + t.a * 0.55), t.a * 0.94);
+    }
+  `,
+  vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+}));
+galaxyGroup.add(galaxyPoints);
+
+// Luminous rose-gold & sapphire galactic core glow disc
+const coreDisc = new THREE.Mesh(
+  new THREE.PlaneGeometry(46, 46),
+  new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec2 vUv;
+      void main() {
+        vec2 c = vUv * 2.0 - 1.0;
+        float r = length(c);
+        float a = atan(c.y, c.x);
+        float arms = pow(sin(a * 4.0 - r * 7.8) * 0.5 + 0.5, 1.8);
+        float glow = exp(-r * 2.8) * (0.65 + 0.45 * arms) * (1.0 - smoothstep(0.65, 1.0, r));
+        vec3 col = mix(vec3(0.45, 0.62, 1.0), vec3(1.0, 0.78, 0.66), exp(-r * 3.8));
+        gl_FragColor = vec4(col, glow * 0.52);
+      }
+    `
+  })
+);
+coreDisc.rotation.x = -Math.PI / 2;
+coreDisc.position.y = -0.3;
+galaxyGroup.add(coreDisc);
+
+// Far deep-space background stars
+const bgN = 1800, bgPos = new Float32Array(bgN * 3);
+for (let i = 0; i < bgN; i++) {
+  const r = 55 + Math.random() * 85, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+  bgPos[i*3] = r*Math.sin(ph)*Math.cos(th); bgPos[i*3+1] = r*Math.cos(ph); bgPos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+}
+const bgGeo = new THREE.BufferGeometry(); bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+scene.add(new THREE.Points(bgGeo, new THREE.PointsMaterial({
+  size: 0.38, map: softDotTex, color: 0xdfe9ff, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending
+})));
+
+/* ==================== Crystal Memory Spheres + Miniature Blender GLBs ==================== */
+const loader = new GLTFLoader();
+const sphereGroup = new THREE.Group();
+galaxyGroup.add(sphereGroup);
+const clickableMeshes = [];
+const sphereObjects = [];
+let loadedCount = 0;
+
+function makeCrystalBubbleMat(tintHex) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTint: { value: new THREE.Color(tintHex) } },
+    vertexShader: `
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uTint;
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        float ndv = abs(dot(normalize(vN), normalize(vV)));
+        float fresnel = pow(1.0 - ndv, 2.6);
+        float spec = pow(max(0.0, dot(reflect(-normalize(vec3(0.5, 0.7, 0.6)), normalize(vN)), normalize(vV))), 28.0);
+        vec3 rim = mix(vec3(0.75, 0.90, 1.0), uTint, 0.52);
+        vec3 col = rim * (fresnel * 1.45 + 0.08) + vec3(1.0) * spec * 1.15;
+        float alpha = clamp(fresnel * 0.82 + spec * 0.65 + 0.03, 0.0, 0.92);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+}
+
+const nodeRow = document.getElementById('nodeRow');
+NODES.forEach(cfg => {
+  const holder = new THREE.Group();
+  holder.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+  holder.userData.cfg = cfg;
+  sphereGroup.add(holder);
+
+  // Outer glossy translucent glass bubble
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(cfg.r, 36, 28), makeCrystalBubbleMat(cfg.tint));
+  bubble.userData.cfg = cfg;
+  bubble.userData.holder = holder;
+  holder.add(bubble);
+  clickableMeshes.push(bubble);
+
+  // Delicate glowing equatorial halo ring
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(cfg.r * 1.04, cfg.r * 1.08, 64),
+    new THREE.MeshBasicMaterial({ color: cfg.tint, transparent: true, opacity: 0.35, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  halo.rotation.x = Math.PI * 0.44;
+  holder.add(halo);
+
+  // Inner spinning miniature Blender model container
+  const inner = new THREE.Group();
+  holder.add(inner);
+  sphereObjects.push({ cfg, holder, inner, halo, phase: Math.random() * 6.283 });
+
+  // Quick-jump chip button
+  const btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = cfg.label;
+  btn.addEventListener('click', () => focusNode(cfg));
+  nodeRow.appendChild(btn);
+
+  // Stream GLB lazily so galaxy renders instantaneously on frame 1!
+  loader.load(cfg.url, gltf => {
+    const model = gltf.scene;
+    if (cfg.hideDistrict) {
+      model.traverse(o => {
+        if (o.isMesh) {
+          let nm = (o.name || '').toLowerCase();
+          let p = o.parent;
+          while (p && p !== model) { nm += ' ' + (p.name || '').toLowerCase(); p = p.parent; }
+          if (nm.includes('district')) o.visible = false;
+        }
+      });
+    }
+    // Auto-normalize visible monument bounds cleanly inside the crystal bubble!
+    const box = new THREE.Box3();
+    model.updateMatrixWorld(true);
+    model.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o); });
+    const sz = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+    const sc = cfg.fit / maxDim;
+    model.scale.setScalar(sc);
+    const c = box.getCenter(new THREE.Vector3());
+    model.position.set(-c.x * sc, -c.y * sc, -c.z * sc);
+    inner.add(model);
+    loadedCount++;
+    document.getElementById('infoStats').textContent = `${(GALAXY_STARS / 10000).toFixed(0)}W 星尘银河 · ${loadedCount}/${NODES.length} 座水晶星泡已点亮`;
+  }, undefined, () => {
+    loadedCount++;
+  });
+});
+
+/* ==================== Floating Translucent Polaroid Memory Frames ==================== */
+const polaroidMats = [];
+const polaroidGroup = new THREE.Group();
+galaxyGroup.add(polaroidGroup);
+
+function makeDefaultPolaroidTex(idx) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 304;
+  const ctx = c.getContext('2d');
+  // Warm translucent frosted Polaroid frame
+  ctx.fillStyle = 'rgba(248, 244, 238, 0.90)';
+  ctx.fillRect(0, 0, 256, 304);
+  const g = ctx.createLinearGradient(0, 0, 256, 232);
+  const hues = [
+    ['#1e2752', '#d286a6', '#ffe4b4'],
+    ['#0f2c44', '#40c8be', '#ffe298'],
+    ['#2a183a', '#a864b8', '#ff9e88'],
+    ['#182648', '#5c98e8', '#ffd29e'],
+  ][idx % 4];
+  g.addColorStop(0, hues[0]); g.addColorStop(0.58, hues[1]); g.addColorStop(1, hues[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(16, 16, 224, 218);
+  // Subtle silhouette stars & glowing horizon moon
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  for (let s = 0; s < 18; s++) {
+    ctx.beginPath(); ctx.arc(24 + Math.random()*208, 24 + Math.random()*160, 1 + Math.random()*1.8, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255, 240, 200, 0.85)';
+  ctx.beginPath(); ctx.arc(128, 128, 26, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#4a4350';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`MEMORY #${String(idx + 1).padStart(2, '0')}`, 128, 272);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const polaroids = [];
+for (let i = 0; i < 9; i++) {
+  const ang = (i / 9) * Math.PI * 2 + 0.35;
+  const r = 6.8 + (i % 3) * 4.4;
+  const mat = new THREE.MeshBasicMaterial({ map: makeDefaultPolaroidTex(i), side: THREE.DoubleSide, transparent: true, opacity: 0.90 });
+  polaroidMats.push(mat);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.08), mat);
+  m.position.set(Math.cos(ang) * r, -0.6 + (i % 3) * 1.4, Math.sin(ang) * r);
+  m.rotation.set((Math.random()-0.5)*0.24, -ang + Math.PI/2, (Math.random()-0.5)*0.22);
+  polaroidGroup.add(m);
+  polaroids.push({ mesh: m, baseY: m.position.y, phase: Math.random() * 6.283 });
+}
+
+document.getElementById('photoInput').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  if (!files.length) return;
+  files.slice(0, polaroidMats.length).forEach((file, idx) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 304;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf6f0'; ctx.fillRect(0, 0, 256, 304);
+      const scale = Math.max(224 / img.width, 218 / img.height);
+      const sw = img.width * scale, sh = img.height * scale;
+      ctx.save(); ctx.beginPath(); ctx.rect(16, 16, 224, 218); ctx.clip();
+      ctx.drawImage(img, 16 + (224 - sw) / 2, 16 + (218 - sh) / 2, sw, sh);
+      ctx.restore();
+      ctx.fillStyle = '#4a4350'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(file.name.replace(/\.[^/.]+$/, '').slice(0, 14), 128, 272);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      polaroidMats[idx].map?.dispose();
+      polaroidMats[idx].map = tex;
+      polaroidMats[idx].needsUpdate = true;
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+  showToast(`📸 已将 ${Math.min(files.length, polaroidMats.length)} 张照片挂入星河拍立得！`);
+});
+
+/* ==================== Cinematic Focus Fly-In & Interactions ==================== */
+let autoOrbit = true;
+let activeFocus = null;
+let camFly = null;
+const focusCard = document.getElementById('focusCard');
+const focusTitle = document.getElementById('focusTitle');
+const focusDesc = document.getElementById('focusDesc');
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function focusNode(cfg) {
+  activeFocus = cfg;
+  autoOrbit = false;
+  document.getElementById('autoOrbitBtn').classList.remove('active');
+  const wp = new THREE.Vector3();
+  const obj = sphereObjects.find(s => s.cfg.id === cfg.id);
+  if (obj) obj.holder.getWorldPosition(wp);
+  const dir = wp.clone().normalize();
+  if (dir.lengthSq() < 0.01) dir.set(0, 0.3, 1).normalize();
+  const destPos = wp.clone().add(new THREE.Vector3(dir.x * cfg.r * 2.5, cfg.r * 1.1, Math.max(cfg.r * 2.8, dir.z * cfg.r * 2.6)));
+  camFly = { t0: performance.now(), p0: camera.position.clone(), p1: destPos, tgt0: controls.target.clone(), tgt1: wp };
+  focusTitle.textContent = cfg.title;
+  focusDesc.textContent = cfg.desc;
+  focusCard.classList.add('show');
+}
+
+function resetOverview() {
+  activeFocus = null;
+  focusCard.classList.remove('show');
+  camFly = { t0: performance.now(), p0: camera.position.clone(), p1: OVERVIEW_POS.clone(), tgt0: controls.target.clone(), tgt1: OVERVIEW_TGT.clone() };
+  autoOrbit = true;
+  document.getElementById('autoOrbitBtn').classList.add('active');
+}
+
+document.getElementById('enterNodeBtn').addEventListener('click', () => {
+  if (activeFocus && activeFocus.targetUrl) window.location.href = activeFocus.targetUrl;
+});
+document.getElementById('resetViewBtn').addEventListener('click', resetOverview);
+document.getElementById('overviewBtn').addEventListener('click', resetOverview);
+document.getElementById('autoOrbitBtn').addEventListener('click', e => {
+  autoOrbit = !autoOrbit; e.currentTarget.classList.toggle('active', autoOrbit);
+});
+document.getElementById('hideHudBtn').addEventListener('click', () => document.body.classList.toggle('hud-hidden'));
+document.getElementById('saveShotBtn').addEventListener('click', () => {
+  renderer.render(scene, camera);
+  const a = document.createElement('a'); a.download = 'personal_galaxy_museum.png'; a.href = canvas.toDataURL('image/png'); a.click();
+  showToast('📷 已保存个人星系纪念壁纸');
+});
+
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downX = 0, downY = 0;
+canvas.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
+canvas.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(clickableMeshes, false);
+  if (hits.length > 0 && hits[0].object.userData.cfg) focusNode(hits[0].object.userData.cfg);
+});
+
+/* ==================== Default Looping BGM ==================== */
+const bgm = document.getElementById('defaultBgm');
+const musicBtn = document.getElementById('musicBtn');
+const musicIcon = document.getElementById('musicIcon');
+const musicName = document.getElementById('musicName');
+const eqBars = document.getElementById('eq').querySelectorAll('i');
+let audioCtx = null, analyser = null, freqData = null;
+let bgmSource = null, bgmConnected = false, uploadSource = null;
+let activeAudio = bgm, isDefault = true, userPaused = false, uploadUrl = null, unlockBound = false;
+
+function ensureCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    audioCtx = new AC(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.8;
+    freqData = new Uint8Array(analyser.frequencyBinCount); analyser.connect(audioCtx.destination);
+  }
+}
+function connectDefault() {
+  if (!isDefault || !audioCtx || audioCtx.state !== 'running') return;
+  try { if (!bgmSource) bgmSource = audioCtx.createMediaElementSource(bgm); if (!bgmConnected) { bgmSource.connect(analyser); bgmConnected = true; } } catch (e) {}
+}
+function unlockDefault() {
+  if (!isDefault) return; ensureCtx();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().then(connectDefault).catch(() => {}); else connectDefault();
+}
+function bindUnlock() {
+  if (unlockBound) return; unlockBound = true;
+  const evs = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  const fn = e => {
+    if (!isDefault) { evs.forEach(v => document.removeEventListener(v, fn, true)); return; }
+    if (e.target && e.target.closest && e.target.closest('#musicBtn, label[for="audioUpload"]')) return;
+    unlockDefault();
+    if (!userPaused && bgm.paused) bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => {});
+    if (bgmConnected && (!bgm.paused || userPaused)) evs.forEach(v => document.removeEventListener(v, fn, true));
+  };
+  evs.forEach(v => document.addEventListener(v, fn, { capture: true, passive: true }));
+}
+bgm.volume = 0.70;
+bgm.addEventListener('play', () => { if (isDefault) musicIcon.textContent = '⏸️'; });
+bgm.addEventListener('pause', () => { if (isDefault) musicIcon.textContent = '▶️'; });
+bindUnlock();
+bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+
+musicBtn.addEventListener('click', () => {
+  if (activeAudio.paused) {
+    userPaused = false; if (isDefault) unlockDefault(); else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    activeAudio.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+  } else {
+    if (isDefault) userPaused = true; activeAudio.pause(); musicIcon.textContent = '▶️';
+  }
+});
+document.getElementById('audioUpload').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+  isDefault = false; userPaused = false; bgm.pause();
+  if (bgmSource && bgmConnected) { try { bgmSource.disconnect(); } catch (err) {} bgmConnected = false; }
+  if (uploadSource) { try { uploadSource.disconnect(); } catch (err) {} uploadSource = null; }
+  if (uploadUrl) { URL.revokeObjectURL(uploadUrl); uploadUrl = null; }
+  ensureCtx(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  uploadUrl = URL.createObjectURL(file); const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el;
+  try { uploadSource = audioCtx.createMediaElementSource(el); uploadSource.connect(analyser); } catch (err) {}
+  const title = file.name.replace(/\.[^/.]+$/, ''); musicName.textContent = title;
+  el.play().then(() => { musicIcon.textContent = '⏸️'; showToast(`🎵 正在播放：${title}`); }).catch(() => { musicIcon.textContent = '▶️'; });
+});
+
+/* ==================== Resize & Main Loop ==================== */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  galUniforms.uDpr.value = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  galUniforms.uTime.value = t;
+
+  let pulse = 0;
+  const playing = activeAudio && !activeAudio.paused;
+  if (playing && analyser && (!isDefault || bgmConnected)) {
+    analyser.getByteFrequencyData(freqData);
+    let b = 0; for (let i = 0; i < 10; i++) b += freqData[i];
+    pulse = Math.pow(b / 10 / 255, 1.15);
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${Math.max(3, Math.round((freqData[i * 5 + 1] / 255) * 11))}px`;
+  } else if (playing) {
+    pulse = 0.25 + 0.14 * Math.sin(t * 4.2);
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + i * 1.4)) * 7)}px`;
+  } else {
+    for (let i = 0; i < eqBars.length; i++) eqBars[i].style.height = '3px';
+  }
+  galUniforms.uPulse.value += (pulse - galUniforms.uPulse.value) * 0.2;
+
+  if (autoOrbit && !camFly) galaxyGroup.rotation.y += dt * 0.055;
+  sphereObjects.forEach(s => {
+    s.inner.rotation.y += dt * 0.35;
+    s.halo.rotation.z += dt * 0.22;
+    s.holder.position.y = s.cfg.pos[1] + Math.sin(t * 0.9 + s.phase) * 0.32;
+  });
+  polaroids.forEach(p => {
+    p.mesh.position.y = p.baseY + Math.sin(t * 0.8 + p.phase) * 0.22;
+  });
+  coreLight.intensity = 28 + galUniforms.uPulse.value * 24;
+
+  if (camFly) {
+    const k = Math.min(1, (performance.now() - camFly.t0) / 850);
+    const e = 1 - Math.pow(1 - k, 3);
+    camera.position.lerpVectors(camFly.p0, camFly.p1, e);
+    controls.target.lerpVectors(camFly.tgt0, camFly.tgt1, e);
+    if (k >= 1) camFly = null;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

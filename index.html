@@ -1074,6 +1074,47 @@ body.mode-mobile .modal-input {
     font-weight: 600 !important;
 }
 
+/* === 主舞台黑曜石水镜 & 四套全局氛围皮肤 UI === */
+#stageSkinBtn {
+    background: rgba(245, 168, 72, 0.20);
+    border-color: rgba(245, 186, 108, 0.52);
+    color: #ffebd0;
+    white-space: nowrap;
+}
+#stageSkinBtn.skin-aurora { background: rgba(64, 210, 232, 0.22); border-color: rgba(120, 235, 255, 0.58); color: #d8f8ff; }
+#stageSkinBtn.skin-palace { background: rgba(210, 62, 54, 0.24); border-color: rgba(248, 178, 92, 0.58); color: #ffe7ce; }
+#stageSkinBtn.skin-sakura { background: rgba(244, 134, 176, 0.24); border-color: rgba(255, 178, 212, 0.60); color: #ffe6f2; }
+#stageSkinBtn.skin-cosmos { background: rgba(120, 140, 185, 0.16); border-color: rgba(180, 198, 235, 0.36); color: #dce4f5; }
+.skin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+.skin-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #eef3ff;
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s, transform 0.15s;
+}
+.skin-chip i { font-style: normal; font-size: 16px; line-height: 1.1; }
+.skin-chip:hover { background: rgba(255, 255, 255, 0.10); }
+.skin-chip.active {
+    background: rgba(245, 176, 86, 0.24);
+    border-color: rgba(255, 206, 128, 0.82);
+    box-shadow: 0 0 14px rgba(245, 168, 72, 0.22);
+}
+@media (max-width: 1180px) {
+    #musicPill { transition: top 0.18s ease; }
+}
+
 </style>
 </head>
 <body>
@@ -1177,6 +1218,7 @@ body.mode-mobile .modal-input {
             <button id="prevBtn">⏮️ 上一特效</button>
             <button id="playPauseBtn">⏸️ 暂停</button>
             <button id="nextBtn">⏭️ 下一特效</button>
+            <button id="stageSkinBtn" title="一键切换黑曜石水镜与 4 套全局氛围皮肤">🌋 黑金</button>
             <button id="openSettingsBtn" class="breath" style="background: rgba(0,122,255,0.35); border-color: #007aff;">⚙️ 菜单</button>
         </div>
         <div id="status-bar">2026 ZHANG ❤️ MING | Full-Stack Ultimate Core v6.0 Pro</div>
@@ -1215,6 +1257,17 @@ body.mode-mobile .modal-input {
                 <input type="range" id="rotSlider" min="0" max="4" step="0.1" value="1.9">
                 <span class="val" id="rotVal">1.9</span>
             </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="settings-section-title">水镜底座与氛围皮肤（主舞台）</div>
+        <div class="skin-grid" id="stageSkinGrid">
+            <button class="skin-chip active" data-skin="obsidian"><i>🌋</i><span>黑金熔岩</span></button>
+            <button class="skin-chip" data-skin="aurora"><i>❄️</i><span>冰原极光</span></button>
+            <button class="skin-chip" data-skin="palace"><i>🏯</i><span>故宫雪夜</span></button>
+            <button class="skin-chip" data-skin="sakura"><i>🌸</i><span>绯樱水镜</span></button>
+            <button class="skin-chip" data-skin="cosmos"><i>🌌</i><span>纯黑星空</span></button>
         </div>
     </div>
 
@@ -2683,10 +2736,12 @@ function startApp() {
         createParticleSpriteTexture();
         createParticles();
         createStarField();
+        initStageEnvironment();
         createProceduralTextures();
         renderModuleGrid();
         loadFavorites();
         bindEvents();
+        bindMusicPillPositionSync();
 
         const skipIntro = (() => { try { return sessionStorage.getItem('lm_intro_done') === '1'; } catch (e) { return false; } })();
         if (skipIntro) {
@@ -3255,6 +3310,8 @@ function startApp() {
         ensureAlbumRigAndSnow();
         params.mode = 'album';
         document.body.classList.add('album-mode-active');
+        if (typeof syncStageEnvironmentVisibility === 'function') syncStageEnvironmentVisibility();
+        if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         albumGroup.visible = true;
         ambientGlowGroup.visible = albumFX.ringGlow;
         const meta = ALBUM_SCENE_META[params.albumLayout] || ALBUM_SCENE_META.xmastree;
@@ -3486,6 +3543,8 @@ function startApp() {
             renderer.outputEncoding = THREE.LinearEncoding;
             renderer.toneMapping = THREE.NoToneMapping;
         }
+        syncStageEnvironmentVisibility();
+        if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         // 完整恢复进入 3D 相册之前的粒子特效、星空、拖尾与视频状态
         params.isPaused = wasPausedBeforeAlbum;
         params.showTrail = wasTrailBeforeAlbum;
@@ -5221,6 +5280,8 @@ function startApp() {
         params.mode = 'landmark';
         document.body.classList.add('landmark-mode-active');
         syncLandmarkRenderVisibility();
+        syncStageEnvironmentVisibility();
+        if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         material.size = landmarkParticleSize * 1.45;
         renderLandmarkDock();
         selectLandmark(currentLandmarkIdx);
@@ -5252,6 +5313,8 @@ function startApp() {
         params.isPaused = wasPausedBeforeLandmark;
         params.showTrail = wasTrailBeforeLandmark;
         if (renderer) renderer.autoClearColor = !params.showTrail;
+        syncStageEnvironmentVisibility();
+        if (typeof syncMusicPillPos === 'function') syncMusicPillPos();
         const ppBtn = document.getElementById('playPauseBtn');
         if (ppBtn) { ppBtn.innerHTML = params.isPaused ? '▶️ 播放' : '⏸️ 暂停'; ppBtn.classList.toggle('active-toggle', params.isPaused); }
         camera.position.set(0, 0, 600);
@@ -6314,11 +6377,572 @@ function startApp() {
         } else {
             if (starField && starField.visible) { starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale; }
             if (particles.visible) { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
+            if (!window.__lmFusionActive) updateStageEnvironment(delta, params.internalTime);
         }
         if (!window.__lmFusionActive) {
             if (params.showTrail && params.mode !== 'album') { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
             renderer.render(scene, camera);
         }
+    }
+
+    // =========================================================================
+    // 主舞台黑曜石水镜倒影底座 + 四套全局氛围皮肤 + 窄窗音乐胶囊自适应避让
+    // =========================================================================
+    const STAGE_SKINS = {
+        obsidian: {
+            label: '黑金', icon: '🌋', full: '黑金熔岩',
+            waterA: 0x06070c, waterB: 0x1b1310, glow: 0xf59e3d,
+            nodeCol: 0xffa842, rimKey: 0xffd092, rimFill: 0x7da6d8,
+            fxType: 'embers', fxColorA: 0xff9a38, fxColorB: 0xffd98a,
+            fxCount: 165, hasAurora: false, hasBokeh: false,
+            clearBg: 0x020307, starTint: 1.0
+        },
+        aurora: {
+            label: '极光', icon: '❄️', full: '冰原极光',
+            waterA: 0x040b14, waterB: 0x0b2a36, glow: 0x3ce8d2,
+            nodeCol: 0x5ce8ff, rimKey: 0xa6ecff, rimFill: 0x5588dd,
+            fxType: 'snow', fxColorA: 0xdff6ff, fxColorB: 0x62f0d8,
+            fxCount: 150, hasAurora: true, hasBokeh: false,
+            clearBg: 0x020711, starTint: 1.05
+        },
+        palace: {
+            label: '故宫', icon: '🏯', full: '故宫雪夜',
+            waterA: 0x0a0507, waterB: 0x261010, glow: 0xe86c3a,
+            nodeCol: 0xff7b42, rimKey: 0xffcf94, rimFill: 0x6e8ec4,
+            fxType: 'snow', fxColorA: 0xf6f0ea, fxColorB: 0xffd9a0,
+            fxCount: 160, hasAurora: false, hasBokeh: true,
+            clearBg: 0x060307, starTint: 0.92
+        },
+        sakura: {
+            label: '绯樱', icon: '🌸', full: '绯樱水镜',
+            waterA: 0x0e060c, waterB: 0x2b1224, glow: 0xff82b8,
+            nodeCol: 0xff96c8, rimKey: 0xffd6e6, rimFill: 0x9aa4e0,
+            fxType: 'sakura', fxColorA: 0xffb3d6, fxColorB: 0xffe4f0,
+            fxCount: 155, hasAurora: false, hasBokeh: false,
+            clearBg: 0x08040a, starTint: 0.98
+        },
+        cosmos: {
+            label: '星空', icon: '🌌', full: '纯黑星空',
+            waterA: 0x000000, waterB: 0x000000, glow: 0x000000,
+            nodeCol: 0x000000, rimKey: 0xffffff, rimFill: 0xffffff,
+            fxType: 'none', fxColorA: 0xffffff, fxColorB: 0xffffff,
+            fxCount: 0, hasAurora: false, hasBokeh: false,
+            clearBg: 0x000000, starTint: 1.0
+        }
+    };
+    const STAGE_SKIN_ORDER = ['obsidian', 'aurora', 'palace', 'sakura', 'cosmos'];
+    let currentStageSkin = (() => {
+        try {
+            const saved = localStorage.getItem('lm_stage_skin');
+            return (saved && STAGE_SKINS[saved]) ? saved : 'obsidian';
+        } catch (e) { return 'obsidian'; }
+    })();
+
+    const stageBasinGroup = new THREE.Group();
+    const stageFxGroup = new THREE.Group();
+    let stageBasinLoaded = false, stageBasinRequested = false;
+    let stageBasinWaterMat = null, stageBasinLightMat = null;
+    let stageBasinLights = [];
+    let stageBasinEnvTex = null;
+    let stageAuroraMat = null, stageAuroraMesh = null;
+    let stageBokehPoints = null, stageFxPoints = null, stageFxMeta = [];
+    let stageRipplePulse = 0.0, stageLastBass = 1.0;
+
+    function createStageBasinPMREM() {
+        const cw = 512, ch = 256;
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, ch);
+        g.addColorStop(0.00, '#162038');
+        g.addColorStop(0.24, '#6d5c4a');
+        g.addColorStop(0.46, '#233048');
+        g.addColorStop(0.56, '#7a6650');
+        g.addColorStop(0.75, '#192234');
+        g.addColorStop(1.00, '#090c14');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cw, ch);
+        // Smooth warm-gold & cool-blue studio softbox lobes for brushed bronze sheen
+        const lobe1 = ctx.createRadialGradient(cw * 0.25, ch * 0.48, 8, cw * 0.25, ch * 0.48, 92);
+        lobe1.addColorStop(0, 'rgba(255, 224, 172, 0.92)');
+        lobe1.addColorStop(0.5, 'rgba(255, 196, 128, 0.35)');
+        lobe1.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lobe1; ctx.fillRect(0, 0, cw, ch);
+        const lobe2 = ctx.createRadialGradient(cw * 0.78, ch * 0.42, 8, cw * 0.78, ch * 0.42, 98);
+        lobe2.addColorStop(0, 'rgba(176, 212, 255, 0.80)');
+        lobe2.addColorStop(0.5, 'rgba(116, 168, 240, 0.28)');
+        lobe2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lobe2; ctx.fillRect(0, 0, cw, ch);
+
+        const rawTex = new THREE.CanvasTexture(c);
+        rawTex.mapping = THREE.EquirectangularReflectionMapping;
+        if (typeof THREE.sRGBEncoding !== 'undefined') rawTex.encoding = THREE.sRGBEncoding;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envRT = pmrem.fromEquirectangular(rawTex);
+        rawTex.dispose();
+        pmrem.dispose();
+        return envRT.texture;
+    }
+
+    function createStageWaterShaderMaterial(skin) {
+        return new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: true,
+            uniforms: {
+                uTime: { value: 0 },
+                uBass: { value: 0 },
+                uMid: { value: 0 },
+                uPulse: { value: 0 },
+                uColorA: { value: new THREE.Color(skin.waterA) },
+                uColorB: { value: new THREE.Color(skin.waterB) },
+                uGlowColor: { value: new THREE.Color(skin.glow) }
+            },
+            vertexShader: [
+                'varying vec2 vUv;',
+                'varying vec3 vWorldPos;',
+                'void main() {',
+                '  vUv = uv;',
+                '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+                '  vWorldPos = wp.xyz;',
+                '  gl_Position = projectionMatrix * viewMatrix * wp;',
+                '}'
+            ].join('\n'),
+            fragmentShader: [
+                'precision highp float;',
+                'uniform float uTime;',
+                'uniform float uBass;',
+                'uniform float uMid;',
+                'uniform float uPulse;',
+                'uniform vec3 uColorA;',
+                'uniform vec3 uColorB;',
+                'uniform vec3 uGlowColor;',
+                'varying vec2 vUv;',
+                'varying vec3 vWorldPos;',
+                'void main() {',
+                '  vec2 p = (vUv - 0.5) * 2.0;',
+                '  float rad = length(p);',
+                '  if (rad > 1.01) discard;',
+                '  float ang = atan(p.y, p.x);',
+                '  float w1 = sin(rad * 26.0 - uTime * 2.15 + sin(ang * 3.0 + uTime * 0.4) * 0.35);',
+                '  float w2 = sin(p.x * 34.0 + uTime * 0.85) * cos(p.y * 30.0 - uTime * 1.05);',
+                '  float waveHeight = w1 * 0.55 + w2 * 0.25;',
+                '  vec3 nrm = normalize(vec3(waveHeight * 0.085 * p.x, 1.0, waveHeight * 0.085 * p.y));',
+                '  vec3 viewDir = normalize(cameraPosition - vWorldPos);',
+                '  float ndv = max(dot(nrm, viewDir), 0.0);',
+                '  float fres = pow(1.0 - ndv, 2.85);',
+                '  vec3 col = mix(uColorA, uColorB, clamp(fres * 1.15 + 0.14 * (1.0 - rad), 0.0, 1.0));',
+                '  // 中心粒子光晕倒影池',
+                '  float corePool = exp(-rad * rad * 3.1) * (0.42 + uBass * 0.38);',
+                '  float shimmer = 0.72 + 0.28 * sin(p.x * 18.0 + uTime * 1.6) * cos(p.y * 16.0 - uTime * 1.3);',
+                '  col += uGlowColor * corePool * shimmer * 0.62;',
+                '  // 随鼓点扩散的细微同心涟漪光环',
+                '  float ringPhase = fract(rad * 2.1 - uTime * 0.28);',
+                '  float ringBand = exp(-pow((ringPhase - 0.5) * 18.0, 2.0));',
+                '  float ringFade = smoothstep(0.06, 0.22, rad) * (1.0 - smoothstep(0.76, 0.99, rad));',
+                '  col += uGlowColor * ringBand * ringFade * (0.28 + uBass * 0.32 + uPulse * 0.45);',
+                '  // 额外鼓点瞬态主波纹',
+                '  float burstR = fract(uTime * 0.20 + 0.15);',
+                '  float burstRing = exp(-pow((rad - burstR) * 16.0, 2.0)) * uPulse;',
+                '  col += uGlowColor * burstRing * (1.0 - rad) * 0.75;',
+                '  // 水面微弱天光斜高光',
+                '  vec3 keyDir = normalize(vec3(-0.35, 0.52, -0.78));',
+                '  vec3 halfV = normalize(keyDir + viewDir);',
+                '  float spec = pow(max(dot(nrm, halfV), 0.0), 48.0);',
+                '  col += mix(vec3(0.85, 0.90, 1.0), uGlowColor, 0.45) * spec * (0.34 + fres * 0.42);',
+                '  // 池沿浅水暗边过渡',
+                '  float edgeVignette = smoothstep(1.0, 0.80, rad);',
+                '  col *= mix(0.32, 1.0, edgeVignette);',
+                '  col += uGlowColor * (1.0 - smoothstep(0.88, 0.99, rad)) * 0.09;',
+                '  gl_FragColor = vec4(col, 0.94);',
+                '}'
+            ].join('\n')
+        });
+    }
+
+    function createStageAuroraCurtain() {
+        const geo = new THREE.PlaneGeometry(1400, 380, 96, 20);
+        const mat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            uniforms: {
+                uTime: { value: 0 },
+                uBass: { value: 0 },
+                uColorA: { value: new THREE.Color(0x28f0c8) },
+                uColorB: { value: new THREE.Color(0x5b7cff) }
+            },
+            vertexShader: [
+                'uniform float uTime;',
+                'varying vec2 vUv;',
+                'void main() {',
+                '  vUv = uv;',
+                '  vec3 pos = position;',
+                '  float wave = sin(uv.x * 5.2 + uTime * 0.35) * 44.0 + cos(uv.x * 9.5 - uTime * 0.25) * 20.0;',
+                '  pos.z += wave;',
+                '  pos.y += sin(uv.x * 3.8 + uTime * 0.22) * 18.0;',
+                '  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);',
+                '}'
+            ].join('\n'),
+            fragmentShader: [
+                'precision highp float;',
+                'uniform float uTime;',
+                'uniform float uBass;',
+                'uniform vec3 uColorA;',
+                'uniform vec3 uColorB;',
+                'varying vec2 vUv;',
+                'void main() {',
+                '  float xFade = pow(smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x), 1.6);',
+                '  float yFade = pow(smoothstep(0.0, 0.28, vUv.y), 1.4) * pow(smoothstep(1.0, 0.25, vUv.y), 1.8);',
+                '  float streak = 0.55 + 0.45 * sin(vUv.x * 26.0 + uTime * 0.65) * cos(vUv.x * 11.0 - uTime * 0.32);',
+                '  float curtain = (0.65 + 0.35 * sin(vUv.y * 8.0 - uTime * 0.55)) * streak;',
+                '  float alpha = xFade * yFade * curtain * (0.28 + uBass * 0.14);',
+                '  vec3 col = mix(uColorA, uColorB, smoothstep(0.25, 0.92, vUv.y) * 0.78);',
+                '  gl_FragColor = vec4(col, alpha);',
+                '}'
+            ].join('\n')
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(0, 140, -520);
+        mesh.renderOrder = -2;
+        return { mesh, mat };
+    }
+
+    function createStageBokehLanterns() {
+        const count = 24;
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const c1 = new THREE.Color(0xff5b3d), c2 = new THREE.Color(0xffbf5e);
+        for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 1.45 - Math.PI * 0.725;
+            const r = 380 + (i % 4) * 95;
+            pos[i * 3] = Math.sin(ang) * r;
+            pos[i * 3 + 1] = -80 + ((i * 53) % 340);
+            pos[i * 3 + 2] = -260 - Math.cos(ang) * 260;
+            const c = (i % 2 === 0) ? c1 : c2;
+            col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        return new THREE.Points(geo, new THREE.PointsMaterial({
+            size: 54, map: softDotTexture, vertexColors: true,
+            transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+    }
+
+    function rebuildStageSkinParticles(skin) {
+        if (stageFxPoints) {
+            stageFxGroup.remove(stageFxPoints);
+            stageFxPoints.geometry.dispose();
+            stageFxPoints.material.dispose();
+            stageFxPoints = null;
+        }
+        stageFxMeta = [];
+        if (!skin || skin.fxType === 'none' || skin.fxCount <= 0) return;
+        const count = skin.fxCount;
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const cA = new THREE.Color(skin.fxColorA);
+        const cB = new THREE.Color(skin.fxColorB);
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const rad = (skin.fxType === 'embers') ? (110 + Math.random() * 250) : (Math.random() * 520);
+            const y = (skin.fxType === 'embers') ? (-210 + Math.random() * 340) : (-220 + Math.random() * 580);
+            pos[i * 3] = Math.cos(a) * rad;
+            pos[i * 3 + 1] = y;
+            pos[i * 3 + 2] = Math.sin(a) * rad;
+            const c = cA.clone().lerp(cB, Math.random());
+            col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+            stageFxMeta.push({
+                ang: a,
+                rad,
+                speed: 0.35 + Math.random() * 0.85,
+                phase: Math.random() * Math.PI * 2,
+                sway: 14 + Math.random() * 32
+            });
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const baseSize = skin.fxType === 'sakura' ? 9.5 : (skin.fxType === 'embers' ? 7.2 : 6.4);
+        stageFxPoints = new THREE.Points(geo, new THREE.PointsMaterial({
+            size: baseSize * (params.activeDeviceMode === 'mobile' ? 1.35 : 1.0),
+            map: softDotTexture,
+            vertexColors: true,
+            transparent: true,
+            opacity: skin.fxType === 'snow' ? 0.72 : 0.82,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        }));
+        stageFxGroup.add(stageFxPoints);
+    }
+
+    function loadStageBasinGlb() {
+        if (stageBasinRequested || stageBasinLoaded) return;
+        stageBasinRequested = true;
+        loadScriptWithFallback(
+            GLTF_CDNS,
+            () => typeof THREE.GLTFLoader !== 'undefined',
+            () => {
+                new THREE.GLTFLoader().load('./assets/stage_obsidian_basin.glb?v=20261230a', gltf => {
+                    const root = gltf.scene;
+                    stageBasinEnvTex = createStageBasinPMREM();
+                    const skin = STAGE_SKINS[currentStageSkin] || STAGE_SKINS.obsidian;
+                    root.traverse(ch => {
+                        if (!ch.isMesh) return;
+                        if (ch.name === 'Basin_WaterMirror') {
+                            stageBasinWaterMat = createStageWaterShaderMaterial(skin);
+                            ch.material = stageBasinWaterMat;
+                            ch.renderOrder = 1;
+                            return;
+                        }
+                        if (ch.name === 'Basin_LightNodes') {
+                            stageBasinLightMat = new THREE.MeshStandardMaterial({
+                                color: new THREE.Color(skin.nodeCol).multiplyScalar(0.35),
+                                emissive: new THREE.Color(skin.nodeCol),
+                                emissiveIntensity: 1.85,
+                                roughness: 0.18,
+                                metalness: 0.05
+                            });
+                            ch.material = stageBasinLightMat;
+                            return;
+                        }
+                        if (ch.material) {
+                            // 保持主舞台粒子 LinearEncoding 无色偏：压暗玄武岩避免发灰发白，突出哑光火山石质感
+                            if (ch.material.map && typeof THREE.LinearEncoding !== 'undefined') {
+                                ch.material.map.encoding = THREE.LinearEncoding;
+                                ch.material.map.needsUpdate = true;
+                            }
+                            if (ch.name === 'Basin_BronzeInlay' && ch.material.color) {
+                                ch.material.color.setHex(0xf8d498);
+                                ch.material.roughness = 0.30;
+                                ch.material.metalness = 0.88;
+                                if ('envMap' in ch.material) {
+                                    ch.material.envMap = stageBasinEnvTex;
+                                    ch.material.envMapIntensity = 1.65;
+                                }
+                            } else {
+                                if (ch.material.color) ch.material.color.setHex(0x525761);
+                                ch.material.roughness = 0.72;
+                                ch.material.metalness = 0.04;
+                                if ('envMap' in ch.material) {
+                                    ch.material.envMap = stageBasinEnvTex;
+                                    ch.material.envMapIntensity = 0.48;
+                                }
+                            }
+                            ch.material.needsUpdate = true;
+                        }
+                    });
+                    // 抬高并后移，让整座黑曜石水镜底座完整呈现在底部卡片栏上方、粒子浮雕正下方
+                    const scale = 19.6;
+                    root.scale.set(scale, scale, scale);
+                    root.position.set(0, 0, 0);
+                    stageBasinGroup.position.set(0, -162, -110);
+                    stageBasinGroup.add(root);
+                    stageBasinLoaded = true;
+                    applyStageSkin(currentStageSkin, true);
+                }, undefined, err => {
+                    console.warn('[StageBasin] GLB load skipped:', err);
+                });
+            },
+            () => {}
+        );
+    }
+
+    function initStageEnvironment() {
+        scene.add(stageBasinGroup);
+        scene.add(stageFxGroup);
+
+        // 底座专属柔光（仅主舞台显示，压低泛光突出黑曜石深邃质感与拉丝古铜高光）
+        const keyLight = new THREE.DirectionalLight(0xffd092, 1.25);
+        keyLight.position.set(-420, 260, 420);
+        const fillLight = new THREE.DirectionalLight(0x7da6d8, 0.65);
+        fillLight.position.set(420, 180, -240);
+        const hemi = new THREE.HemisphereLight(0x88a0c8, 0x1a1510, 0.38);
+        const corePoolLight = new THREE.PointLight(0xffa842, 1.9, 680, 1.8);
+        corePoolLight.position.set(0, -82, -110);
+        stageBasinLights = [keyLight, fillLight, hemi, corePoolLight];
+        stageBasinLights.forEach(l => scene.add(l));
+
+        const aur = createStageAuroraCurtain();
+        stageAuroraMesh = aur.mesh;
+        stageAuroraMat = aur.mat;
+        stageAuroraMesh.visible = false;
+        stageFxGroup.add(stageAuroraMesh);
+
+        stageBokehPoints = createStageBokehLanterns();
+        stageBokehPoints.visible = false;
+        stageFxGroup.add(stageBokehPoints);
+
+        applyStageSkin(currentStageSkin, true);
+        loadStageBasinGlb();
+        syncStageEnvironmentVisibility();
+    }
+
+    function applyStageSkin(skinId, silent = false) {
+        if (!STAGE_SKINS[skinId]) skinId = 'obsidian';
+        currentStageSkin = skinId;
+        const skin = STAGE_SKINS[skinId];
+        try { localStorage.setItem('lm_stage_skin', skinId); } catch (e) {}
+
+        if (stageBasinWaterMat) {
+            stageBasinWaterMat.uniforms.uColorA.value.setHex(skin.waterA);
+            stageBasinWaterMat.uniforms.uColorB.value.setHex(skin.waterB);
+            stageBasinWaterMat.uniforms.uGlowColor.value.setHex(skin.glow);
+        }
+        if (stageBasinLightMat) {
+            stageBasinLightMat.color.setHex(skin.nodeCol).multiplyScalar(0.32);
+            stageBasinLightMat.emissive.setHex(skin.nodeCol);
+        }
+        if (stageBasinLights.length >= 4) {
+            stageBasinLights[0].color.setHex(skin.rimKey);
+            stageBasinLights[1].color.setHex(skin.rimFill);
+            stageBasinLights[3].color.setHex(skin.glow);
+        }
+        if (stageAuroraMesh) stageAuroraMesh.visible = !!skin.hasAurora;
+        if (stageBokehPoints) stageBokehPoints.visible = !!skin.hasBokeh;
+        rebuildStageSkinParticles(skin);
+
+        if (renderer && params.mode !== 'album' && params.mode !== 'landmark') {
+            renderer.setClearColor(skin.clearBg, 1);
+        }
+        if (starField && starField.material) {
+            starField.material.opacity = 0.90 * skin.starTint;
+        }
+
+        const btn = document.getElementById('stageSkinBtn');
+        if (btn) {
+            btn.innerHTML = `${skin.icon} ${skin.label}`;
+            btn.className = 'skin-' + skinId;
+        }
+        document.querySelectorAll('#stageSkinGrid .skin-chip').forEach(el => {
+            el.classList.toggle('active', el.dataset.skin === skinId);
+        });
+        syncStageEnvironmentVisibility();
+        if (!silent) showNotification(`${skin.icon} 已切换氛围：${skin.full}`);
+    }
+
+    function syncStageEnvironmentVisibility() {
+        const show = (params.mode !== 'album' && params.mode !== 'landmark' && currentStageSkin !== 'cosmos');
+        stageBasinGroup.visible = show;
+        stageFxGroup.visible = show;
+        stageBasinLights.forEach(l => { l.visible = show; });
+        if (particles && params.mode !== 'album' && params.mode !== 'landmark') {
+            particles.position.y = show ? 46 : 0;
+        } else if (particles) {
+            particles.position.y = 0;
+        }
+        if (renderer && params.mode !== 'album' && params.mode !== 'landmark') {
+            const skin = STAGE_SKINS[currentStageSkin] || STAGE_SKINS.obsidian;
+            renderer.setClearColor(skin.clearBg, 1);
+        }
+    }
+
+    function updateStageEnvironment(delta, t) {
+        if (!stageBasinGroup.visible) return;
+        const bass = Math.max(0, audioBassIntensity - 1.0);
+        const mid = Math.max(0, audioHighIntensity - 1.0);
+        if (audioBassIntensity - stageLastBass > 0.14) stageRipplePulse = 1.0;
+        stageLastBass = audioBassIntensity;
+        stageRipplePulse = Math.max(0, stageRipplePulse - delta * 1.45);
+
+        if (stageBasinWaterMat) {
+            stageBasinWaterMat.uniforms.uTime.value = t;
+            stageBasinWaterMat.uniforms.uBass.value = Math.min(1.5, bass * 2.2);
+            stageBasinWaterMat.uniforms.uMid.value = Math.min(1.5, mid * 1.8);
+            stageBasinWaterMat.uniforms.uPulse.value = stageRipplePulse;
+        }
+        if (stageBasinLightMat) {
+            stageBasinLightMat.emissiveIntensity = 1.45 + Math.sin(t * 2.1) * 0.25 + bass * 1.8;
+        }
+        if (stageBasinLights.length >= 4) {
+            stageBasinLights[3].intensity = 1.65 + bass * 2.0 + Math.sin(t * 1.8) * 0.22;
+        }
+        stageBasinGroup.rotation.y += delta * 0.018 * (params.rotationSpeed || 1.0);
+
+        if (stageAuroraMat && stageAuroraMesh && stageAuroraMesh.visible) {
+            stageAuroraMat.uniforms.uTime.value = t;
+            stageAuroraMat.uniforms.uBass.value = Math.min(1.4, bass * 1.8);
+        }
+        if (stageBokehPoints && stageBokehPoints.visible) {
+            stageBokehPoints.rotation.y = Math.sin(t * 0.08) * 0.08;
+            stageBokehPoints.material.opacity = 0.20 + Math.sin(t * 1.3) * 0.04 + Math.min(0.14, bass * 0.2);
+        }
+        const skin = STAGE_SKINS[currentStageSkin];
+        if (stageFxPoints && stageFxMeta.length > 0 && skin) {
+            const pArr = stageFxPoints.geometry.attributes.position.array;
+            for (let i = 0; i < stageFxMeta.length; i++) {
+                const m = stageFxMeta[i];
+                const i3 = i * 3;
+                if (skin.fxType === 'embers') {
+                    pArr[i3 + 1] += delta * (28 + m.speed * 34) * (1.0 + bass * 0.9);
+                    m.ang += delta * 0.14 * m.speed;
+                    pArr[i3] = Math.cos(m.ang) * (m.rad + Math.sin(t * 1.2 + m.phase) * m.sway);
+                    pArr[i3 + 2] = Math.sin(m.ang) * (m.rad + Math.cos(t * 1.1 + m.phase) * m.sway);
+                    if (pArr[i3 + 1] > 180) pArr[i3 + 1] = -212;
+                } else if (skin.fxType === 'sakura') {
+                    pArr[i3 + 1] -= delta * (24 + m.speed * 26);
+                    m.ang += delta * 0.26 * m.speed;
+                    pArr[i3] += Math.sin(t * 1.3 + m.phase) * delta * 36;
+                    pArr[i3 + 2] += Math.cos(t * 1.0 + m.phase) * delta * 24;
+                    if (pArr[i3 + 1] < -220) {
+                        pArr[i3 + 1] = 360;
+                        pArr[i3] = Math.cos(m.ang) * m.rad;
+                        pArr[i3 + 2] = Math.sin(m.ang) * m.rad;
+                    }
+                } else {
+                    pArr[i3 + 1] -= delta * (26 + m.speed * 32);
+                    pArr[i3] += Math.sin(t * 0.9 + m.phase) * delta * 18;
+                    if (pArr[i3 + 1] < -220) pArr[i3 + 1] = 380;
+                }
+            }
+            stageFxPoints.geometry.attributes.position.needsUpdate = true;
+        }
+    }
+
+    function syncMusicPillPos() {
+        const pill = dom.musicPill;
+        if (!pill) return;
+        const inModalMode = document.body.classList.contains('album-mode-active')
+            || document.body.classList.contains('landmark-mode-active')
+            || document.body.classList.contains('ui-hidden')
+            || document.body.classList.contains('mode-mobile');
+        if (inModalMode) {
+            pill.style.top = '';
+            return;
+        }
+        const tb = document.querySelector('#ui .top-bar');
+        if (!tb) return;
+        const rect = tb.getBoundingClientRect();
+        // 当桌面窄窗（如 649×658）导致顶栏换行时，自动下移音乐胶囊避免遮挡“著名建筑”等按钮
+        if (rect.height > 0 && rect.bottom > 62) {
+            pill.style.top = (Math.round(rect.bottom) + 10) + 'px';
+        } else {
+            pill.style.top = '';
+        }
+    }
+    window.syncMusicPillPos = syncMusicPillPos;
+
+    function bindMusicPillPositionSync() {
+        const skinBtn = document.getElementById('stageSkinBtn');
+        if (skinBtn) {
+            skinBtn.addEventListener('click', () => {
+                const idx = STAGE_SKIN_ORDER.indexOf(currentStageSkin);
+                const next = STAGE_SKIN_ORDER[(idx + 1) % STAGE_SKIN_ORDER.length];
+                applyStageSkin(next);
+            });
+        }
+        document.querySelectorAll('#stageSkinGrid .skin-chip').forEach(el => {
+            el.addEventListener('click', () => applyStageSkin(el.dataset.skin));
+        });
+        window.addEventListener('resize', syncMusicPillPos);
+        const tb = document.querySelector('#ui .top-bar');
+        if (tb && typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(syncMusicPillPos).observe(tb);
+        }
+        setTimeout(syncMusicPillPos, 200);
+        setTimeout(syncMusicPillPos, 1000);
     }
 
     initScene();

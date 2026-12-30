@@ -115,11 +115,14 @@
     transition: opacity 0.6s ease;
   }
   #nyLoader.hide { opacity: 0; pointer-events: none; }
-  #breachVeil {
+  #breachVeil, #warpVeil, #goldVeil, #diveVeil {
     position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
-    background: radial-gradient(ellipse at 50% 48%, rgba(220, 252, 255, 0.85) 0%, rgba(102, 224, 238, 0.42) 38%, rgba(18, 86, 108, 0.16) 76%, transparent 100%);
     mix-blend-mode: screen;
   }
+  #breachVeil { background: radial-gradient(ellipse at 50% 48%, rgba(220, 252, 255, 0.85) 0%, rgba(102, 224, 238, 0.42) 38%, rgba(18, 86, 108, 0.16) 76%, transparent 100%); }
+  #warpVeil   { background: radial-gradient(ellipse at 50% 50%, rgba(255, 244, 212, 0.92) 0%, rgba(86, 228, 255, 0.48) 36%, rgba(16, 48, 88, 0.18) 76%, transparent 100%); }
+  #goldVeil   { background: radial-gradient(ellipse at 50% 48%, rgba(255, 246, 214, 0.95) 0%, rgba(255, 182, 86, 0.52) 36%, rgba(72, 34, 18, 0.18) 76%, transparent 100%); }
+  #diveVeil   { background: radial-gradient(ellipse at 50% 52%, rgba(132, 248, 255, 0.78) 0%, rgba(16, 146, 168, 0.44) 40%, rgba(4, 38, 56, 0.20) 78%, transparent 100%); }
 
   @media (max-width: 720px) {
     #txtAct3 { left: 50%; top: 70%; transform: translate(-50%, -50%); text-align: center; }
@@ -133,6 +136,9 @@
 <div id="nyLoader">正在载入 2027 跨年电影引擎…</div>
 <canvas id="nyCanvas"></canvas>
 <div id="breachVeil"></div>
+<div id="warpVeil"></div>
+<div id="goldVeil"></div>
+<div id="diveVeil"></div>
 
 <div class="ny-top-r">
   <button class="ny-btn" id="playBtn">⏸ 暂停</button>
@@ -1483,12 +1489,37 @@ function spawnWishLantern(text) {
   lanterns.push({ mesh, speed: 5.5 + Math.random() * 2.5, ph: Math.random() * 6.28 });
 }
 
-// ==================== LOAD V3 BLENDER 5.3.1 HERO GLBS ====================
+// ==================== LOAD V4 BLENDER 5.3.1 HERO GLBS (5 GLBs incl. real 3D cars!) ====================
 const loader = new GLTFLoader();
 let loadedCount = 0;
 function markLoaded() {
   loadedCount++;
-  if (loadedCount >= 4) document.getElementById('nyLoader').classList.add('hide');
+  if (loadedCount >= 5) document.getElementById('nyLoader').classList.add('hide');
+}
+// Real 3D Blender car fleet state (54 cars across 6 lanes of S-curve viaduct!)
+const CAR_COUNT = IS_MOBILE ? 36 : 54;
+const carInstMeshes = [];
+const carLanes = [];
+const carDummy = new THREE.Object3D();
+const carPt = new THREE.Vector3(), carTan = new THREE.Vector3(), carRight = new THREE.Vector3(), carLook = new THREE.Vector3();
+const carUp = new THREE.Vector3(0, 1, 0);
+let carLightPts = null, carLightPos = null, carLightCol = null;
+{
+  const laneOffsets = [-9.9, -6.6, -3.3, 3.3, 6.6, 9.9];
+  const perLane = Math.floor(CAR_COUNT / 6);
+  for (let li = 0; li < 6; li++) {
+    const dir = li < 3 ? -1 : 1; // Left 3 oncoming (headlights!), Right 3 outbound (taillights!)
+    const baseSpeed = (0.085 + (li % 3) * 0.022) * dir;
+    for (let k = 0; k < perLane; k++) {
+      carLanes.push({
+        lat: laneOffsets[li],
+        u0: (k + (li * 0.37)) / perLane,
+        speed: baseSpeed * (0.92 + Math.random() * 0.16),
+        dir,
+        sc: 0.94 + Math.random() * 0.10
+      });
+    }
+  }
 }
 
 loader.load('./assets/ny_whale.glb?v=20261230v3', gltf => {
@@ -1589,6 +1620,54 @@ loader.load('./assets/ny_city_kit.glb?v=20261230v3', gltf => {
   markLoaded();
 }, undefined, markLoaded);
 
+loader.load('./assets/ny_car.glb?v=20261230v5', gltf => {
+  const n = carLanes.length;
+  const paintPal = [0x0f1a2e, 0x1e2c40, 0x34161e, 0x2a2a30, 0x142c34];
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const nm = o.name || '';
+    let mat;
+    if (nm.includes('Headlight')) {
+      mat = new THREE.MeshBasicMaterial({ color: 0xe6fbff });
+    } else if (nm.includes('Taillight')) {
+      mat = new THREE.MeshBasicMaterial({ color: 0xff2820 });
+    } else if (nm.includes('Glass')) {
+      mat = new THREE.MeshStandardMaterial({ color: 0x06101e, metalness: 0.92, roughness: 0.06 });
+    } else if (nm.includes('Rim')) {
+      mat = new THREE.MeshStandardMaterial({ color: 0xaec2d8, metalness: 0.92, roughness: 0.18 });
+    } else if (nm.includes('Trim')) {
+      mat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, metalness: 0.30, roughness: 0.56 });
+    } else if (nm.includes('Wheel')) {
+      mat = new THREE.MeshStandardMaterial({ color: 0x0c0c10, metalness: 0.1, roughness: 0.80 });
+    } else {
+      mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.84, roughness: 0.24 });
+    }
+    const inst = new THREE.InstancedMesh(o.geometry, mat, n);
+    if (nm.includes('Body')) {
+      for (let i = 0; i < n; i++) inst.setColorAt(i, new THREE.Color(paintPal[i % paintPal.length]));
+      inst.instanceColor.needsUpdate = true;
+    }
+    inst.frustumCulled = false;
+    cityGroup.add(inst);
+    carInstMeshes.push(inst);
+  });
+  // Twin glowing bokeh headlight/taillight pearls synced to each real 3D car!
+  carLightPos = new Float32Array(n * 2 * 3);
+  carLightCol = new Float32Array(n * 2 * 3);
+  for (let i = 0; i < n; i++) {
+    const c = carLanes[i].dir < 0 ? new THREE.Color(0xc8f6ff) : new THREE.Color(0xff3828);
+    carLightCol[i*6] = c.r; carLightCol[i*6+1] = c.g; carLightCol[i*6+2] = c.b;
+    carLightCol[i*6+3] = c.r; carLightCol[i*6+4] = c.g; carLightCol[i*6+5] = c.b;
+  }
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.BufferAttribute(carLightPos, 3));
+  cg.setAttribute('color', new THREE.BufferAttribute(carLightCol, 3));
+  carLightPts = new THREE.Points(cg, new THREE.PointsMaterial({ size: 2.6, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false }));
+  carLightPts.frustumCulled = false;
+  cityGroup.add(carLightPts);
+  markLoaded();
+}, undefined, markLoaded);
+
 loader.load('./assets/ny_boat.glb?v=20261230g', gltf => {
   gltf.scene.scale.setScalar(1.9);
   const lanHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffcc68, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1662,24 +1741,29 @@ window.addEventListener('resize', () => {
 const txt1 = document.getElementById('txtAct1');
 const txt3 = document.getElementById('txtAct3');
 const breachVeil = document.getElementById('breachVeil');
+const warpVeil = document.getElementById('warpVeil');
+const goldVeil = document.getElementById('goldVeil');
+const diveVeil = document.getElementById('diveVeil');
 const clock = new THREE.Clock();
 
 function updateSceneAt(t, dt) {
-  // Determine active Act (0..5), with seamless cross-breach overlap between Act 4 & Act 5 (29.8s..31.4s)!
+  // Active chapter indicator (0..5) + smooth seamless cross-fade overlaps at ALL 5 boundaries!
   const act = t < 6.5 ? 0 : (t < 15.0 ? 1 : (t < 21.5 ? 2 : (t < 30.5 ? 3 : (t < 42.5 ? 4 : 5))));
-  const inBreach = (t >= 29.6 && t < 31.4);
-  actGroups.forEach((g, idx) => {
-    if (idx === 3) g.visible = (act === 3 || (t >= 29.6 && t < 31.2));
-    else if (idx === 4) g.visible = (act === 4 || (t >= 30.1 && t < 31.4));
-    else g.visible = (idx === act);
-  });
-  lakeGroup.visible = (act === 0 || act === 4 || act === 5 || t >= 30.2);
-  boatGroup.visible = (act === 4 || act === 5 || t >= 30.2);
+  actGroups[0].visible = (t < 7.1);
+  actGroups[1].visible = (t >= 6.0 && t < 15.5);
+  actGroups[2].visible = (t >= 14.3 && t < 22.1);
+  actGroups[3].visible = (t >= 20.9 && t < 31.2);
+  actGroups[4].visible = (t >= 30.1 && t < 43.8);
+  actGroups[5].visible = (t >= 41.2);
+  lakeGroup.visible = (actGroups[0].visible || actGroups[4].visible || actGroups[5].visible);
+  boatGroup.visible = (actGroups[4].visible || actGroups[5].visible);
   starMat.opacity = act === 3 ? smoothstep(29.8, 31.2, t) * 0.90 : (act === 5 ? 0.45 : 0.90);
 
-  // Shimmering ocean-surface breach lens-veil peaking softly at exact surface break (t=30.45s!)
-  const veilAmt = Math.sin(smoothstep(29.7, 31.25, t) * Math.PI);
-  breachVeil.style.opacity = inBreach ? String((veilAmt * 0.56).toFixed(3)) : '0';
+  // Seamless optical transition veils peaking softly right on each boundary
+  warpVeil.style.opacity   = (t >= 5.6 && t <= 7.4)   ? String((Math.sin(smoothstep(5.6, 7.4, t) * Math.PI) * 0.62).toFixed(3)) : '0';
+  goldVeil.style.opacity   = (t >= 13.8 && t <= 16.0) ? String((Math.sin(smoothstep(13.8, 16.0, t) * Math.PI) * 0.68).toFixed(3)) : '0';
+  diveVeil.style.opacity   = (t >= 20.5 && t <= 22.4) ? String((Math.sin(smoothstep(20.5, 22.4, t) * Math.PI) * 0.62).toFixed(3)) : '0';
+  breachVeil.style.opacity = (t >= 29.6 && t <= 31.4) ? String((Math.sin(smoothstep(29.6, 31.4, t) * Math.PI) * 0.56).toFixed(3)) : '0';
 
   // Sync HUD chapters
   chaps.forEach((c, idx) => c.classList.toggle('active', idx === act));
@@ -1687,9 +1771,9 @@ function updateSceneAt(t, dt) {
   nyTime.textContent = `${fmtSec(t)} / 01:00`;
 
   // Overlays
-  txt1.style.opacity = act === 0 ? String(smoothstep(0.2, 1.2, t) * (1 - smoothstep(5.4, 6.3, t))) : '0';
-  txt3.style.opacity = act === 2 ? String(smoothstep(15.6, 16.8, t) * (1 - smoothstep(20.4, 21.3, t))) : '0';
-  if (act === 5 && t >= 47.0) {
+  txt1.style.opacity = act === 0 ? String(smoothstep(0.2, 1.2, t) * (1 - smoothstep(5.2, 6.2, t))) : '0';
+  txt3.style.opacity = act === 2 ? String(smoothstep(15.6, 16.8, t) * (1 - smoothstep(20.3, 21.2, t))) : '0';
+  if (t >= 47.0) {
     const jp = smoothstep(47.2, 50.8, t);
     jyCanvas.style.opacity = String(smoothstep(47.0, 48.0, t));
     drawJiayou(jp);
@@ -1697,103 +1781,159 @@ function updateSceneAt(t, dt) {
     jyCanvas.style.opacity = '0';
   }
 
-  // ---- ACT 1: 2026 Lake Mirror + Golden Cursor Bar ----
+  // ---- ACT 1: 2026 Lake Mirror + Warp Plunge into Act 2 ----
+  if (actGroups[0].visible) {
+    const d1 = smoothstep(0.0, 1.4, t);
+    const fOut1 = 1.0 - smoothstep(6.0, 7.0, t);
+    year2026.lMat.uniforms.uTime.value = t;
+    year2026.lMat.uniforms.uDraw.value = d1;
+    year2026.lMat.uniforms.uOpacity.value = fOut1;
+    year2026.pMat.uniforms.uDraw.value = d1;
+    year2026.pMat.uniforms.uOpacity.value = 0.92 * fOut1;
+    year2026Refl.lMat.uniforms.uTime.value = t;
+    year2026Refl.lMat.uniforms.uDraw.value = d1;
+    year2026Refl.lMat.uniforms.uOpacity.value = 0.30 * fOut1;
+    year2026Refl.pMat.uniforms.uDraw.value = d1;
+    year2026Refl.pMat.uniforms.uOpacity.value = 0.14 * fOut1;
+    cursorBarMat.opacity = smoothstep(3.6, 4.3, t) * (1.0 - smoothstep(6.1, 6.7, t)) * (0.72 + 0.28 * Math.sin(t * 14));
+  }
   if (act === 0) {
-    camera.position.set(Math.sin(t * 0.2) * 3, 2.5, 58 - smoothstep(4.2, 6.5, t) * 26);
-    camera.lookAt(0, 6, -56);
-    skyDomeMat.uniforms.uTop.value.setHex(0x040d18);
-    skyDomeMat.uniforms.uMid.value.setHex(0x0d2838);
-    skyDomeMat.uniforms.uHor.value.setHex(0x1a485a);
-    skyDomeMat.uniforms.uSunGlow.value = 0.0;
+    const plunge = smoothstep(4.6, 6.5, t);
+    camera.position.set(Math.sin(t * 0.2) * 3 * (1 - plunge), 2.5, 58 - plunge * 44);
+    camera.lookAt(0, 6 - plunge * 1.5, -56);
+    const tr12 = smoothstep(5.6, 6.5, t);
+    skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x040d18), new THREE.Color(0x040914), tr12);
+    skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x0d2838), new THREE.Color(0x0e1d2e), tr12);
+    skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x1a485a), new THREE.Color(0x3a261c), tr12);
+    skyDomeMat.uniforms.uSunGlow.value = tr12 * 0.38;
     skyDomeMat.uniforms.uCloudAmt.value = 0.38;
     lakeMat.uniforms.uBase.value.setHex(0x051822);
     lakeMat.uniforms.uRefl.value.setHex(0x1e5c72);
     lakeMat.uniforms.uPathCol.value.setHex(0x78e4ff);
-    lakeMat.uniforms.uPathStr.value = 0.28;
+    lakeMat.uniforms.uPathStr.value = 0.28 * (1 - tr12);
     lakeMat.uniforms.uPathX.value = 0;
     mtnFar.mat.color.setHex(0x0e2a38); mtnNear.mat.color.setHex(0x081a24);
-    const d1 = smoothstep(0.0, 1.4, t);
-    year2026.lMat.uniforms.uTime.value = t;
-    year2026.lMat.uniforms.uDraw.value = d1;
-    year2026.pMat.uniforms.uDraw.value = d1;
-    year2026Refl.lMat.uniforms.uTime.value = t;
-    year2026Refl.lMat.uniforms.uDraw.value = d1;
-    year2026Refl.pMat.uniforms.uDraw.value = d1;
-    // Vertical golden cursor slices right next to '6' before warp!
-    cursorBarMat.opacity = smoothstep(3.6, 4.3, t) * (1.0 - smoothstep(6.1, 6.5, t)) * (0.72 + 0.28 * Math.sin(t * 14));
   }
 
-  // ---- ACT 2: S-Curve Cyber-Code Viaduct & Stepped Blender Skyline (3-beat flight!) ----
-  else if (act === 1) {
-    const u = (t - 6.5) / 8.5; // 0..1
+  // ---- ACT 2: S-Curve Cyber-Code Viaduct + 54 Real Blender 3D Cars ----
+  if (actGroups[1].visible) {
+    const u = Math.max(0, Math.min(1, (t - 6.5) / 8.5));
     cityMatTime.value = t;
-    // Beat 1 (kf_03 warp dive) -> Beat 2 (kf_04 curved viaduct canopy) -> Beat 3 (kf_05 soaring aerial skyline!)
-    const camU = 0.04 + u * 0.24;
-    const pCam = hwyCurve.getPoint(camU);
-    const pLook = hwyCurve.getPoint(Math.min(0.95, camU + 0.34));
-    const lift = smoothstep(0.0, 0.55, u) * 14.0 + smoothstep(0.55, 1.0, u) * 44.0;
-    const sway = Math.sin(u * Math.PI * 1.3) * 6.0;
-    camera.position.set(pCam.x + sway, pCam.y + 7.5 + lift, pCam.z + 18.0);
-    camera.lookAt(pLook.x * 0.45, pLook.y + 3.5 + smoothstep(0.55, 1.0, u) * 4.0, pLook.z - 25.0);
-    skyDomeMat.uniforms.uTop.value.setHex(0x040914);
-    skyDomeMat.uniforms.uMid.value.setHex(0x0e1d2e);
-    skyDomeMat.uniforms.uHor.value.setHex(0x3a261c);
-    skyDomeMat.uniforms.uSunGlow.value = 0.42;
-    skyDomeMat.uniforms.uSunPos.value.set(0, 2, -340);
+    // Drive real 3D Blender car fleet continuously along ALL 6 lanes of hwyCurve!
+    if (carInstMeshes.length > 0) {
+      const nCars = carLanes.length;
+      for (let i = 0; i < nCars; i++) {
+        const c = carLanes[i];
+        let cu = (c.u0 + t * c.speed) % 1.0;
+        if (cu < 0) cu += 1.0;
+        const cuNext = Math.min(0.999, Math.max(0.001, cu + (c.dir > 0 ? 0.015 : -0.015)));
+        hwyCurve.getPoint(cu, carPt);
+        hwyCurve.getTangent(cu, carTan).normalize();
+        carRight.crossVectors(carTan, carUp).normalize();
+        carPt.addScaledVector(carRight, c.lat);
+        carPt.y += 0.08;
+        hwyCurve.getPoint(cuNext, carLook);
+        carLook.addScaledVector(carRight, c.lat);
+        carLook.y += 0.08;
+        carDummy.position.copy(carPt);
+        carDummy.lookAt(carLook);
+        carDummy.scale.setScalar(c.sc);
+        carDummy.updateMatrix();
+        for (let mi = 0; mi < carInstMeshes.length; mi++) carInstMeshes[mi].setMatrixAt(i, carDummy.matrix);
+        // Twin front/rear light glow bokeh pearls tracking the camera-facing bumper face!
+        // Since hwyCurve runs +u away from camera (-Z), both outbound tails and oncoming noses sit at -carTan.
+        if (carLightPos) {
+          const bOff = carPt.clone().addScaledVector(carTan, -2.28 * c.sc);
+          const l1 = bOff.clone().addScaledVector(carRight, -0.54 * c.sc);
+          const l2 = bOff.clone().addScaledVector(carRight,  0.54 * c.sc);
+          const ly = c.dir < 0 ? 0.52 * c.sc : 0.69 * c.sc;
+          const p6 = i * 6;
+          carLightPos[p6] = l1.x; carLightPos[p6+1] = l1.y + ly; carLightPos[p6+2] = l1.z;
+          carLightPos[p6+3] = l2.x; carLightPos[p6+4] = l2.y + ly; carLightPos[p6+5] = l2.z;
+        }
+      }
+      for (let mi = 0; mi < carInstMeshes.length; mi++) carInstMeshes[mi].instanceMatrix.needsUpdate = true;
+      if (carLightPts) carLightPts.geometry.attributes.position.needsUpdate = true;
+    }
     warpLinesMat.opacity = (1.0 - smoothstep(0.18, 0.55, u)) * 0.46;
     codeSprites.forEach((sp, i) => {
       sp.position.z += dt * (42 + (i % 4) * 12);
       if (sp.position.z > 40) sp.position.z -= 300;
     });
   }
+  if (act === 1) {
+    const u = (t - 6.5) / 8.5;
+    // Beat 1 (kf_03 warp dive) -> Beat 2 (kf_04 curved viaduct canopy) -> Beat 3 (kf_05 soaring aerial + zoom to golden sun!)
+    const camU = 0.04 + u * 0.24 + smoothstep(0.84, 1.0, u) * 0.14;
+    const pCam = hwyCurve.getPoint(Math.min(0.92, camU));
+    const pLook = hwyCurve.getPoint(Math.min(0.98, camU + 0.34));
+    const lift = smoothstep(0.0, 0.55, u) * 14.0 + smoothstep(0.55, 1.0, u) * 44.0 - smoothstep(0.86, 1.0, u) * 28.0;
+    const sway = Math.sin(u * Math.PI * 1.3) * 6.0;
+    camera.position.set(pCam.x + sway, pCam.y + 7.5 + lift, pCam.z + 18.0);
+    camera.lookAt(pLook.x * 0.45, pLook.y + 3.5 + smoothstep(0.55, 1.0, u) * 4.0, pLook.z - 25.0);
+    skyDomeMat.uniforms.uTop.value.setHex(0x040914);
+    skyDomeMat.uniforms.uMid.value.setHex(0x0e1d2e);
+    skyDomeMat.uniforms.uHor.value.setHex(0x3a261c);
+    skyDomeMat.uniforms.uSunGlow.value = 0.42 + smoothstep(0.82, 1.0, u) * 0.45;
+    skyDomeMat.uniforms.uSunPos.value.set(0, 2, -340);
+    // Warm sunlit lighting for metallic Blender car bodies!
+    hemiLight.color.setHex(0x88c8ff); hemiLight.groundColor.setHex(0x141822); hemiLight.intensity = 1.25;
+    keyLight.color.setHex(0xffd8a0); keyLight.position.set(0, 48, -280); keyLight.intensity = 2.4;
+    rimLight.color.setHex(0x56dcff); rimLight.position.set(0, 32, 60); rimLight.intensity = 1.8;
+  }
 
-  // ---- ACT 3: Particle-Sculpted Luminous Hand & Materializing Golden Whale ----
-  else if (act === 2) {
-    const u = (t - 15.0) / 6.5;
-    camera.position.set(0, 2, 54);
-    camera.lookAt(2, 3, 0);
-    skyDomeMat.uniforms.uTop.value.setHex(0x03101a);
-    skyDomeMat.uniforms.uMid.value.setHex(0x092638);
-    skyDomeMat.uniforms.uHor.value.setHex(0x133b4e);
-    skyDomeMat.uniforms.uSunGlow.value = 0.08;
-    handGroup.position.set(-22.5 + smoothstep(0, 0.30, u) * 3.0, -9.8 + smoothstep(0, 0.30, u) * 4.2, 0);
-    const hOp = smoothstep(0.0, 0.16, u) * (1 - smoothstep(0.88, 1.0, u));
+  // ---- ACT 3: Particle-Sculpted Luminous Hand & Materializing -> Diving Golden Whale ----
+  if (actGroups[2].visible) {
+    const u = Math.max(0, Math.min(1, (t - 15.0) / 6.5));
+    const inF = smoothstep(14.3, 15.4, t);
+    const outF = 1.0 - smoothstep(20.6, 21.8, t);
+    const hOp = inF * outF;
+    const dive = smoothstep(19.6, 21.6, t); // whale gracefully dives forward-down into Act 4 ocean!
+    handGroup.position.set(-22.5 + smoothstep(0, 0.30, u) * 3.0, -9.8 + smoothstep(0, 0.30, u) * 4.2 - dive * 8.0, 0);
     handShellMat.uniforms.uTime.value = t;
     handShellMat.uniforms.uOpacity.value = hOp;
     handPartMat.uniforms.uTime.value = t;
     handPartMat.uniforms.uOpacity.value = hOp;
 
-    // Golden whale swirls out of palm star glint (kf_06) -> fully formed graceful pose (kf_07!)
-    const formP = smoothstep(0.06, 0.44, u);
-    const wOp = smoothstep(0.04, 0.22, u) * (1 - smoothstep(0.88, 1.0, u));
-    whaleAct3.position.set(-12.5 + Math.sin(u * Math.PI * 0.5) * 4.2, 8.6 + Math.sin(t * 1.1) * 0.9, 1.5);
-    whaleAct3.rotation.set(0.10, -0.32, 0.24);
+    const formP = smoothstep(0.02, 0.40, u);
+    const wOp = smoothstep(14.5, 15.3, t) * outF;
+    whaleAct3.position.set(-12.5 + Math.sin(u * Math.PI * 0.5) * 4.2 + dive * 10.0, 8.6 + Math.sin(t * 1.1) * 0.9 - dive * 12.0, 1.5 - dive * 14.0);
+    whaleAct3.rotation.set(0.10, -0.32, 0.24 - dive * 0.56);
     whaleShell3.uniforms.uTime.value = t;
-    whaleShell3.uniforms.uOpacity.value = wOp * smoothstep(0.24, 0.55, u);
+    whaleShell3.uniforms.uOpacity.value = wOp * smoothstep(0.20, 0.52, u);
     whaleShell3.uniforms.uDissolve.value = 0.0;
     whalePart3.uniforms.uTime.value = t;
     whalePart3.uniforms.uOpacity.value = wOp;
     whalePart3.uniforms.uForm.value = formP;
     whalePart3.uniforms.uDissolve.value = 0.0;
-    const glint = (1.0 - smoothstep(0.28, 0.65, u)) * smoothstep(0.02, 0.18, u);
+    const glint = (1.0 - smoothstep(0.28, 0.65, u)) * smoothstep(14.5, 15.2, t);
     palmStar.material.opacity = glint * 0.92;
     palmFlare.material.opacity = glint * 0.85;
     handDust.rotation.y = t * 0.08;
   }
+  if (act === 2) {
+    const tr34 = smoothstep(20.4, 21.5, t);
+    camera.position.set(0, 2 - tr34 * 5.0, 54);
+    camera.lookAt(2, 3 - tr34 * 2.0, -tr34 * 12);
+    skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x03101a), new THREE.Color(0x084c5c), tr34);
+    skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x092638), new THREE.Color(0x032230), tr34);
+    skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x133b4e), new THREE.Color(0x010a12), tr34);
+    skyDomeMat.uniforms.uSunGlow.value = 0.08 + tr34 * 0.16;
+  }
 
   // ---- ACT 4 & 5 SEAMLESS ONE-TAKE SHOT: Deep Ocean Swim -> Charge Up & Breach Out -> Moonlit Leap -> Dissolve ----
-  else if (act === 3 || act === 4) {
-    // 1. Update fading underwater layer whenever Act 4 is still visible (21.5 -> 31.2s)
+  if (actGroups[3].visible || actGroups[4].visible || actGroups[5].visible) {
+    // 1. Update fading underwater layer whenever Act 4 is visible (20.9 -> 31.2s)
     if (actGroups[3].visible) {
-      const uwFade = 1.0 - smoothstep(29.5, 31.1, t);
-      const charge = smoothstep(26.8, 30.5, t); // accelerating upward breach charge!
-      const swimU = Math.min(1.0, (t - 21.5) / 5.5);
+      const uwIn = smoothstep(20.9, 22.0, t);
+      const uwFade = uwIn * (1.0 - smoothstep(29.5, 31.1, t));
+      const charge = smoothstep(26.8, 30.5, t);
+      const swimU = Math.max(0, Math.min(1.0, (t - 21.5) / 5.5));
       godRayMat.uniforms.uTime.value = t;
       godRayMat.uniforms.uOpacity.value = uwFade;
       waterCeiling.material.opacity = 0.34 * (1.0 + charge * 1.15) * uwFade;
       fishMat.opacity = 0.90 * uwFade;
 
-      // Whale swims left->right through vortex, then pitches sharply UP (+44 deg) charging straight through sunlit surface!
       whaleAct4.position.set(
         -12 + swimU * 10 - charge * 6,
         -6 + swimU * 6 + charge * 26 + Math.sin(t * 0.9) * 1.4 * (1.0 - charge),
@@ -1803,14 +1943,13 @@ function updateSceneAt(t, dt) {
       const w4Vis = uwFade > 0.02 && t < 30.55;
       whaleAct4.visible = w4Vis;
       whaleShell4.uniforms.uTime.value = t;
-      whaleShell4.uniforms.uOpacity.value = (1.0 - smoothstep(30.0, 30.55, t)) * 0.96;
+      whaleShell4.uniforms.uOpacity.value = uwIn * (1.0 - smoothstep(30.0, 30.55, t)) * 0.96;
       whalePart4.uniforms.uTime.value = t;
-      whalePart4.uniforms.uOpacity.value = (1.0 - smoothstep(30.0, 30.55, t)) * 0.96;
+      whalePart4.uniforms.uOpacity.value = uwIn * (1.0 - smoothstep(30.0, 30.55, t)) * 0.96;
 
       for (let i = 0; i < FISH_COUNT; i++) {
         const m = fishMeta[i];
         m.angle += dt * m.speed * (1.0 + charge * 0.65);
-        // Fish part slightly outward as whale rockets upward toward the surface!
         const r = m.rad * (0.72 + 0.28 * Math.sin(m.y * 0.07 + t * 0.4) + charge * 0.38);
         const x = Math.cos(m.angle) * r;
         const z = -22 + Math.sin(m.angle) * r;
@@ -1825,130 +1964,133 @@ function updateSceneAt(t, dt) {
       fishInst.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Smoothly blend sky, camera, moonlit lake, boat & breaching whale right through the surface!
-    const br = smoothstep(29.5, 31.3, t); // 0 = underwater, 1 = moonlit night air
-    skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x084c5c), new THREE.Color(0x051422), br);
-    skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x032230), new THREE.Color(0x0f2f42), br);
-    skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x010a12), new THREE.Color(0x284e5e), br);
-    skyDomeMat.uniforms.uSunGlow.value = (1.0 - br) * (0.24 + smoothstep(27.0, 30.2, t) * 0.55);
-    skyDomeMat.uniforms.uSunPos.value.set(10, 110, -140);
-
-    // Unified camera: follows whale upward toward sunlit surface -> bursts out smoothly onto moonlit lake view!
-    const chargeCam = smoothstep(26.8, 30.5, t);
-    const outSettle = smoothstep(30.5, 33.4, t);
-    if (t < 30.5) {
-      camera.position.set(
-        Math.sin(t * 0.25) * 6 * (1.0 - chargeCam),
-        -4 + chargeCam * 16,
-        56 + chargeCam * 4
-      );
-      camera.lookAt(
-        -2 * chargeCam,
-        2 + chargeCam * 16,
-        -20 - chargeCam * 28
-      );
-    } else {
-      camera.position.set(0, 6.5 - outSettle * 4.0, 60 + outSettle * 2.0);
-      camera.lookAt(0, 12 - outSettle * 2.0, -56 - outSettle * 4.0);
+    // 2. Smooth continuous Wupeng boat trajectory spanning Act 5 -> Act 6 (ZERO jump at 42.5s!)
+    if (boatGroup.visible) {
+      const uBoat = Math.max(0, Math.min(1, (t - 30.2) / 29.8));
+      boatGroup.position.set(-22 + uBoat * 16, -14.8 + Math.sin(t * 1.4) * 0.32, -36 - uBoat * 2);
+      boatGroup.rotation.set(0, 0.25 - uBoat * 0.07, Math.sin(t * 1.1) * 0.035);
+      lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
     }
 
-    // 3. Above-water moonlit lake, boat & continuous breach arc (30.1 -> 42.5s)!
+    // 3. Above-water moonlit lake, whale breach & dissolve (30.1 -> 43.8s)
     if (actGroups[4].visible) {
       const airIn = smoothstep(30.1, 31.3, t);
-      moonSprite.material.opacity = 0.96 * airIn;
-      moonHalo.material.opacity = 0.30 * airIn;
-      lakeMat.uniforms.uBase.value.setHex(0x071a26);
-      lakeMat.uniforms.uRefl.value.setHex(0x286274);
-      lakeMat.uniforms.uPathCol.value.setHex(0xb8dcf0);
-      lakeMat.uniforms.uPathStr.value = 0.40 * airIn;
-      lakeMat.uniforms.uPathX.value = -28;
-      mtnFar.mat.color.setHex(0x0c2432); mtnNear.mat.color.setHex(0x071620);
-
+      const airOut = 1.0 - smoothstep(41.2, 43.4, t);
+      moonSprite.material.opacity = 0.96 * airIn * airOut;
+      moonHalo.material.opacity = 0.30 * airIn * airOut;
       const u5 = Math.max(0, (t - 30.2) / 12.3);
-      // Wupeng boat glides calmly in foreground lake + lantern light illuminates traveler & wood
-      boatGroup.position.set(-22 + u5 * 8, -14.8 + Math.sin(t * 1.4) * 0.35, -36);
-      boatGroup.rotation.set(0, 0.25, Math.sin(t * 1.1) * 0.04);
-      lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
-      lanternLight.intensity = 18 * airIn;
-      hemiLight.color.setHex(0x6ca8d8); hemiLight.groundColor.setHex(0x0c1e2e); hemiLight.intensity = 0.9;
-      keyLight.color.setHex(0xc8e0ff); keyLight.position.set(-46, 36, -20); keyLight.intensity = 1.65;
-      rimLight.color.setHex(0x88f0ff); rimLight.intensity = 1.0;
-
-      // Whale bursts STRAIGHT out of the moonlit lake at matching upward-right breach angle (~44 deg -> levels past moon)!
       const rise = smoothstep(0.0, 0.46, u5);
       const diss = smoothstep(0.55, 0.96, u5);
       whaleAct5.position.set(-10 + u5 * 22, -26 + rise * 42, -62);
       whaleAct5.rotation.set(0.08, -0.18, 0.78 - rise * 0.48);
-      const w5Op = smoothstep(30.1, 30.65, t) * (1.0 - smoothstep(0.84, 1.0, u5));
+      const w5Op = smoothstep(30.1, 30.65, t) * (1.0 - smoothstep(0.84, 1.0, u5)) * airOut;
       whaleShell5.uniforms.uTime.value = t;
       whaleShell5.uniforms.uOpacity.value = w5Op;
       whaleShell5.uniforms.uDissolve.value = diss;
       whalePart5.uniforms.uTime.value = t;
-      whalePart5.uniforms.uOpacity.value = smoothstep(30.1, 30.65, t) * (1.0 - smoothstep(0.86, 1.0, u5));
+      whalePart5.uniforms.uOpacity.value = smoothstep(30.1, 30.65, t) * (1.0 - smoothstep(0.86, 1.0, u5)) * airOut;
       whalePart5.uniforms.uDissolve.value = diss;
-      // Explosive sea-spray peaks right as whale torso breaks surface (t=30.8..33.0s) and lingers delicately!
       const burstPeak = Math.sin(smoothstep(30.15, 36.8, t) * Math.PI);
-      splashPts.material.opacity = burstPeak * 0.56;
-      dissMat.uniforms.uOpacity.value = smoothstep(0.53, 0.68, u5) * (1.0 - smoothstep(0.92, 1.0, u5)) * 0.72;
+      splashPts.material.opacity = burstPeak * 0.56 * airOut;
+      dissMat.uniforms.uOpacity.value = smoothstep(0.53, 0.68, u5) * (1.0 - smoothstep(0.92, 1.02, u5)) * 0.72 * airOut;
       dissMat.uniforms.uAge.value = Math.max(0, (u5 - 0.50) * 3.8);
+    }
+
+    // 4. Unified sky, lake & camera choreography across Acts 4 -> 5 -> 6!
+    if (act === 3 || act === 4) {
+      const br = smoothstep(29.5, 31.3, t);
+      const tr56 = smoothstep(40.8, 42.6, t);
+      skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x084c5c), new THREE.Color(0x051422), br).lerp(new THREE.Color(0x0a1322), tr56);
+      skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x032230), new THREE.Color(0x0f2f42), br).lerp(new THREE.Color(0x262638), tr56);
+      skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x010a12), new THREE.Color(0x284e5e), br).lerp(new THREE.Color(0x523c48), tr56);
+      skyDomeMat.uniforms.uSunGlow.value = (1.0 - br) * (0.24 + smoothstep(27.0, 30.2, t) * 0.55) + tr56 * 0.18;
+      skyDomeMat.uniforms.uSunPos.value.set(10 * (1 - tr56), 110 * (1 - tr56) - 14 * tr56, -140 - 158 * tr56);
+
+      const chargeCam = smoothstep(26.8, 30.5, t);
+      const outSettle = smoothstep(30.5, 33.4, t);
+      if (t < 30.5) {
+        camera.position.set(Math.sin(t * 0.25) * 6 * (1.0 - chargeCam), -4 + chargeCam * 16, 56 + chargeCam * 4);
+        camera.lookAt(-2 * chargeCam, 2 + chargeCam * 16, -20 - chargeCam * 28);
+      } else {
+        camera.position.set(Math.sin(t * 0.16) * 2.5 * tr56, 6.5 - outSettle * 4.0, 60 + outSettle * 2.0 - tr56 * 4.0);
+        camera.lookAt(0, 12 - outSettle * 2.0 - tr56 * 2.0, -56 - outSettle * 4.0 + tr56 * 4.0);
+      }
+
+      if (actGroups[4].visible) {
+        const airIn = smoothstep(30.1, 31.3, t);
+        lakeMat.uniforms.uBase.value.lerpColors(new THREE.Color(0x071a26), new THREE.Color(0x122230), tr56);
+        lakeMat.uniforms.uRefl.value.lerpColors(new THREE.Color(0x286274), new THREE.Color(0x3f435a), tr56);
+        lakeMat.uniforms.uPathCol.value.lerpColors(new THREE.Color(0xb8dcf0), new THREE.Color(0xffc878), tr56);
+        lakeMat.uniforms.uPathStr.value = (0.40 + tr56 * 0.02) * airIn;
+        lakeMat.uniforms.uPathX.value = -28 * (1 - tr56);
+        mtnFar.mat.color.lerpColors(new THREE.Color(0x0c2432), new THREE.Color(0x2e2230), tr56);
+        mtnNear.mat.color.lerpColors(new THREE.Color(0x071620), new THREE.Color(0x1e1622), tr56);
+        lanternLight.intensity = 18 * airIn;
+        hemiLight.color.lerpColors(new THREE.Color(0x6ca8d8), new THREE.Color(0xffc8a4), tr56);
+        hemiLight.groundColor.setHex(0x0c1e2e); hemiLight.intensity = 0.9 + tr56 * 0.1;
+        keyLight.color.lerpColors(new THREE.Color(0xc8e0ff), new THREE.Color(0xffd89c), tr56);
+        keyLight.position.set(-46 * (1 - tr56), 36 - tr56 * 22, -20 - tr56 * 70); keyLight.intensity = 1.65;
+        rimLight.color.lerpColors(new THREE.Color(0x88f0ff), new THREE.Color(0xffe0b2), tr56); rimLight.intensity = 1.0;
+      }
     }
   }
 
   // ---- ACT 6: Twilight Rose Sunrise + 2027 Silk Fibers + 加油 + Fireworks ----
-  else {
-    const u = (t - 42.5) / 17.5;
-    camera.position.set(Math.sin(t * 0.16) * 2.5, 2.5, 58);
-    camera.lookAt(0, 8, -56);
-    const dawn = smoothstep(0.0, 0.55, u);
-    skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x0a1322), new THREE.Color(0x101826), dawn);
-    skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x262638), new THREE.Color(0x4c3042), dawn);
-    skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x523c48), new THREE.Color(0xc47e5a), dawn);
-    skyDomeMat.uniforms.uSunGlow.value = 0.18 + dawn * 0.34;
-    skyDomeMat.uniforms.uCloudAmt.value = 0.36;
-    skyDomeMat.uniforms.uSunPos.value.set(0, -14 + dawn * 12, -298);
-    sunDisc.position.y = -24 + dawn * 13.5;
-    sunHalo.position.y = -22 + dawn * 13.5;
-    lakeMat.uniforms.uBase.value.setHex(0x122230);
-    lakeMat.uniforms.uRefl.value.setHex(0x3f435a);
-    lakeMat.uniforms.uPathCol.value.setHex(0xffc878);
-    lakeMat.uniforms.uPathStr.value = 0.42 + dawn * 0.58;
-    lakeMat.uniforms.uPathX.value = 0;
-    mtnFar.mat.color.setHex(0x2e2230); mtnNear.mat.color.setHex(0x1e1622);
-
-    boatGroup.position.set(-14 + u * 8, -14.8 + Math.sin(t * 1.4) * 0.3, -38);
-    boatGroup.rotation.set(0, 0.18, Math.sin(t * 1.1) * 0.03);
-    lanternLight.position.set(boatGroup.position.x + 4.4, boatGroup.position.y + 3.4, boatGroup.position.z + 1.0);
-    lanternLight.intensity = 18;
-    hemiLight.color.setHex(0xffc8a4); hemiLight.groundColor.setHex(0x241e28); hemiLight.intensity = 1.0;
-    keyLight.color.setHex(0xffd89c); keyLight.position.set(0, 14, -90); keyLight.intensity = 1.8;
-    rimLight.color.setHex(0xffe0b2); rimLight.intensity = 1.2;
-
-    const d6 = smoothstep(0.0, 0.30, u);
+  if (actGroups[5].visible) {
+    const u = Math.max(0, (t - 42.5) / 17.5);
+    const in6 = smoothstep(41.2, 43.2, t);
+    const d6 = smoothstep(41.4, 47.6, t);
     year2027.lMat.uniforms.uTime.value = t;
     year2027.lMat.uniforms.uDraw.value = d6;
     year2027.pMat.uniforms.uDraw.value = d6;
-    year2027.lMat.uniforms.uOpacity.value = 1.0;
-    const spOp = smoothstep(0.18, 0.36, u);
+    year2027.lMat.uniforms.uOpacity.value = in6;
+    year2027.pMat.uniforms.uOpacity.value = 0.92 * in6;
+    const spOp = smoothstep(0.18, 0.36, u) * in6;
     streak2027.material.opacity = spOp * (0.76 + 0.18 * Math.sin(t * 9.0));
     streakBurst.material.opacity = spOp * 0.85;
     streakCore.material.opacity = spOp * 0.82;
     fwStaticL.material.opacity = spOp * (0.60 + 0.25 * Math.sin(t * 2.2));
     fwStaticR.material.opacity = spOp * (0.58 + 0.25 * Math.sin(t * 2.5 + 1.6));
+    sunDisc.material.opacity = 0.96 * in6;
+    sunHalo.material.opacity = 0.36 * in6;
+    const dawn = smoothstep(0.0, 0.55, u);
+    sunDisc.position.y = -24 + dawn * 13.5;
+    sunHalo.position.y = -22 + dawn * 13.5;
 
-    // Seed initial hero fireworks when paused/scrubbed so still screenshots show festive finale!
-    if (fwHead === 0 && t > 44.0) {
-      burstFirework(-46, 28, -72, [0xffe8a8, 0xffaa52, 0x62f0ec]);
-      burstFirework(52, 24, -76, [0xffd8ec, 0xff9268, 0xffeeb8]);
-      burstFirework(57, 30, -56, [0xfff4c8, 0xffcc72]);
-      lastFwT = t;
-    } else if (t - lastFwT > 1.75) {
-      lastFwT = t;
-      const side = Math.random() < 0.5 ? -1 : 1;
-      burstFirework(side * (36 + Math.random() * 24), 16 + Math.random() * 24, -68 - Math.random() * 25,
-        Math.random() < 0.5 ? [0xffe8a8, 0xffaa52, 0x62f0ec] : [0xffd8ec, 0xff9268, 0xffeeb8]);
+    if (act === 5) {
+      camera.position.set(Math.sin(t * 0.16) * 2.5, 2.5, 58);
+      camera.lookAt(0, 8, -56);
+      skyDomeMat.uniforms.uTop.value.lerpColors(new THREE.Color(0x0a1322), new THREE.Color(0x101826), dawn);
+      skyDomeMat.uniforms.uMid.value.lerpColors(new THREE.Color(0x262638), new THREE.Color(0x4c3042), dawn);
+      skyDomeMat.uniforms.uHor.value.lerpColors(new THREE.Color(0x523c48), new THREE.Color(0xc47e5a), dawn);
+      skyDomeMat.uniforms.uSunGlow.value = 0.18 + dawn * 0.34;
+      skyDomeMat.uniforms.uCloudAmt.value = 0.36;
+      skyDomeMat.uniforms.uSunPos.value.set(0, -14 + dawn * 12, -298);
+      lakeMat.uniforms.uBase.value.setHex(0x122230);
+      lakeMat.uniforms.uRefl.value.setHex(0x3f435a);
+      lakeMat.uniforms.uPathCol.value.setHex(0xffc878);
+      lakeMat.uniforms.uPathStr.value = 0.42 + dawn * 0.58;
+      lakeMat.uniforms.uPathX.value = 0;
+      mtnFar.mat.color.setHex(0x2e2230); mtnNear.mat.color.setHex(0x1e1622);
+      lanternLight.intensity = 18;
+      hemiLight.color.setHex(0xffc8a4); hemiLight.groundColor.setHex(0x241e28); hemiLight.intensity = 1.0;
+      keyLight.color.setHex(0xffd89c); keyLight.position.set(0, 14, -90); keyLight.intensity = 1.8;
+      rimLight.color.setHex(0xffe0b2); rimLight.intensity = 1.2;
+
+      if (fwHead === 0 && t > 44.0) {
+        burstFirework(-46, 28, -72, [0xffe8a8, 0xffaa52, 0x62f0ec]);
+        burstFirework(52, 24, -76, [0xffd8ec, 0xff9268, 0xffeeb8]);
+        burstFirework(57, 30, -56, [0xfff4c8, 0xffcc72]);
+        lastFwT = t;
+      } else if (t - lastFwT > 1.75) {
+        lastFwT = t;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        burstFirework(side * (36 + Math.random() * 24), 16 + Math.random() * 24, -68 - Math.random() * 25,
+          Math.random() < 0.5 ? [0xffe8a8, 0xffaa52, 0x62f0ec] : [0xffd8ec, 0xff9268, 0xffeeb8]);
+      }
+      metLines.position.x = (t * 8) % 24 - 12;
+      metLines.position.y = -((t * 12) % 20) + 10;
     }
-    metLines.position.x = (t * 8) % 24 - 12;
-    metLines.position.y = -((t * 12) % 20) + 10;
   }
 
   // Update sky dome clock for cloud drift

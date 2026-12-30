@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#030712" />
 <meta name="format-detection" content="telephone=no" />
-<title>音乐活体微型剧场 · 雪夜故宫浮空岛</title>
+<title>音乐活体剧场 · 1:1 故宫紫禁城浮空岛</title>
 <style>
   :root {
     --safe-top: env(safe-area-inset-top, 0px);
@@ -149,8 +149,8 @@
 
 <div id="loader">
   <div class="loader-ring"></div>
-  <div id="loaderTitle">正在唤醒雪夜故宫浮空岛</div>
-  <div id="loaderSub">载入 Blender 5.3 微缩宫城 + 极光声波引擎…</div>
+  <div id="loaderTitle">正在唤醒 1:1 紫禁城浮空音乐剧场</div>
+  <div id="loaderSub">载入 1:1 完整故宫 Blender 建模 + 极光声波引擎…</div>
 </div>
 
 <div class="top-bar">
@@ -172,8 +172,8 @@
 
 <div class="info-badge">
   <div class="info-kicker">AUDIO-REACTIVE THEATER · MODE 03</div>
-  <div class="info-name">雪夜紫禁 · 浮空音乐剧场</div>
-  <div class="info-stats" id="infoStats">实时 FFT 声波环 · 极光螺旋 · 动态雪夜宫城</div>
+  <div class="info-name">故宫博物院 · 1:1 紫禁城音乐剧场</div>
+  <div class="info-stats" id="infoStats">1:1 完整紫禁城 · 实时 FFT 声波环 · 极光螺旋</div>
 </div>
 
 <div id="toast"></div>
@@ -191,6 +191,7 @@
     <button class="btn" data-mood="sunset">🌅 落日余晖</button>
     <button class="btn" data-mood="moon">🌙 蓝调初雪</button>
     <button class="btn active" id="autoSpinBtn">🔄 缓缓巡航</button>
+    <button class="btn" id="focusBtn">🔍 太和殿近景</button>
     <button class="btn gold" id="saveShotBtn">📷 存壁纸</button>
   </div>
 </div>
@@ -245,14 +246,14 @@ scene.environmentIntensity = 0.65;
 const aspect0 = window.innerWidth / Math.max(1, window.innerHeight);
 const pBoost = aspect0 < 0.85 ? Math.min(2.0, (0.95 / Math.max(0.42, aspect0)) * 0.92) : 1.0;
 const camera = new THREE.PerspectiveCamera(42, aspect0, 0.1, 200);
-camera.position.set(8.2 * pBoost, 5.2 * Math.max(1.0, pBoost * 0.85), 11.4 * pBoost);
+camera.position.set(6.8 * pBoost, 4.9 * Math.max(1.0, pBoost * 0.85), 9.6 * pBoost);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.target.set(0, 0.4, 0);
-controls.minDistance = 5.5;
-controls.maxDistance = 30.0;
+controls.target.set(0, 0.35, 0);
+controls.minDistance = 1.6;
+controls.maxDistance = 26.0;
 controls.maxPolarAngle = Math.PI * 0.62;
 controls.update();
 
@@ -341,44 +342,89 @@ const freqTexData = new Uint8Array(FREQ_BINS * 4);
 const freqTex = new THREE.DataTexture(freqTexData, FREQ_BINS, 1, THREE.RGBAFormat);
 freqTex.needsUpdate = true;
 
-/* ==================== Hero Island Group ==================== */
+/* ==================== Hero 1:1 Forbidden City Floating Island ==================== */
 const islandGroup = new THREE.Group();
 scene.add(islandGroup);
 const windowMats = [];
 const lanternMats = [];
+const goldRoofMats = [];
+
+// Sculpted floating obsidian/gold-rimmed circular island pedestal framing the 1:1 Forbidden City!
+{
+  const baseGeo = new THREE.CylinderGeometry(5.55, 5.05, 0.34, 72);
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.80, metalness: 0.12, envMapIntensity: 0.18 });
+  const baseDisk = new THREE.Mesh(baseGeo, baseMat);
+  baseDisk.position.y = -0.22;
+  baseDisk.receiveShadow = true;
+  islandGroup.add(baseDisk);
+  const underGeo = new THREE.ConeGeometry(5.05, 1.48, 64);
+  underGeo.rotateX(Math.PI);
+  const underRock = new THREE.Mesh(underGeo, new THREE.MeshStandardMaterial({ color: 0x080d18, roughness: 0.85, metalness: 0.15 }));
+  underRock.position.y = -1.12;
+  islandGroup.add(underRock);
+  const rimRing = new THREE.Mesh(
+    new THREE.TorusGeometry(5.52, 0.045, 12, 96),
+    new THREE.MeshBasicMaterial({ color: 0xffd26e, transparent: true, opacity: 0.78 })
+  );
+  rimRing.rotation.x = Math.PI / 2; rimRing.position.y = -0.04;
+  islandGroup.add(rimRing);
+}
 
 const loader = new GLTFLoader();
-loader.load('./assets/theater_forbidden_island.glb?v=2', gltf => {
+loader.load('./landmarks/forbidden.glb?v=20261230v6', gltf => {
   const root = gltf.scene;
+  // Scale exact 1:1 Forbidden City (raw X:[-455..455], Z:[-696..586]) comfortably inside r=5.52 island with clean margin!
+  const FC_SCALE = 0.0061;
+  root.scale.setScalar(FC_SCALE);
+  root.position.set(0, 0.025, 55 * FC_SCALE);
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const nm = (o.material.name || '').toLowerCase();
-    o.castShadow = !nm.includes('frozenmoat');
+    o.castShadow = !nm.includes('moat') && !nm.includes('ground') && !nm.includes('grass') && !nm.includes('road');
     o.receiveShadow = true;
-    if (nm.includes('frozenmoat')) {
+    if (nm.includes('water_moat')) {
       o.material = new THREE.MeshPhysicalMaterial({
-        color: 0x071528, metalness: 0.32, roughness: 0.06,
-        clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.5
+        color: 0x071e32, metalness: 0.35, roughness: 0.08,
+        clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.3
       });
-    } else if (nm.includes('warmwindow')) {
-      o.material = new THREE.MeshStandardMaterial({
-        color: 0xffcb72, emissive: 0xff9a28, emissiveIntensity: 1.55, roughness: 0.35
-      });
-      windowMats.push(o.material);
-    } else if (nm.includes('lantern')) {
-      o.material = new THREE.MeshStandardMaterial({
-        color: 0xffe08c, emissive: 0xffae34, emissiveIntensity: 1.9, roughness: 0.25
-      });
+    } else if (nm.includes('glazedtile_gold') || nm.includes('goldroof')) {
+      // Preserve authentic vibrant imperial yellow glaze albedo (layer ONLY ribbed normalMap!)
+      const origCol = o.material.color ? o.material.color.clone() : new THREE.Color(0xffd24c);
+      const origMap = o.material.map || null;
+      enhancePalaceMaterial(o.material, PALACE_PBR);
+      o.material.color.copy(origCol);
+      o.material.map = origMap;
+      o.material.roughness = 0.28;
+      o.material.metalness = 0.16;
+      o.material.emissive = new THREE.Color(0xffaa28);
+      o.material.emissiveIntensity = 0.18;
+      goldRoofMats.push(o.material);
+    } else if (nm.includes('stone_paving') || nm.includes('blue_brick')) {
+      if (o.material.color) o.material.color.multiplyScalar(0.24);
+      o.material.roughness = 0.94;
+      o.material.envMapIntensity = 0.06;
+    } else if (nm.includes('gold_metal')) {
+      o.material.emissive = new THREE.Color(0xffbe48);
+      o.material.emissiveIntensity = 0.65;
       lanternMats.push(o.material);
     } else {
       enhancePalaceMaterial(o.material, PALACE_PBR);
+      if (nm.includes('ctx_grass') || nm.includes('ctx_road') || nm.includes('garden_grass')) {
+        if (o.material.color) o.material.color.multiplyScalar(0.55);
+        o.material.envMapIntensity = 0.14;
+      }
+      if (nm.includes('vermilion') || nm.includes('red_palace')) {
+        o.material.emissive = new THREE.Color(0x6e180c);
+        o.material.emissiveIntensity = 0.14;
+        windowMats.push(o.material);
+      }
     }
   });
   islandGroup.add(root);
   document.getElementById('loader').classList.add('hide');
 }, undefined, err => {
   console.error(err);
-  document.getElementById('loaderSub').textContent = '浮空岛模型加载失败，请刷新重试';
+  document.getElementById('loaderSub').textContent = '1:1 故宫模型加载失败，请刷新重试';
 });
 
 /* ==================== Concentric Golden Soundwave Ripples ==================== */
@@ -392,7 +438,7 @@ const waveUniforms = {
   uColAlt: { value: new THREE.Color(0x4df5c8) },
 };
 for (let k = 0; k < 7; k++) {
-  const rad = 5.25 + k * 0.38;
+  const rad = 5.68 + k * 0.36;
   const pts = [];
   const segs = 160;
   for (let i = 0; i <= segs; i++) {
@@ -513,8 +559,8 @@ function buildAuroraRibbon(turns, startR, endR, baseH, maxH, heightBand, phase) 
   });
   return new THREE.Mesh(geo, mat);
 }
-auroraGroup.add(buildAuroraRibbon(1.65, 5.1, 1.4, 0.85, 3.8, 1.55, 0.2));
-auroraGroup.add(buildAuroraRibbon(1.45, 5.5, 2.0, 1.15, 4.4, 1.35, 3.3));
+auroraGroup.add(buildAuroraRibbon(1.65, 5.5, 1.8, 0.85, 3.8, 1.55, 0.2));
+auroraGroup.add(buildAuroraRibbon(1.45, 5.9, 2.3, 1.15, 4.4, 1.35, 3.3));
 
 /* ==================== Weather Particles: Snow / Sakura / Sky Lanterns ==================== */
 let weatherMode = 'snow';
@@ -605,6 +651,25 @@ document.getElementById('waveToggleBtn').addEventListener('click', e => {
 });
 document.getElementById('autoSpinBtn').addEventListener('click', e => {
   autoSpin = !autoSpin; e.currentTarget.classList.toggle('active', autoSpin);
+});
+let isCloseFC = false;
+document.getElementById('focusBtn').addEventListener('click', e => {
+  isCloseFC = !isCloseFC;
+  if (isCloseFC) {
+    autoSpin = false;
+    document.getElementById('autoSpinBtn').classList.remove('active');
+    islandGroup.rotation.y = 0;
+    controls.target.set(0, 0.14, 0.98);
+    camera.position.set(0.92, 0.64, 2.15);
+    e.currentTarget.textContent = '🏯 紫禁城全景';
+    showToast('已拉近至 1:1 太和殿重檐庑殿顶');
+  } else {
+    controls.target.set(0, 0.35, 0);
+    camera.position.set(6.8 * pBoost, 4.9 * Math.max(1.0, pBoost * 0.85), 9.6 * pBoost);
+    e.currentTarget.textContent = '🔍 太和殿近景';
+    showToast('已回到 1:1 紫禁城全景');
+  }
+  controls.update();
 });
 document.getElementById('hideHudBtn').addEventListener('click', () => document.body.classList.toggle('hud-hidden'));
 document.getElementById('saveShotBtn').addEventListener('click', () => {
@@ -742,8 +807,9 @@ function animate() {
   islandGroup.position.y = Math.sin(t * 0.85) * 0.18;
   if (autoSpin) islandGroup.rotation.y += dt * 0.11;
   palaceWarmGlow.intensity = 7.5 + mid * 9.0 + Math.sin(t * 2.4) * 1.0;
-  windowMats.forEach(m => { m.emissiveIntensity = 1.2 + mid * 1.1; });
-  lanternMats.forEach(m => { m.emissiveIntensity = 1.6 + bass * 1.2; });
+  windowMats.forEach(m => { m.emissiveIntensity = 0.10 + mid * 0.28; });
+  lanternMats.forEach(m => { m.emissiveIntensity = 0.45 + bass * 0.95; });
+  goldRoofMats.forEach(m => { m.emissiveIntensity = 0.14 + bass * 0.26; });
 
   // Weather update
   if (weatherPoints.visible) {

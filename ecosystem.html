@@ -211,13 +211,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+// Custom HDR-style night palace PMREM loaded from fusion-pbr.js
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
-import { createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js';
+import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js';
 mountFusionNav('ecosystem');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -271,14 +271,15 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.94;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x040814);
 scene.fog = new THREE.FogExp2(0x050a18, 0.0024);
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.28;
+scene.environment = createCinemaEnvironment(renderer, 'night_palace');
+scene.environmentIntensity = 0.52;
 
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 1400);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -329,14 +330,19 @@ const softDotTex = (() => {
   return new THREE.CanvasTexture(c);
 })();
 
-/* ==================== Subtle Night Moonlight + Swarm Bounce Lights! ==================== */
-const hemi = new THREE.HemisphereLight(0x6e96dc, 0x261a14, 0.36);
+/* ==================== Subtle Night Moonlight + Warm Architectural Key! ==================== */
+const hemi = new THREE.HemisphereLight(0x8ab0ea, 0x382820, 0.78);
 scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xaecbff, 0.92);
-moon.position.set(-90, 110, 70);
+const moon = new THREE.DirectionalLight(0xd4e4ff, 1.15);
+moon.position.set(-90, 105, 85);
+moon.castShadow = true;
+moon.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+moon.shadow.camera.near = 20; moon.shadow.camera.far = 360;
+moon.shadow.camera.left = -95; moon.shadow.camera.right = 95; moon.shadow.camera.top = 95; moon.shadow.camera.bottom = -95;
+moon.shadow.bias = -0.0005;
 scene.add(moon);
-const rim = new THREE.DirectionalLight(0xffd092, 0.35);
-rim.position.set(110, 48, -90);
+const rim = new THREE.DirectionalLight(0xffe0a8, 1.65);
+rim.position.set(-15, 78, 175); // Front-high golden architectural key — ZERO back-glare hotspot!
 scene.add(rim);
 
 // 3 REAL moving bounce PointLights riding straight inside the glowing swarm!
@@ -391,8 +397,8 @@ function loadArch(key) {
       const mat = obj.material.clone();
       const mn = (mat.name || '').toLowerCase();
       enhancePalaceMaterial(mat, PALACE_PBR);
-      if (mn.includes('white_marble') || mn.includes('snow')) { mat.color.multiplyScalar(0.66); mat.roughness = 0.78; }
-      archGroup.add(new THREE.Mesh(geo, mat));
+      // full V3 PBR maps & roughness handled cleanly by enhancePalaceMaterial
+      const mm = new THREE.Mesh(geo, mat); mm.castShadow = true; mm.receiveShadow = true; archGroup.add(mm);
     });
     scene.add(archGroup);
 

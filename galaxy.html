@@ -213,7 +213,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createCinemaEnvironment } from './fusion-pbr.js';
 import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js';
 mountFusionNav('galaxy');
 
@@ -224,7 +224,7 @@ const GALAXY_STARS = IS_MOBILE ? 30000 : 60000;
 const NODES = [
   { id: 'eiffel',    label: '🗼 埃菲尔', title: '巴黎 · 埃菲尔铁塔', desc: '1:1 熟铁桁架水晶微缩馆，可进入时空门或实景漫游。', url: './landmarks/eiffel.glb', targetUrl: 'quantum.html', pos: [-9.6, 1.2, 8.2], r: 3.0, fit: 4.3, tint: 0xffd288, hideDistrict: true },
   { id: 'island',    label: '🏯 雪夜故宫', title: '雪夜紫禁 · 浮空宫城', desc: 'Blender 雪夜紫禁浮空岛，点击进入音乐活体剧场。', url: './assets/theater_forbidden_island.glb?v=2', targetUrl: 'theater.html', pos: [0.0, 1.6, 1.0], r: 3.3, fit: 4.7, tint: 0x8ef2ff },
-  { id: 'heart',     label: '💗 玫瑰心', title: '水晶黑曜石 · 玫瑰心脏', desc: '24K 金脉琉璃雕塑，点击进入星尘作画沙盘。', url: './assets/stardust_heart_rose.glb?v=2', targetUrl: 'stardust.html', pos: [8.8, 2.0, -5.0], r: 2.6, fit: 3.7, tint: 0xffa0cc },
+  { id: 'heart',     label: '💗 玫瑰心', title: '水晶黑曜石 · 玫瑰心脏', desc: '24K 金脉琉璃雕塑，点击进入星尘作画沙盘。', url: './assets/stardust_heart_rose.glb?v=3', targetUrl: 'stardust.html', pos: [8.8, 2.0, -5.0], r: 2.6, fit: 3.7, tint: 0xffa0cc },
   { id: 'ferris',    label: '🎡 摩天轮', title: '伦敦眼 · 3D 相册馆', desc: '旋转摩天轮纪念相册场景，挂载你的专属回忆。', url: './assets/album_ferris_wheel.glb', targetUrl: 'index.html', pos: [12.0, 1.0, 4.2], r: 2.8, fit: 4.1, tint: 0xe6c8ff },
   { id: 'lotus',     label: '🪷 琉璃莲', title: '琉璃星环 · 三重莲台', desc: '36 片双曲冰蓝莲瓣与星轨金环，点击进入塑像馆。', url: './assets/stardust_lotus_orb.glb', targetUrl: 'stardust.html', pos: [-11.8, 0.4, -3.2], r: 2.6, fit: 3.5, tint: 0x9ee8ff },
   { id: 'butterfly', label: '🦋 灵蝶', title: '幻彩琉璃 · 金脉灵蝶', desc: '点击进入太和殿夜间灵蝶涌动生态灵境。', url: './assets/stardust_butterfly_prism.glb', targetUrl: 'ecosystem.html', pos: [4.2, 0.6, 9.8], r: 2.3, fit: 3.2, tint: 0xffe49c },
@@ -244,9 +244,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03040c);
 scene.fog = new THREE.FogExp2(0x03040c, 0.0042);
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.72;
+scene.environment = createCinemaEnvironment(renderer, 'luxury_glass');
+scene.environmentIntensity = 1.05;
 
 const aspect0 = window.innerWidth / Math.max(1, window.innerHeight);
 const pBoost = aspect0 < 0.85 ? Math.min(1.65, (0.95 / Math.max(0.42, aspect0)) * 0.82) : 1.0;

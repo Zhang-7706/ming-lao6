@@ -225,9 +225,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+// Custom HDR-style sunset PMREM loaded from fusion-pbr.js
 import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
-import { createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js';
+import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js';
 mountFusionNav('portal');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -292,6 +292,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.04;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 // Inner Portal World RenderTarget (crisp real-time 3D scene behind the portal window!)
 const portalRT = new THREE.WebGLRenderTarget(
@@ -544,9 +546,8 @@ portalGroup.add(new THREE.Points(sparkGeo, sparkMat));
 /* ==================== INNER SCENE: Real Live 3D Destination World ==================== */
 const innerScene = new THREE.Scene();
 innerScene.fog = new THREE.FogExp2(0xffc694, 0.0020);
-const pmrem = new THREE.PMREMGenerator(renderer);
-innerScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-innerScene.environmentIntensity = 0.36;
+innerScene.environment = createCinemaEnvironment(renderer, 'golden_sunset');
+innerScene.environmentIntensity = 0.65;
 
 const innerCam = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.2, 1200);
 
@@ -576,13 +577,18 @@ const skyDome = new THREE.Mesh(
 );
 innerScene.add(skyDome);
 
-const innerHemi = new THREE.HemisphereLight(TOD.sunset.hemiSky, TOD.sunset.hemiGnd, 0.56);
+const innerHemi = new THREE.HemisphereLight(TOD.sunset.hemiSky, TOD.sunset.hemiGnd, 1.15);
 innerScene.add(innerHemi);
-const innerSun = new THREE.DirectionalLight(TOD.sunset.sunCol, TOD.sunset.sunInt);
+const innerSun = new THREE.DirectionalLight(TOD.sunset.sunCol, 1.85);
 innerSun.position.set(120, 68, -140);
+innerSun.castShadow = true;
+innerSun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+innerSun.shadow.camera.near = 20; innerSun.shadow.camera.far = 420;
+innerSun.shadow.camera.left = -160; innerSun.shadow.camera.right = 160; innerSun.shadow.camera.top = 160; innerSun.shadow.camera.bottom = -160;
+innerSun.shadow.bias = -0.0006;
 innerScene.add(innerSun);
-const innerFill = new THREE.DirectionalLight(0xffdcb0, 0.42);
-innerFill.position.set(-90, 50, 140);
+const innerFill = new THREE.DirectionalLight(0xffd8a2, 1.55);
+innerFill.position.set(-75, 78, 175);
 innerScene.add(innerFill);
 
 const loader = new GLTFLoader();
@@ -609,7 +615,7 @@ function loadWorld(key, quiet = false) {
       if (o.isMesh && o.material && o.material.color) {
         const mn = (o.material.name || '').toLowerCase();
         enhancePalaceMaterial(o.material, PALACE_PBR);
-        if (mn.includes('white_marble') || mn.includes('snow')) o.material.color.multiplyScalar(0.76);
+        o.castShadow = true; o.receiveShadow = true;
       }
     });
     innerScene.add(innerModel);

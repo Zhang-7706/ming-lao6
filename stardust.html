@@ -235,7 +235,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createCinemaEnvironment } from './fusion-pbr.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -258,7 +258,7 @@ let curPal = PALETTES.goldrose;
 const SCULPTURES = {
   heart_rose: {
     name: '水晶黑曜石 · 玫瑰心脏',
-    url: './assets/stardust_heart_rose.glb?v=2',
+    url: './assets/stardust_heart_rose.glb?v=3',
     scale: 1.0,
     camPos: [0.6, 0.35, 5.1],
     target: [0, 0.08, 0],
@@ -295,9 +295,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03050d);
 scene.fog = new THREE.FogExp2(0x03050d, 0.032);
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.54;
+scene.environment = createCinemaEnvironment(renderer, 'luxury_glass');
+scene.environmentIntensity = 0.95;
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
 const controls = new OrbitControls(camera, renderer.domElement);

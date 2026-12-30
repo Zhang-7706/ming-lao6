@@ -314,13 +314,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+// Custom HDR-style cinema PMREM loaded from fusion-pbr.js
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js';
-import { createPalacePBRSet, enhancePalaceMaterial } from './fusion-pbr.js';
+import { createPalacePBRSet, enhancePalaceMaterial, createCinemaEnvironment } from './fusion-pbr.js';
 mountFusionNav('quantum');
 const PALACE_PBR = createPalacePBRSet();
 
@@ -409,16 +409,15 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.90;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = !IS_MOBILE;
+renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030610);
 scene.fog = new THREE.FogExp2(0x030610, 0.0011);
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.26;
+scene.environment = createCinemaEnvironment(renderer, 'night_palace');
+scene.environmentIntensity = 0.55;
 
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 1800);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -439,14 +438,15 @@ composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 /* ==================== Cinematic Lighting ==================== */
-const hemi = new THREE.HemisphereLight(0x7caaff, 0x261a12, 0.30);
+const hemi = new THREE.HemisphereLight(0x8cb6f8, 0x3b2c20, 0.65);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffd292, 1.38);
+const sun = new THREE.DirectionalLight(0xffdc9e, 2.15);
 sun.position.set(110, 125, 145);
-if (!IS_MOBILE) {
+if (true) {
+  const ssz = IS_MOBILE ? 1024 : 2048;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(ssz, ssz);
   sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
   sun.shadow.camera.left = -120; sun.shadow.camera.right = 120;
   sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
@@ -969,8 +969,8 @@ function loadMonument(key) {
       const isBaseAnchor = (cls.layer === 0);
       const patchedMat = patchMaterialForQuantum(mesh.material, !isBaseAnchor);
       const cloned = new THREE.Mesh(geo, patchedMat);
-      cloned.castShadow = !IS_MOBILE;
-      cloned.receiveShadow = !IS_MOBILE;
+      cloned.castShadow = true;
+      cloned.receiveShadow = true;
       monGroup.add(cloned);
 
       const dx = center.x - px, dz = center.z - pz;

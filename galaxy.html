@@ -86,19 +86,28 @@
 
   /* Focused Sphere Action Card */
   #focusCard {
-    position: fixed; right: calc(16px + var(--safe-right)); bottom: calc(118px + var(--safe-bottom));
-    z-index: 25; width: min(290px, calc(100vw - 32px));
+    position: fixed; right: calc(16px + var(--safe-right)); bottom: calc(122px + var(--safe-bottom));
+    z-index: 30; width: min(312px, calc(100vw - 28px));
     padding: 13px 15px; border-radius: 16px;
-    background: rgba(10, 12, 26, 0.86); border: 1px solid rgba(255, 220, 156, 0.45);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.56);
-    opacity: 0; visibility: hidden; transform: translateY(10px);
-    transition: all 0.25s ease;
+    background: rgba(10, 12, 26, 0.90); border: 1px solid rgba(255, 220, 156, 0.48);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.62);
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px);
+    transition: all 0.24s ease;
   }
-  #focusCard.show { opacity: 1; visibility: visible; transform: translateY(0); }
-  #focusTitle { font-size: 15px; font-weight: 700; color: #fff5df; }
+  #focusCard.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+  #focusTitle { font-size: 14.5px; font-weight: 700; color: #fff5df; word-break: break-all; }
   #focusDesc { font-size: 11.5px; color: rgba(224, 220, 240, 0.84); margin: 5px 0 10px; line-height: 1.45; }
-  .focus-actions { display: flex; gap: 7px; }
+  .focus-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  #photoLightbox {
+    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    background: rgba(3, 4, 12, 0.90); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 18px;
+  }
+  #photoLightbox.open { display: flex; }
+  #lbImg { max-width: min(92vw, 960px); max-height: calc(100dvh - 150px); border-radius: 14px; border: 1px solid rgba(255,224,158,0.45); box-shadow: 0 20px 60px rgba(0,0,0,0.75); object-fit: contain; background: #0b0e1c; }
+  #lbCaption { font-size: 13px; color: #fff2d6; font-weight: 600; text-align: center; }
+  .lb-bar { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 
   .dock {
     position: fixed; left: 50%; transform: translateX(-50%);
@@ -139,7 +148,7 @@
     .info-stats { font-size: 9.8px; }
     .dock { padding: 9px 10px; border-radius: 16px; gap: 7px; }
     .dock-row { justify-content: flex-start; }
-    #focusCard { right: 50%; transform: translate(50%, 10px); bottom: calc(120px + var(--safe-bottom)); }
+    #focusCard { right: 50%; transform: translate(50%, 10px); bottom: calc(188px + var(--safe-bottom)); width: min(320px, calc(100vw - 24px)); }
     #focusCard.show { transform: translate(50%, 0); }
     #musicName { display: none; }
   }
@@ -180,8 +189,20 @@
   <div id="focusTitle"></div>
   <div id="focusDesc"></div>
   <div class="focus-actions">
+    <button class="btn" id="prevPhotoBtn" style="display:none;">‹ 上一张</button>
+    <button class="btn" id="nextPhotoBtn" style="display:none;">下一张 ›</button>
     <button class="btn active" id="enterNodeBtn">🚀 进入实景</button>
     <button class="btn" id="resetViewBtn">↺ 返回星海</button>
+  </div>
+</div>
+
+<div id="photoLightbox">
+  <img id="lbImg" alt="记忆照片高清预览" />
+  <div id="lbCaption"></div>
+  <div class="lb-bar">
+    <button class="btn" id="lbPrevBtn">‹ 上一张</button>
+    <button class="btn" id="lbNextBtn">下一张 ›</button>
+    <button class="btn gold" id="lbCloseBtn">✕ 关闭预览</button>
   </div>
 </div>
 
@@ -190,10 +211,11 @@
 <div class="dock">
   <div class="dock-row" id="nodeRow"></div>
   <div class="dock-row">
-    <label class="btn gold" for="photoInput" id="photoUploadLabel">📸 挂载记忆照片（无上限）</button>
-    <button class="btn active" id="autoOrbitBtn">🔄 星河巡航</button>
-    <button class="btn" id="overviewBtn">🌌 全览星图</button>
-    <button class="btn" id="saveShotBtn">📷 存壁纸</button>
+    <label class="btn gold" for="photoInput" id="photoUploadLabel">📸 挂载记忆照片</label>
+    <button class="btn" id="browsePhotoBtn" type="button">🖼️ 浏览照片 (9)</button>
+    <button class="btn active" id="autoOrbitBtn" type="button">🔄 星河巡航</button>
+    <button class="btn" id="overviewBtn" type="button">🌌 全览星图</button>
+    <button class="btn" id="saveShotBtn" type="button">📷 存壁纸</button>
   </div>
 </div>
 
@@ -464,11 +486,16 @@ NODES.forEach(cfg => {
   holder.add(inner);
   sphereObjects.push({ cfg, holder, inner, halo, phase: Math.random() * 6.283 });
 
-  // Quick-jump chip button
+  // Quick-jump chip button (always stays responsive even after uploading photos!)
   const btn = document.createElement('button');
   btn.className = 'btn';
+  btn.type = 'button';
+  btn.dataset.nodeId = cfg.id;
   btn.textContent = cfg.label;
-  btn.addEventListener('click', () => focusNode(cfg));
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    focusNode(cfg);
+  });
   nodeRow.appendChild(btn);
 
   // Stream GLB lazily so galaxy renders instantaneously on frame 1!
@@ -547,38 +574,60 @@ const polaroids = [];
 let uploadedPhotoCount = 0;
 
 function layoutPolaroidSlot(mesh, idx) {
-  // Golden-angle phyllotaxis spiral rings expand smoothly with ZERO cap & ZERO overlap!
-  if (idx < 9) {
-    const ang = (idx / 9) * Math.PI * 2 + 0.35;
-    const r = 6.8 + (idx % 3) * 4.4;
-    const y = -0.6 + (idx % 3) * 1.4;
-    mesh.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-    mesh.rotation.set((Math.random() - 0.5) * 0.22, -ang + Math.PI / 2, (Math.random() - 0.5) * 0.18);
-    return y;
+  // Golden-angle phyllotaxis spiral rings kept cleanly OUTSIDE monument crystal bubbles (ZERO clipping!)
+  const ang = idx < 9 ? ((idx / 9) * Math.PI * 2 + 0.35) : ((idx - 9) * 2.3999632 + 0.55);
+  let r = idx < 9 ? (15.4 + (idx % 3) * 2.0) : (16.5 + Math.sqrt(idx - 8) * 2.55);
+  const y = idx < 9 ? (0.4 + ((idx % 3) - 1) * 1.65) : (-1.0 + (((idx - 9) % 5) - 2) * 1.35);
+  let px = Math.cos(ang) * r, pz = Math.sin(ang) * r;
+  // Extra safety push away from any crystal sphere bubble
+  for (const n of NODES) {
+    const dx = px - n.pos[0], dz = pz - n.pos[2];
+    const d = Math.hypot(dx, dz), minD = n.r + 2.8;
+    if (d < minD) {
+      const k = (minD + 0.8) / Math.max(0.1, d);
+      px = n.pos[0] + dx * k;
+      pz = n.pos[2] + dz * k;
+    }
   }
-  const ex = idx - 9;
-  const ang = ex * 2.3999632 + 0.55; // golden angle (137.508 deg)
-  const r = 10.6 + Math.sqrt(ex + 1) * 2.45;
-  const y = -1.6 + ((ex % 5) - 2) * 1.15;
-  mesh.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-  mesh.rotation.set((Math.random() - 0.5) * 0.20, -ang + Math.PI / 2, (Math.random() - 0.5) * 0.16);
+  mesh.position.set(px, y, pz);
+  mesh.lookAt(px * 2, y, pz * 2); // local +Z front face ALWAYS points cleanly outward!
+  mesh.rotateX((Math.random() - 0.5) * 0.14);
+  mesh.rotateZ((Math.random() - 0.5) * 0.12);
   return y;
 }
 
-function addPolaroidSlot(tex) {
+function addPolaroidSlot(tex, meta) {
   const idx = polaroids.length;
-  const mat = new THREE.MeshBasicMaterial({ map: tex || makeDefaultPolaroidTex(idx), side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+  const defTex = tex || makeDefaultPolaroidTex(idx);
+  const mat = new THREE.MeshBasicMaterial({ map: defTex, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
   polaroidMats.push(mat);
   const m = new THREE.Mesh(polaroidGeo, mat);
+  m.userData.polaroidIdx = idx;
   const baseY = layoutPolaroidSlot(m, idx);
   polaroidGroup.add(m);
-  polaroids.push({ mesh: m, baseY, phase: Math.random() * 6.283 });
+  clickableMeshes.push(m);
+  const entry = {
+    mesh: m,
+    baseY,
+    phase: Math.random() * 6.283,
+    idx,
+    uploaded: false,
+    title: (meta && meta.title) || `MEMORY #${String(idx + 1).padStart(2, '0')}`,
+    previewUrl: null,
+  };
+  polaroids.push(entry);
   return idx;
 }
 
 for (let i = 0; i < 9; i++) addPolaroidSlot(null);
 
 const photoUploadLabel = document.getElementById('photoUploadLabel');
+const browsePhotoBtn = document.getElementById('browsePhotoBtn');
+function syncPhotoButtons() {
+  if (photoUploadLabel) photoUploadLabel.textContent = uploadedPhotoCount > 0 ? `📸 追加照片 (${uploadedPhotoCount})` : '📸 挂载记忆照片';
+  if (browsePhotoBtn) browsePhotoBtn.textContent = `🖼️ 浏览照片 (${uploadedPhotoCount > 0 ? uploadedPhotoCount : polaroids.length})`;
+}
+
 document.getElementById('photoInput').addEventListener('change', e => {
   const files = Array.from(e.target.files || []); e.target.value = '';
   if (!files.length) return;
@@ -586,52 +635,107 @@ document.getElementById('photoInput').addEventListener('change', e => {
   uploadedPhotoCount += files.length;
   files.forEach((file, offset) => {
     const slotIdx = startSlot + offset;
+    const labelTitle = (file.name || `记忆照片 ${slotIdx + 1}`).replace(/\.[^/.]+$/, '').slice(0, 24);
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 304;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#faf6f0'; ctx.fillRect(0, 0, 256, 304);
-      const scale = Math.max(224 / img.width, 218 / img.height);
-      const sw = img.width * scale, sh = img.height * scale;
-      ctx.save(); ctx.beginPath(); ctx.rect(16, 16, 224, 218); ctx.clip();
-      ctx.drawImage(img, 16 + (224 - sw) / 2, 16 + (218 - sh) / 2, sw, sh);
-      ctx.restore();
-      ctx.fillStyle = '#4a4350'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(file.name.replace(/\.[^/.]+$/, '').slice(0, 14), 128, 272);
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-      while (polaroidMats.length <= slotIdx) addPolaroidSlot(null);
-      polaroidMats[slotIdx].map?.dispose();
-      polaroidMats[slotIdx].map = tex;
-      polaroidMats[slotIdx].needsUpdate = true;
-      URL.revokeObjectURL(url);
+      try {
+        // 1. Compact Polaroid card texture (memory-safe even for 100+ unlimited photos!)
+        const c = document.createElement('canvas'); c.width = 256; c.height = 304;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#faf6f0'; ctx.fillRect(0, 0, 256, 304);
+        const scale = Math.max(224 / img.width, 218 / img.height);
+        const sw = img.width * scale, sh = img.height * scale;
+        ctx.save(); ctx.beginPath(); ctx.rect(16, 16, 224, 218); ctx.clip();
+        ctx.drawImage(img, 16 + (224 - sw) / 2, 16 + (218 - sh) / 2, sw, sh);
+        ctx.restore();
+        ctx.fillStyle = '#4a4350'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(labelTitle.slice(0, 14), 128, 272);
+        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+
+        // 2. High-res downscaled lightbox preview (max 1280px JPEG -> razor-sharp & RAM-safe!)
+        const lbMax = 1280;
+        const lbScale = Math.min(1, lbMax / Math.max(img.width, img.height, 1));
+        const lbc = document.createElement('canvas');
+        lbc.width = Math.max(1, Math.round(img.width * lbScale));
+        lbc.height = Math.max(1, Math.round(img.height * lbScale));
+        lbc.getContext('2d').drawImage(img, 0, 0, lbc.width, lbc.height);
+        const previewUrl = lbc.toDataURL('image/jpeg', 0.88);
+
+        while (polaroidMats.length <= slotIdx) addPolaroidSlot(null);
+        polaroidMats[slotIdx].map?.dispose();
+        polaroidMats[slotIdx].map = tex;
+        polaroidMats[slotIdx].needsUpdate = true;
+        polaroids[slotIdx].uploaded = true;
+        polaroids[slotIdx].title = labelTitle;
+        polaroids[slotIdx].previewUrl = previewUrl;
+      } catch (err) {
+        console.warn('photo load error:', err);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      syncPhotoButtons();
     };
     img.onerror = () => URL.revokeObjectURL(url);
     img.src = url;
   });
-  if (photoUploadLabel) photoUploadLabel.textContent = `📸 挂载记忆照片 (${uploadedPhotoCount} 张)`;
-  showToast(`📸 新增 ${files.length} 张 · 当前共 ${uploadedPhotoCount} 张记忆照片已挂入星河（无上限）！`);
+  syncPhotoButtons();
+  showToast(`📸 新增 ${files.length} 张 · 共 ${uploadedPhotoCount} 张照片（可点击照片飞近查看！）`);
 });
 
 /* ==================== Cinematic Focus Fly-In & Interactions ==================== */
 let autoOrbit = true;
 let activeFocus = null;
+let activePhotoIdx = -1;
 let camFly = null;
 const focusCard = document.getElementById('focusCard');
 const focusTitle = document.getElementById('focusTitle');
 const focusDesc = document.getElementById('focusDesc');
+const enterNodeBtn = document.getElementById('enterNodeBtn');
+const prevPhotoBtn = document.getElementById('prevPhotoBtn');
+const nextPhotoBtn = document.getElementById('nextPhotoBtn');
+const photoLightbox = document.getElementById('photoLightbox');
+const lbImg = document.getElementById('lbImg');
+const lbCaption = document.getElementById('lbCaption');
 let toastTimer = null;
 
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function syncNodeChipHighlight(activeId) {
+  document.querySelectorAll('#nodeRow .btn').forEach(b => {
+    b.classList.toggle('active', !!activeId && b.dataset.nodeId === activeId);
+  });
+}
+
+function getPolaroidDataUrl(p) {
+  if (p.previewUrl) return p.previewUrl;
+  const img = polaroidMats[p.idx] && polaroidMats[p.idx].map && polaroidMats[p.idx].map.image;
+  return (img && img.toDataURL) ? img.toDataURL('image/png') : '';
+}
+
+function openLightbox(idx) {
+  const p = polaroids[idx];
+  if (!p) return;
+  const src = getPolaroidDataUrl(p);
+  if (!src) return;
+  activePhotoIdx = idx;
+  lbImg.src = src;
+  const totalLbl = uploadedPhotoCount > 0 ? uploadedPhotoCount : polaroids.length;
+  lbCaption.textContent = `📸 ${p.title} (${idx + 1} / ${totalLbl})`;
+  photoLightbox.classList.add('open');
 }
 
 function focusNode(cfg) {
-  activeFocus = cfg;
+  if (!cfg) return;
+  activeFocus = { type: 'node', cfg };
+  activePhotoIdx = -1;
   autoOrbit = false;
   document.getElementById('autoOrbitBtn').classList.remove('active');
+  syncNodeChipHighlight(cfg.id);
   const wp = new THREE.Vector3();
   const obj = sphereObjects.find(s => s.cfg.id === cfg.id);
   if (obj) obj.holder.getWorldPosition(wp);
@@ -641,20 +745,76 @@ function focusNode(cfg) {
   camFly = { t0: performance.now(), p0: camera.position.clone(), p1: destPos, tgt0: controls.target.clone(), tgt1: wp };
   focusTitle.textContent = cfg.title;
   focusDesc.textContent = cfg.desc;
+  enterNodeBtn.textContent = '🚀 进入实景';
+  prevPhotoBtn.style.display = 'none';
+  nextPhotoBtn.style.display = 'none';
   focusCard.classList.add('show');
+}
+
+function focusPolaroid(idx) {
+  const p = polaroids[idx];
+  if (!p) return;
+  activePhotoIdx = idx;
+  activeFocus = { type: 'photo', idx };
+  autoOrbit = false;
+  document.getElementById('autoOrbitBtn').classList.remove('active');
+  syncNodeChipHighlight(null);
+
+  // Always fly camera squarely to the TRUE FRONT (+Z) face so captions NEVER mirror!
+  const wp = new THREE.Vector3();
+  const wq = new THREE.Quaternion();
+  p.mesh.updateWorldMatrix(true, false);
+  p.mesh.getWorldPosition(wp);
+  p.mesh.getWorldQuaternion(wq);
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(wq).normalize();
+  const destPos = wp.clone().addScaledVector(normal, 5.45).add(new THREE.Vector3(0, 0.20, 0));
+  const tgtPos = wp.clone().add(new THREE.Vector3(0, -0.35, 0));
+
+  camFly = { t0: performance.now(), p0: camera.position.clone(), p1: destPos, tgt0: controls.target.clone(), tgt1: tgtPos };
+  focusTitle.textContent = `📸 ${p.title}`;
+  focusDesc.textContent = p.uploaded
+    ? `个人星系记忆照片 #${idx + 1} / 共 ${uploadedPhotoCount} 张（点击「放大看图」查看高清大图）`
+    : `星河拍立得展位 #${idx + 1} / 共 ${polaroids.length} 张（可点击「挂载记忆照片」替换为你的照片）`;
+  enterNodeBtn.textContent = '🔍 放大看图';
+  prevPhotoBtn.style.display = '';
+  nextPhotoBtn.style.display = '';
+  focusCard.classList.add('show');
+}
+
+function stepPhoto(delta) {
+  const pool = uploadedPhotoCount > 0 ? uploadedPhotoCount : polaroids.length;
+  if (pool <= 0) return;
+  const cur = activePhotoIdx < 0 ? 0 : activePhotoIdx;
+  const next = (cur + delta + pool) % pool;
+  focusPolaroid(next);
+  if (photoLightbox.classList.contains('open')) openLightbox(next);
 }
 
 function resetOverview() {
   activeFocus = null;
+  activePhotoIdx = -1;
+  syncNodeChipHighlight(null);
   focusCard.classList.remove('show');
+  photoLightbox.classList.remove('open');
   camFly = { t0: performance.now(), p0: camera.position.clone(), p1: OVERVIEW_POS.clone(), tgt0: controls.target.clone(), tgt1: OVERVIEW_TGT.clone() };
   autoOrbit = true;
   document.getElementById('autoOrbitBtn').classList.add('active');
 }
 
-document.getElementById('enterNodeBtn').addEventListener('click', () => {
-  if (activeFocus && activeFocus.targetUrl) navigateFusion(activeFocus.targetUrl);
+controls.addEventListener('start', () => { camFly = null; });
+
+enterNodeBtn.addEventListener('click', () => {
+  if (!activeFocus) return;
+  if (activeFocus.type === 'photo') openLightbox(activeFocus.idx);
+  else if (activeFocus.cfg && activeFocus.cfg.targetUrl) navigateFusion(activeFocus.cfg.targetUrl);
 });
+prevPhotoBtn.addEventListener('click', () => stepPhoto(-1));
+nextPhotoBtn.addEventListener('click', () => stepPhoto(1));
+browsePhotoBtn.addEventListener('click', e => { e.stopPropagation(); focusPolaroid(activePhotoIdx >= 0 ? activePhotoIdx : 0); });
+document.getElementById('lbPrevBtn').addEventListener('click', () => stepPhoto(-1));
+document.getElementById('lbNextBtn').addEventListener('click', () => stepPhoto(1));
+document.getElementById('lbCloseBtn').addEventListener('click', () => photoLightbox.classList.remove('open'));
+photoLightbox.addEventListener('click', e => { if (e.target === photoLightbox) photoLightbox.classList.remove('open'); });
 document.getElementById('resetViewBtn').addEventListener('click', resetOverview);
 document.getElementById('overviewBtn').addEventListener('click', resetOverview);
 document.getElementById('autoOrbitBtn').addEventListener('click', e => {
@@ -675,7 +835,11 @@ canvas.addEventListener('pointerup', e => {
   ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(clickableMeshes, false);
-  if (hits.length > 0 && hits[0].object.userData.cfg) focusNode(hits[0].object.userData.cfg);
+  if (hits.length > 0) {
+    const ud = hits[0].object.userData;
+    if (ud.polaroidIdx !== undefined) focusPolaroid(ud.polaroidIdx);
+    else if (ud.cfg) focusNode(ud.cfg);
+  }
 });
 
 /* ==================== Default Looping BGM ==================== */

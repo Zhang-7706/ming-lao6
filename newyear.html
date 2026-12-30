@@ -460,27 +460,81 @@ function buildFiberYearGroup(textStr, paletteHexes, scaleX = 1.0, digitSpacing =
   return { group, lMat, pMat };
 }
 
-// ==================== SHARED CONTOUR-LINE GLOW & SOLID CORE SHADERS ====================
-function makeCoreOccluderMaterial(hex, isWhale = true, auraRef = null) {
+// ==================== SURFACE SAMPLER + V3 PARTICLE WHALE/HAND SHADERS ====================
+function sampleMeshSurface(root, count, seed = 42) {
+  root.updateMatrixWorld(true);
+  const tris = [];
+  let totalArea = 0;
+  const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+  const ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh || (o.name && o.name.includes('Eye'))) return;
+    const g = o.geometry;
+    const pos = g.attributes.position;
+    if (!pos) return;
+    const idx = g.index;
+    const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
+    const mw = o.matrixWorld;
+    for (let i = 0; i < triCount; i++) {
+      const i0 = idx ? idx.getX(i * 3) : i * 3;
+      const i1 = idx ? idx.getX(i * 3 + 1) : i * 3 + 1;
+      const i2 = idx ? idx.getX(i * 3 + 2) : i * 3 + 2;
+      va.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+      vb.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+      vc.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+      ab.subVectors(vb, va); ac.subVectors(vc, va);
+      n.crossVectors(ab, ac);
+      const area = n.length() * 0.5;
+      if (area < 1e-6) continue;
+      n.normalize();
+      totalArea += area;
+      tris.push({ ax: va.x, ay: va.y, az: va.z, bx: vb.x, by: vb.y, bz: vb.z, cx: vc.x, cy: vc.y, cz: vc.z, nx: n.x, ny: n.y, nz: n.z, cdf: totalArea });
+    }
+  });
+  const outPos = new Float32Array(count * 3);
+  const outNrm = new Float32Array(count * 3);
+  const outRnd = new Float32Array(count * 3);
+  let s = seed;
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < count; i++) {
+    const r = rnd() * totalArea;
+    let lo = 0, hi = tris.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (tris[mid].cdf < r) lo = mid + 1; else hi = mid; }
+    const t = tris[lo];
+    let u = rnd(), v = rnd();
+    if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const w = 1 - u - v;
+    const i3 = i * 3;
+    outPos[i3]     = t.ax * w + t.bx * u + t.cx * v;
+    outPos[i3 + 1] = t.ay * w + t.by * u + t.cy * v;
+    outPos[i3 + 2] = t.az * w + t.bz * u + t.cz * v;
+    outNrm[i3]     = t.nx;
+    outNrm[i3 + 1] = t.ny;
+    outNrm[i3 + 2] = t.nz;
+    outRnd[i3]     = rnd();
+    outRnd[i3 + 1] = rnd();
+    outRnd[i3 + 2] = rnd();
+  }
+  return { pos: outPos, nrm: outNrm, rnd: outRnd };
+}
+
+function makeWhaleShellMaterial(topHex, bellyHex, coreAlpha = 0.50) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: true, side: THREE.FrontSide,
     uniforms: {
-      uTime: auraRef ? auraRef.uniforms.uTime : { value: 0 },
-      uOpacity: auraRef ? auraRef.uniforms.uOpacity : { value: 1.0 },
-      uDissolve: auraRef ? auraRef.uniforms.uDissolve : { value: 0.0 },
-      uSwimAmp: { value: isWhale ? 1.0 : 0.0 },
-      uCol: { value: new THREE.Color(hex) }
+      uTime: { value: 0 }, uOpacity: { value: 1.0 }, uDissolve: { value: 0.0 }, uSwimAmp: { value: 1.0 },
+      uTopCol: { value: new THREE.Color(topHex) },
+      uBellyCol: { value: new THREE.Color(bellyHex) },
+      uCoreAlpha: { value: coreAlpha }
     },
     vertexShader: `
       varying vec3 vN, vV, vObj;
       uniform float uTime, uSwimAmp;
       void main() {
         vec3 p = position;
-        if (uSwimAmp > 0.01) {
-          float tailFac = clamp((2.0 - p.x) / 8.0, 0.0, 1.0);
-          p.y += sin(uTime * 2.4 - p.x * 0.55) * tailFac * tailFac * 0.85 * uSwimAmp;
-          p.z += cos(uTime * 1.9 - p.x * 0.45) * tailFac * 0.25 * uSwimAmp;
-        }
+        float tailFac = clamp((2.2 - p.x) / 8.8, 0.0, 1.0);
+        p.y += sin(uTime * 2.1 - p.x * 0.48) * tailFac * tailFac * 0.72 * uSwimAmp;
+        p.z += cos(uTime * 1.6 - p.x * 0.40) * tailFac * 0.22 * uSwimAmp;
         vObj = p;
         vec4 wp = modelMatrix * vec4(p, 1.0);
         vN = normalize(mat3(modelMatrix) * normal);
@@ -491,42 +545,114 @@ function makeCoreOccluderMaterial(hex, isWhale = true, auraRef = null) {
     fragmentShader: `
       precision highp float;
       varying vec3 vN, vV, vObj;
-      uniform float uOpacity, uDissolve;
-      uniform vec3 uCol;
+      uniform float uTime, uOpacity, uDissolve, uCoreAlpha;
+      uniform vec3 uTopCol, uBellyCol;
       void main() {
-        float normX = clamp((vObj.x + 6.5) / 12.0, 0.0, 1.0);
-        float keep = smoothstep(uDissolve - 0.14, uDissolve + 0.08, normX);
+        float normX = clamp((vObj.x + 6.8) / 13.0, 0.0, 1.0);
+        float keep = smoothstep(uDissolve - 0.14, uDissolve + 0.06, normX);
         if (uDissolve > 0.001 && keep < 0.01) discard;
         float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);
-        vec3 col = uCol * (0.45 + 0.55 * ndv);
-        gl_FragColor = vec4(col, clamp(uOpacity * 0.94 * (uDissolve > 0.001 ? keep : 1.0), 0.0, 0.94));
+        float fres = pow(1.0 - ndv, 2.0);
+        // TRUE longitudinal silk/baleen streamlines flowing nose-to-tail (NOT horizontal zebra rings!)
+        float radial = atan(vObj.z, vObj.y);
+        float baleenMask = smoothstep(0.1, -1.2, vObj.y) * smoothstep(-1.0, 5.2, vObj.x);
+        float pleats = pow(max(0.0, cos(vObj.z * 14.0)), 6.0) * baleenMask;
+        float silk = pow(max(0.0, sin(radial * 16.0 + vObj.x * 0.45 - uTime * 0.65)), 12.0);
+        float bellyMix = smoothstep(-1.1, 1.0, vObj.y);
+        vec3 baseCol = mix(uBellyCol, uTopCol, bellyMix);
+        vec3 col = baseCol * (0.42 + 0.48 * ndv) + mix(uBellyCol, uTopCol, bellyMix) * (fres * 1.15 + silk * 0.35 + pleats * 0.65);
+        float alpha = (uCoreAlpha + fres * 0.46 + pleats * 0.25) * uOpacity * (uDissolve > 0.001 ? keep : 1.0);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
       }
     `
   });
 }
 
-function makeContourAuraMaterial(c1Hex, c2Hex, lineScale = 14.0, isWhale = true, warmPalm = false) {
+function makeWhaleParticleMaterial(topHex, bellyHex, ptSize = 11.5) {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: {
-      uTime: { value: 0 }, uOpacity: { value: 1.0 }, uDissolve: { value: 0.0 }, uSwimAmp: { value: isWhale ? 1.0 : 0.0 },
-      uC1: { value: new THREE.Color(c1Hex) },
-      uC2: { value: new THREE.Color(c2Hex) },
-      uWarmPalm: { value: warmPalm ? 1.0 : 0.0 },
-      uIsWhale: { value: isWhale ? 1.0 : 0.0 }
+      uTime: { value: 0 }, uOpacity: { value: 1.0 }, uDissolve: { value: 0.0 }, uForm: { value: 1.0 },
+      uTopCol: { value: new THREE.Color(topHex) },
+      uBellyCol: { value: new THREE.Color(bellyHex) },
+      uSize: { value: ptSize },
+      uMap: { value: softDotTex }
     },
     vertexShader: `
-      varying vec3 vN, vV, vObj;
-      uniform float uTime, uSwimAmp;
+      attribute vec3 aNrm, aRnd;
+      varying vec3 vColor;
+      varying float vAlpha;
+      uniform float uTime, uOpacity, uDissolve, uForm, uSize;
+      uniform vec3 uTopCol, uBellyCol;
       void main() {
         vec3 p = position;
-        if (uSwimAmp > 0.01) {
-          float tailFac = clamp((2.0 - p.x) / 8.0, 0.0, 1.0);
-          p.y += sin(uTime * 2.4 - p.x * 0.55) * tailFac * tailFac * 0.85 * uSwimAmp;
-          p.z += cos(uTime * 1.9 - p.x * 0.45) * tailFac * 0.25 * uSwimAmp;
+        float normX = clamp((p.x + 6.8) / 13.0, 0.0, 1.0);
+        float tailFac = clamp((2.2 - p.x) / 8.8, 0.0, 1.0);
+        // Synced sinusoidal swim motion
+        p.y += sin(uTime * 2.1 - p.x * 0.48) * tailFac * tailFac * 0.72;
+        p.z += cos(uTime * 1.6 - p.x * 0.40) * tailFac * 0.22;
+
+        // Soft exponentially feathered stardust peel drift around whale (ZERO hard outer arc ridge!)
+        float halo = step(0.68, aRnd.x);
+        float driftPhase = fract(uTime * (0.12 + aRnd.y * 0.18) + aRnd.z);
+        float reach = (0.35 + aRnd.z * aRnd.z * 2.65);
+        p += aNrm * (halo * driftPhase * reach);
+        p.x -= halo * driftPhase * (1.2 + aRnd.y * 2.8);
+        p.y += halo * (aRnd.z - 0.35) * driftPhase * 1.65;
+
+        // Act 3 materialization swirl (uForm: 0 -> 1!)
+        float formMask = 1.0 - smoothstep(0.0, 1.0, uForm);
+        if (formMask > 0.001) {
+          float ang = formMask * (4.0 + aRnd.z * 5.0);
+          float rad = formMask * (2.5 + aRnd.y * 12.0);
+          p.x += (aRnd.x - 0.5) * rad * 1.4 - formMask * 3.0;
+          p.y += sin(ang) * rad * 0.55;
+          p.z += cos(ang) * rad * 0.55;
         }
-        vObj = p;
-        vec4 wp = modelMatrix * vec4(p, 1.0);
+
+        // Act 5 tail-to-head stardust explosion!
+        float dissProg = clamp((uDissolve - normX * 0.85) * 2.8, 0.0, 1.0);
+        if (dissProg > 0.001) {
+          float spread = dissProg * dissProg;
+          p.x -= spread * (6.0 + aRnd.x * 16.0);
+          p.y += spread * (2.5 + aRnd.y * 11.0);
+          p.z += (aRnd.z - 0.5) * spread * 10.0;
+        }
+
+        float bellyMix = smoothstep(-1.1, 1.0, position.y);
+        vec3 col = mix(uBellyCol, uTopCol, bellyMix);
+        // Sparkling twinkle variation
+        float tw = 0.65 + 0.35 * sin(uTime * (3.2 + aRnd.y * 4.0) + aRnd.z * 25.0);
+        vColor = col * (0.85 + aRnd.x * 0.85) * tw;
+        vAlpha = uOpacity * (1.0 - halo * driftPhase * 0.85) * (1.0 - smoothstep(0.45, 1.0, dissProg)) * (0.55 + 0.45 * aRnd.x);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uSize * (0.55 + aRnd.y * 0.95) * (72.0 / max(10.0, -mv.z)), 1.2, 16.0);
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vColor;
+      varying float vAlpha;
+      uniform sampler2D uMap;
+      void main() {
+        float a = vAlpha * texture2D(uMap, gl_PointCoord).a;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `
+  });
+}
+
+function makeHandShellMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: true, side: THREE.FrontSide,
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 1.0 } },
+    vertexShader: `
+      varying vec3 vN, vV, vObj;
+      void main() {
+        vObj = position;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
         vN = normalize(mat3(modelMatrix) * normal);
         vV = normalize(cameraPosition - wp.xyz);
         gl_Position = projectionMatrix * viewMatrix * wp;
@@ -535,26 +661,58 @@ function makeContourAuraMaterial(c1Hex, c2Hex, lineScale = 14.0, isWhale = true,
     fragmentShader: `
       precision highp float;
       varying vec3 vN, vV, vObj;
-      uniform float uTime, uOpacity, uDissolve, uWarmPalm, uIsWhale;
-      uniform vec3 uC1, uC2;
+      uniform float uTime, uOpacity;
       void main() {
-        float normX = clamp((vObj.x + 6.5) / 12.0, 0.0, 1.0);
-        float keep = smoothstep(uDissolve - 0.14, uDissolve + 0.08, normX);
-        if (uDissolve > 0.001 && keep < 0.01) discard;
         float ndv = max(dot(normalize(vN), normalize(vV)), 0.0);
-        float fres = pow(1.0 - ndv, 2.3);
-        // Smooth organic silk streamlines (no blocky square noise!)
-        float flow = vObj.y * ${lineScale.toFixed(1)} + sin(vObj.x * 1.25 - uTime * 0.85) * 2.0 + vObj.z * 3.4;
-        float contour = pow(max(0.0, sin(flow)), 14.0);
-        float dust = uIsWhale * pow(max(0.0, sin(vObj.x * 38.0 + vObj.y * 44.0) * sin(vObj.y * 52.0 - vObj.z * 42.0)), 18.0) * 1.25;
-        float bellyMix = smoothstep(-1.4, 1.2, vObj.y);
-        vec3 baseCol = mix(uC2, uC1, bellyMix);
-        if (uWarmPalm > 0.5) {
-          float palmGlow = smoothstep(-0.6, 2.0, vObj.y) * smoothstep(-2.4, 2.6, vObj.x);
-          baseCol = mix(baseCol, vec3(1.0, 0.68, 0.42), palmGlow * 0.72);
-        }
-        float alpha = (fres * 0.90 + contour * 0.44 + dust * 0.55 + 0.08) * uOpacity * (uDissolve > 0.001 ? keep : 1.0);
-        gl_FragColor = vec4(baseCol * (0.95 + fres * 0.55 + contour * 0.65 + dust), clamp(alpha, 0.0, 0.95));
+        float fres = pow(1.0 - ndv, 2.2);
+        // Delicate curved wrist-to-fingertip silk energy streamlines (NO thick thumb zebra rings!)
+        float stream = pow(max(0.0, sin(vObj.z * 11.0 + vObj.y * 7.5 + sin(vObj.x * 1.4 - uTime * 0.7) * 1.4)), 14.0);
+        // Warm golden-peach subsurface palm glow lit by the golden whale right above!
+        float palmGlow = smoothstep(-1.4, 1.4, vObj.x) * smoothstep(-0.2, 1.2, vObj.y + 0.5);
+        vec3 cyanCol = vec3(0.18, 0.78, 0.88);
+        vec3 warmCol = vec3(0.98, 0.66, 0.42);
+        vec3 col = mix(vec3(0.04, 0.16, 0.24), mix(cyanCol, warmCol, palmGlow * 0.68), 0.35 + 0.65 * fres)
+                 + mix(cyanCol, warmCol, palmGlow * 0.5) * (stream * 0.38 + fres * 0.75);
+        float alpha = clamp((0.36 + fres * 0.58 + stream * 0.18) * uOpacity, 0.0, 0.90);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+  });
+}
+
+function makeHandParticleMaterial(ptSize = 9.5) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 1.0 }, uSize: { value: ptSize }, uMap: { value: softDotTex } },
+    vertexShader: `
+      attribute vec3 aNrm, aRnd;
+      varying vec3 vColor;
+      varying float vAlpha;
+      uniform float uTime, uOpacity, uSize;
+      void main() {
+        vec3 p = position;
+        float halo = step(0.80, aRnd.x);
+        float ph = fract(uTime * (0.12 + aRnd.y * 0.14) + aRnd.z);
+        p += aNrm * (halo * ph * 0.45);
+        float palmGlow = smoothstep(-1.5, 1.5, position.x) * smoothstep(-0.2, 1.2, position.y + 0.5);
+        vec3 cCyan = vec3(0.26, 0.88, 0.98);
+        vec3 cWarm = vec3(1.0, 0.74, 0.44);
+        vColor = mix(cCyan, cWarm, palmGlow * 0.72) * (0.65 + aRnd.y * 0.8);
+        vAlpha = uOpacity * (0.35 + 0.55 * aRnd.x) * (1.0 - halo * ph * 0.9);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uSize * (0.45 + aRnd.z * 0.85) * (66.0 / max(10.0, -mv.z)), 1.0, 12.0);
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      varying vec3 vColor;
+      varying float vAlpha;
+      uniform sampler2D uMap;
+      void main() {
+        float a = vAlpha * texture2D(uMap, gl_PointCoord).a;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(vColor, a);
       }
     `
   });
@@ -744,126 +902,288 @@ const cursorBar = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 34), cursorBarMat
 cursorBar.position.set(57, 11.5, -54);
 actGroups[0].add(cursorBar);
 
-// ---- ACT 2: Cyber-Code City Hyperwarp Flight ----
+// ---- ACT 2: S-CURVE ELEVATED CYBER-CODE VIADUCT + BLENDER STEPPED SKYLINE ----
 const cityGroup = actGroups[1];
-const winTex = makeBuildingWindowTex();
-const cityTowers = [];
+const cityMatTime = { value: 0 };
+
+// Sweeping S-curved elevated highway spine (matches kf_03 / kf_04 / kf_05!)
+const hwyCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(  0, -14,   58),
+  new THREE.Vector3(  6, -13,   -8),
+  new THREE.Vector3(-18, -11,  -85),
+  new THREE.Vector3( 12,  -8, -172),
+  new THREE.Vector3( -6,  -5, -262),
+  new THREE.Vector3(  0,  -2, -345),
+]);
+
+// Build smooth extruded highway deck ribbon following the S-curve
 {
-  const bMat = new THREE.MeshBasicMaterial({ map: winTex, color: 0x8cc8e8 });
-  const eMat = new THREE.LineBasicMaterial({ color: 0x38dfff, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending });
-  for (let i = 0; i < 64; i++) {
-    const side = (i % 2 === 0) ? -1 : 1;
-    const lane = (i % 4 < 2) ? 1 : 2;
-    const h = 28 + Math.random() * 88;
-    const w = 10 + Math.random() * 14;
-    const d = 10 + Math.random() * 14;
-    const box = new THREE.BoxGeometry(w, h, d);
-    const tower = new THREE.Group();
-    const m = new THREE.Mesh(box, bMat);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), eMat);
-    tower.add(m, edges);
-    tower.position.set(side * (20 + lane * 22 + Math.random() * 16), h * 0.5 - 20, -i * 7.5 + 40);
-    cityGroup.add(tower);
-    cityTowers.push(tower);
-  }
-}
-// Highway light streaks
-{
-  const sPos = [], sCol = [];
-  for (let i = 0; i < 180; i++) {
-    const x = (Math.random() - 0.5) * 32;
-    const z = -Math.random() * 380 + 40;
-    const len = 18 + Math.random() * 38;
-    const c = Math.abs(x) < 5 ? (Math.random() < 0.5 ? 0xffe8c0 : 0xff5a4a) : (Math.random() < 0.7 ? 0x56ecff : 0xffffff);
-    const col = new THREE.Color(c);
-    sPos.push(x, -17.5, z, x, -17.5, z - len);
-    sCol.push(col.r, col.g, col.b, col.r, col.g, col.b);
+  const segs = 140, halfW = 13.5;
+  const pos = [], uvs = [], idx = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const p = hwyCurve.getPoint(u);
+    const t = hwyCurve.getTangent(u).normalize();
+    const right = new THREE.Vector3().crossVectors(t, up).normalize();
+    const L = p.clone().addScaledVector(right, -halfW);
+    const R = p.clone().addScaledVector(right,  halfW);
+    pos.push(L.x, L.y, L.z, R.x, R.y, R.z);
+    uvs.push(0, u * 18.0, 1, u * 18.0);
+    if (i < segs) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
   }
   const hg = new THREE.BufferGeometry();
-  hg.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
-  hg.setAttribute('color', new THREE.Float32BufferAttribute(sCol, 3));
-  cityGroup.add(new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })));
-}
-// Dark glossy reflective asphalt highway deck so Act 2 corridor never shows bare sky underneath
-const hwyMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(180, 480),
-  new THREE.ShaderMaterial({
-    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  hg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  hg.setIndex(idx);
+  const hwyShader = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uTime: cityMatTime },
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `
       precision highp float;
-      varying vec3 vW;
+      varying vec2 vUv; varying vec3 vW;
+      uniform float uTime;
+      float hash(float n){ return fract(sin(n) * 43758.5453); }
+      float streak(float u, float v, float speed, float density, float seed){
+        float cell = floor(v * density);
+        float fracV = fract(v * density);
+        float on = step(0.45, hash(cell + seed));
+        float len = 0.25 + 0.55 * hash(cell * 1.7 + seed);
+        return on * smoothstep(0.0, 0.12, fracV) * smoothstep(len, len * 0.65, fracV);
+      }
       void main() {
-        float edge = smoothstep(14.0, 15.6, abs(vW.x)) * (1.0 - smoothstep(16.0, 17.5, abs(vW.x)));
-        float lane = smoothstep(0.18, 0.0, abs(fract(vW.x * 0.22) - 0.5)) * smoothstep(22.0, 0.0, abs(vW.x));
-        float fog = smoothstep(-280.0, -30.0, vW.z);
-        vec3 col = vec3(0.012, 0.025, 0.050) + vec3(0.12, 0.65, 0.85) * edge * 0.65 + vec3(0.85, 0.62, 0.36) * lane * 0.14;
-        col = mix(vec3(0.06, 0.08, 0.12), col, fog);
+        float x = vUv.x * 2.0 - 1.0; // -1..1 across viaduct width
+        vec3 col = vec3(0.014, 0.024, 0.044);
+        // Subtle warm horizon sheen reflection down wet asphalt
+        float zDist = clamp((-vW.z) / 340.0, 0.0, 1.0);
+        col += vec3(0.18, 0.12, 0.09) * pow(zDist, 1.8);
+        // Glowing electric-cyan outer guardrails & warm center divider
+        float rail = smoothstep(0.89, 0.96, abs(x));
+        col += vec3(0.28, 0.90, 1.0) * rail * 1.35;
+        float centerDiv = smoothstep(0.045, 0.012, abs(abs(x) - 0.028));
+        col += vec3(0.85, 0.92, 1.0) * centerDiv * 0.95;
+        // 6 animated hyper-speed traffic lanes (LEFT = white/cyan headlights, RIGHT = crimson/amber taillights!)
+        for (int i = 0; i < 3; i++) {
+          float lx = -0.74 + float(i) * 0.24;
+          float lw = smoothstep(0.065, 0.012, abs(x - lx));
+          float s1 = streak(lx, vUv.y + uTime * (1.2 + float(i) * 0.35), 1.0, 0.85 + float(i) * 0.2, float(i) * 13.7);
+          col += mix(vec3(0.32, 0.92, 1.0), vec3(1.0, 0.98, 0.92), 0.55) * lw * (0.28 + s1 * 1.85);
+          float rx = 0.26 + float(i) * 0.24;
+          float rw = smoothstep(0.065, 0.012, abs(x - rx));
+          float s2 = streak(rx, vUv.y - uTime * (1.05 + float(i) * 0.28), 1.0, 0.9 + float(i) * 0.18, 41.0 + float(i) * 9.3);
+          col += mix(vec3(1.0, 0.22, 0.18), vec3(1.0, 0.58, 0.24), float(i) * 0.3) * rw * (0.18 + s2 * 1.65);
+        }
+        // Subtle dashed amber lane markers + distant horizon mist blend
+        float dash = smoothstep(0.02, 0.004, abs(abs(x) - 0.50)) * step(0.5, fract(vUv.y * 1.6));
+        col += vec3(0.65, 0.78, 0.92) * dash * 0.32;
+        col = mix(col, vec3(0.42, 0.28, 0.18), smoothstep(0.84, 1.0, zDist));
         gl_FragColor = vec4(col, 1.0);
       }
     `
-  })
-);
-hwyMesh.rotation.x = -Math.PI / 2;
-hwyMesh.position.set(0, -18.2, -160);
-cityGroup.add(hwyMesh);
+  });
+  cityGroup.add(new THREE.Mesh(hg, hwyShader));
 
-// Overhead sweeping white-cyan light arches (raised high into a soaring cathedral canopy!)
-for (let i = 0; i < 8; i++) {
-  for (let s = 0; s < 3; s++) {
-    const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(32 + i * 2.4 + s * 1.6, 0.20 + (s === 0 ? 0.16 : 0), 8, 56, Math.PI),
-      new THREE.MeshBasicMaterial({ color: s === 0 ? 0xc8f4ff : 0x52c8e8, transparent: true, opacity: 0.30 - s * 0.07, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    arc.position.set(0, -5, -42 - i * 44 - s * 3.0);
-    cityGroup.add(arc);
+  // Viaduct piers & warm amber guardrail streetlight pearls along S-curve!
+  const pierMat = new THREE.MeshBasicMaterial({ color: 0x07101c });
+  const lampPos = [];
+  for (let i = 2; i < 42; i++) {
+    const u = i / 42;
+    const p = hwyCurve.getPoint(u);
+    const t = hwyCurve.getTangent(u).normalize();
+    const right = new THREE.Vector3().crossVectors(t, up).normalize();
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 48, 2.6), pierMat);
+    pier.position.set(p.x, p.y - 24.5, p.z);
+    cityGroup.add(pier);
+    const L = p.clone().addScaledVector(right, -halfW - 0.3);
+    const R = p.clone().addScaledVector(right,  halfW + 0.3);
+    lampPos.push(L.x, L.y + 1.4, L.z, R.x, R.y + 1.4, R.z);
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lampPos, 3));
+  cityGroup.add(new THREE.Points(lg, new THREE.PointsMaterial({ size: 2.8, map: softDotTex, color: 0xffc06a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })));
+}
+
+// Dark ground floor haze basin underneath the elevated viaduct
+{
+  const fl = new THREE.Mesh(
+    new THREE.PlaneGeometry(800, 620),
+    new THREE.MeshBasicMaterial({ color: 0x030812 })
+  );
+  fl.rotation.x = -Math.PI / 2; fl.position.set(0, -44, -180);
+  cityGroup.add(fl);
+}
+
+// Luminous silky fiber-optic overhead light ribbons (TubeGeometry w/ animated traveling pulses — matches kf_04!)
+const arcMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { uTime: cityMatTime },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uTime;
+    void main() {
+      float u = vUv.x;
+      float endFade = smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u);
+      float pulse = pow(max(0.0, sin(u * 12.0 - uTime * 3.4)), 6.0);
+      vec3 col = mix(vec3(0.32, 0.86, 1.0), vec3(0.96, 0.99, 1.0), pulse * 0.85);
+      gl_FragColor = vec4(col, endFade * (0.20 + pulse * 0.48));
+    }
+  `
+});
+{
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 20; i++) {
+    const u0 = 0.06 + (i / 20) * 0.72;
+    const p = hwyCurve.getPoint(u0);
+    const t = hwyCurve.getTangent(u0).normalize();
+    const right = new THREE.Vector3().crossVectors(t, up).normalize();
+    const radW = 14.5 + (i % 3) * 1.6;
+    const radH = 19.0 + (i % 4) * 5.2;
+    const skew = (i % 2 === 0 ? 1 : -1) * (1.4 + (i % 3) * 2.2);
+    const pts = [];
+    for (let k = 0; k <= 12; k++) {
+      const a = (k / 12) * Math.PI;
+      const pt = p.clone().addScaledVector(right, Math.cos(a) * radW).addScaledVector(t, Math.sin(a) * skew);
+      pt.y += Math.sin(a) * radH;
+      pts.push(pt);
+    }
+    const c = new THREE.CatmullRomCurve3(pts);
+    const tg = new THREE.TubeGeometry(c, 28, (i % 2 === 0 ? 0.24 : 0.15), 5, false);
+    cityGroup.add(new THREE.Mesh(tg, arcMat));
   }
 }
-// Floating code tokens rushing past
+
+// Radial hyperwarp speed streak lines (strong during kf_03 dive t=6.5..9.5s!)
+const warpLinesMat = new THREE.LineBasicMaterial({ color: 0x8ef2ff, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false });
+const warpLines = (() => {
+  const N = 420, p = [];
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * Math.PI * 2, r = 10 + Math.random() * 58;
+    const z = -Math.random() * 340 + 40;
+    const len = 14 + Math.random() * 34;
+    p.push(Math.cos(a) * r, -4 + Math.sin(a) * r * 0.65, z, Math.cos(a) * r, -4 + Math.sin(a) * r * 0.65, z - len);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  return new THREE.LineSegments(g, warpLinesMat);
+})();
+cityGroup.add(warpLines);
+
+// Small crisp floating code glyphs kept around edges/upper canyon (NEVER giant blocking camera!)
 const codeSprites = [];
-const TOKENS = ['return', 'vec3', 'while', '0xFF', 'glow()', '2026', 'float', 'else', 'break;', '</>', 'void', 'true', '0101', 'time', 'seed'];
-for (let i = 0; i < 75; i++) {
+const TOKENS = ['return', 'vec3', 'while', '0xFF', 'glow()', '2026', 'float', 'else', 'break;', '</>', 'void', 'true', '0101', 'time', 'seed', 'next()'];
+for (let i = 0; i < 160; i++) {
   const tok = TOKENS[i % TOKENS.length];
-  const hex = i % 3 === 0 ? '#ffd888' : (i % 3 === 1 ? '#7ef0ff' : '#d8e8ff');
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeCodeTokenTexture(tok, hex), transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
-  sp.scale.set(11, 2.75, 1);
-  sp.position.set((Math.random() - 0.5) * 92, (Math.random() - 0.15) * 58, -Math.random() * 280 + 30);
+  const hex = i % 3 === 0 ? '#ffd080' : (i % 3 === 1 ? '#64eaff' : '#c8e4ff');
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeCodeTokenTexture(tok, hex), transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const sc = 4.2 + Math.random() * 3.2;
+  sp.scale.set(sc, sc * 0.25, 1);
+  const side = i % 2 === 0 ? -1 : 1;
+  sp.position.set(side * (16 + Math.random() * 75), -8 + Math.random() * 82, -Math.random() * 300 + 25);
   cityGroup.add(sp);
   codeSprites.push(sp);
 }
-// Vanishing-point controlled warm amber flare + crisp anamorphic streak (no center whiteout!)
-const cityFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xff9840, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
-cityFlare.scale.set(62, 42, 1);
-cityFlare.position.set(0, 2, -310);
-const cityStreak = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffd288, transparent: true, opacity: 0.44, blending: THREE.AdditiveBlending, depthWrite: false }));
-cityStreak.scale.set(170, 5.5, 1);
-cityStreak.position.set(0, 2, -305);
+
+// Controlled warm horizon sun & razor-sharp horizontal anamorphic streak!
+const cityFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffa84c, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false }));
+cityFlare.scale.set(58, 42, 1); cityFlare.position.set(0, 0, -340);
+const cityStreak = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffe4a8, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false }));
+cityStreak.scale.set(220, 4.5, 1); cityStreak.position.set(0, 0, -335);
 cityGroup.add(cityFlare, cityStreak);
 
-// ---- ACT 3: Sculpted Hand + Golden Whale (Loaded from Blender GLBs!) ----
+// Stepped futuristic skyscraper GLSL facade shader (glass ribbons + scrolling matrix code + cyan architectural frames!)
+const towerFacadeMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: cityMatTime },
+  vertexShader: `
+    varying vec2 vUv; varying vec3 vW, vN;
+    void main() {
+      vUv = uv;
+      vec4 wp = vec4(position, 1.0);
+      #ifdef USE_INSTANCING
+        wp = instanceMatrix * wp;
+      #endif
+      wp = modelMatrix * wp;
+      vW = wp.xyz;
+      vec3 nn = normal;
+      #ifdef USE_INSTANCING
+        nn = mat3(instanceMatrix) * nn;
+      #endif
+      vN = normalize(mat3(modelMatrix) * nn);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv; varying vec3 vW, vN;
+    uniform float uTime;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main() {
+      // Deep obsidian architectural glass body so glowing viaduct & silky arches dominate!
+      vec3 col = vec3(0.008, 0.016, 0.032);
+      float isWall = step(abs(vN.y), 0.5);
+      // Sleek high-rise curtain-wall office ribbons (16x34 fine scale, restrained brightness)
+      vec2 winCell = vec2(floor(vUv.x * 16.0), floor(vUv.y * 34.0));
+      vec2 wf = fract(vec2(vUv.x * 16.0, vUv.y * 34.0));
+      float lit = step(0.48, hash(winCell));
+      float isAmber = step(0.42, hash(winCell + 7.1));
+      float pane = smoothstep(0.08, 0.18, wf.x) * smoothstep(0.92, 0.82, wf.x) * smoothstep(0.22, 0.34, wf.y) * smoothstep(0.78, 0.66, wf.y);
+      vec3 winCol = mix(vec3(0.18, 0.72, 0.90), vec3(0.96, 0.58, 0.26), isAmber);
+      col += winCol * pane * lit * isWall * 0.38;
+      // Subtle scrolling cyan matrix/code shimmer across glass facades
+      float codeCol = floor(vUv.x * 24.0);
+      float codeStream = pow(max(0.0, sin(vUv.y * 28.0 - uTime * (1.8 + hash(vec2(codeCol, 2.0)) * 2.5) + codeCol * 4.1)), 14.0);
+      col += vec3(0.16, 0.86, 0.98) * codeStream * isWall * 0.22 * step(0.58, hash(vec2(codeCol, 9.0)));
+      // Restrained hairline cyan setback/corner wireframe grid accents
+      float edgeX = smoothstep(0.032, 0.005, min(fract(vUv.x * 2.0), 1.0 - fract(vUv.x * 2.0)));
+      float edgeY = smoothstep(0.024, 0.004, min(fract(vUv.y * 2.0), 1.0 - fract(vUv.y * 2.0)));
+      col += vec3(0.14, 0.74, 0.92) * max(edgeX, edgeY) * isWall * 0.24;
+      // Atmospheric twilight-gold horizon haze blending distant skyscrapers
+      float fog = clamp((-vW.z - 45.0) / 300.0, 0.0, 1.0);
+      col = mix(col, vec3(0.28, 0.20, 0.16), pow(fog, 1.55) * 0.80);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+
+// ---- ACT 3: Sculpted Particle Hand + Materializing Golden Whale ----
 const handGroup = new THREE.Group();
 actGroups[2].add(handGroup);
 const whaleAct3 = new THREE.Group();
 actGroups[2].add(whaleAct3);
 
-const handMat = makeContourAuraMaterial(0x52e4f8, 0x16647a, 14.0, false, true);
-const whaleMat3 = makeContourAuraMaterial(0xf0b252, 0x8c4e24, 18.0, true, false);
-const whaleMat4 = makeContourAuraMaterial(0xeaa442, 0x4cc4d4, 16.0, true, false);
-const whaleMat5 = makeContourAuraMaterial(0xec9e42, 0x52d4e8, 16.0, true, false);
+const handShellMat = makeHandShellMaterial();
+const handPartMat = makeHandParticleMaterial(IS_MOBILE ? 8.0 : 6.8);
+const whaleShell3 = makeWhaleShellMaterial(0xf8be5c, 0x56c8e0, 0.42);
+const whalePart3 = makeWhaleParticleMaterial(0xffd272, 0x7ef2ff, IS_MOBILE ? 10.5 : 8.5);
+const whaleShell4 = makeWhaleShellMaterial(0xf0a642, 0x3ec4dc, 0.48);
+const whalePart4 = makeWhaleParticleMaterial(0xffcf6a, 0x58eef8, IS_MOBILE ? 11.5 : 9.2);
+const whaleShell5 = makeWhaleShellMaterial(0xf2a442, 0x4ad8f2, 0.46);
+const whalePart5 = makeWhaleParticleMaterial(0xffca64, 0x6af0ff, IS_MOBILE ? 12.0 : 9.6);
 
-// Soft spherical golden stardust halo hugging the Act 3 palm whale (no vertical column box!)
+// Signature golden starflare glint hovering over the palm beneath the materializing whale (kf_06!)
+const palmStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffde98, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+palmStar.scale.set(16, 16, 1); palmStar.position.set(-14, 1.5, 2);
+const palmFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTex, color: 0xffd080, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+palmFlare.scale.set(42, 2.2, 1); palmFlare.position.set(-14, 1.5, 2);
+actGroups[2].add(palmStar, palmFlare);
+
+// Ambient stardust drift floating lightly around Act 3 palm
 const handDust = (() => {
-  const N = 520, p = new Float32Array(N * 3), c = new Float32Array(N * 3);
+  const N = 260, p = new Float32Array(N * 3), c = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-    const r = 4.5 + Math.random() * 14.0;
-    p[i*3] = -10 + r * Math.sin(ph) * Math.cos(th) * 1.45;
-    p[i*3+1] = 8.5 + r * Math.cos(ph) * 0.65;
-    p[i*3+2] = r * Math.sin(ph) * Math.sin(th) * 0.55;
+    const r = 6.0 + Math.random() * 14.0;
+    p[i*3] = -10 + r * Math.sin(ph) * Math.cos(th) * 1.4;
+    p[i*3+1] = 6 + r * Math.cos(ph) * 0.7;
+    p[i*3+2] = r * Math.sin(ph) * Math.sin(th) * 0.5;
     const col = new THREE.Color(Math.random() < 0.72 ? 0xffcb68 : 0x6ce8ff);
     c[i*3] = col.r; c[i*3+1] = col.g; c[i*3+2] = col.b;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ size: 0.68, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size: 0.55, map: softDotTex, vertexColors: true, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false }));
 })();
 actGroups[2].add(handDust);
 
@@ -1157,41 +1477,109 @@ function spawnWishLantern(text) {
   lanterns.push({ mesh, speed: 5.5 + Math.random() * 2.5, ph: Math.random() * 6.28 });
 }
 
-// ==================== LOAD BLENDER 5.3.1 HERO GLBS ====================
+// ==================== LOAD V3 BLENDER 5.3.1 HERO GLBS ====================
 const loader = new GLTFLoader();
 let loadedCount = 0;
 function markLoaded() {
   loadedCount++;
-  if (loadedCount >= 3) document.getElementById('nyLoader').classList.add('hide');
+  if (loadedCount >= 4) document.getElementById('nyLoader').classList.add('hide');
 }
-loader.load('./assets/ny_whale.glb?v=20261230g', gltf => {
-  const mkLayered = (auraMat, coreHex, sc) => {
+
+loader.load('./assets/ny_whale.glb?v=20261230v3', gltf => {
+  const WHALE_PTS = IS_MOBILE ? 8500 : 16500;
+  const samp = sampleMeshSurface(gltf.scene, WHALE_PTS, 707);
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(samp.pos, 3));
+  pGeo.setAttribute('aNrm', new THREE.BufferAttribute(samp.nrm, 3));
+  pGeo.setAttribute('aRnd', new THREE.BufferAttribute(samp.rnd, 3));
+
+  const mkHybrid = (shellMat, partMat, sc) => {
     const wrap = new THREE.Group();
-    const core = gltf.scene.clone(true);
-    const coreMat = makeCoreOccluderMaterial(coreHex, true, auraMat);
-    core.traverse(o => { if (o.isMesh && !o.name.includes('Eye')) { o.material = coreMat; o.renderOrder = 1; } else if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ color: 0xffd270 }); o.renderOrder = 3; } });
-    const aura = gltf.scene.clone(true);
-    aura.traverse(o => { if (o.isMesh && !o.name.includes('Eye')) { o.material = auraMat; o.renderOrder = 2; } else if (o.isMesh) { o.visible = false; } });
-    wrap.add(core, aura);
+    const shell = gltf.scene.clone(true);
+    shell.traverse(o => {
+      if (o.isMesh && !o.name.includes('Eye')) { o.material = shellMat; o.renderOrder = 1; }
+      else if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ color: 0xffdc80 }); o.renderOrder = 3; }
+    });
+    const pts = new THREE.Points(pGeo, partMat);
+    pts.renderOrder = 2;
+    pts.frustumCulled = false;
+    wrap.add(shell, pts);
     wrap.scale.setScalar(sc);
     return wrap;
   };
-  whaleAct3.add(mkLayered(whaleMat3, 0x3b220d, 2.35));
-  whaleAct4.add(mkLayered(whaleMat4, 0x38200c, 4.1));
-  whaleAct5.add(mkLayered(whaleMat5, 0x2c1b10, 5.7));
+  whaleAct3.add(mkHybrid(whaleShell3, whalePart3, 2.35));
+  whaleAct4.add(mkHybrid(whaleShell4, whalePart4, 4.15));
+  whaleAct5.add(mkHybrid(whaleShell5, whalePart5, 5.85));
   markLoaded();
 }, undefined, markLoaded);
 
-loader.load('./assets/ny_hand.glb?v=20261230g', gltf => {
-  const core = gltf.scene.clone(true);
-  const coreMat = makeCoreOccluderMaterial(0x0a2936, false, handMat);
-  core.traverse(o => { if (o.isMesh) { o.material = coreMat; o.renderOrder = 1; } });
-  gltf.scene.traverse(o => { if (o.isMesh) { o.material = handMat; o.renderOrder = 2; } });
+loader.load('./assets/ny_hand.glb?v=20261230v3', gltf => {
+  const HAND_PTS = IS_MOBILE ? 5200 : 9500;
+  const samp = sampleMeshSurface(gltf.scene, HAND_PTS, 313);
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(samp.pos, 3));
+  pGeo.setAttribute('aNrm', new THREE.BufferAttribute(samp.nrm, 3));
+  pGeo.setAttribute('aRnd', new THREE.BufferAttribute(samp.rnd, 3));
+
+  gltf.scene.traverse(o => { if (o.isMesh) { o.material = handShellMat; o.renderOrder = 1; } });
+  const pts = new THREE.Points(pGeo, handPartMat);
+  pts.renderOrder = 2;
+  pts.frustumCulled = false;
   const wrap = new THREE.Group();
-  wrap.add(core, gltf.scene);
-  wrap.scale.setScalar(6.5);
-  wrap.rotation.set(0.22, 0.22, 0.14);
+  wrap.add(gltf.scene, pts);
+  wrap.scale.setScalar(6.9);
+  // Tilted gently toward camera so cupped palm & ALL 5 separated fingers read clearly!
+  wrap.rotation.set(-0.48, 0.24, 0.20);
   handGroup.add(wrap);
+  markLoaded();
+}, undefined, markLoaded);
+
+loader.load('./assets/ny_city_kit.glb?v=20261230v3', gltf => {
+  const meshes = [];
+  gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  if (meshes.length > 0) {
+    const up = new THREE.Vector3(0, 1, 0);
+    const placements = [[], [], []];
+    let s = 2027;
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < 48; i++) {
+      const u = 0.03 + (i / 48) * 0.90;
+      const p = hwyCurve.getPoint(u);
+      const t = hwyCurve.getTangent(u).normalize();
+      const right = new THREE.Vector3().crossVectors(t, up).normalize();
+      for (const side of [-1, 1]) {
+        for (const row of [0, 1]) {
+          const offset = 34 + row * 30 + rnd() * 14;
+          const bPos = p.clone().addScaledVector(right, side * offset);
+          const scXZ = 11 + rnd() * 11 + row * 5;
+          const scY = (14 + rnd() * 20 + row * 9);
+          const vIdx = Math.floor(rnd() * meshes.length);
+          placements[vIdx].push({ x: bPos.x, y: -44, z: bPos.z + (rnd() - 0.5) * 14, sx: scXZ, sy: scY, sz: scXZ, ry: Math.floor(rnd() * 4) * (Math.PI / 2) });
+        }
+      }
+    }
+    const dm = new THREE.Object3D();
+    const beaconPos = [];
+    meshes.forEach((m, mi) => {
+      const arr = placements[mi];
+      if (!arr.length) return;
+      const inst = new THREE.InstancedMesh(m.geometry, towerFacadeMat, arr.length);
+      arr.forEach((d, idx) => {
+        dm.position.set(d.x, d.y, d.z);
+        dm.rotation.set(0, d.ry, 0);
+        dm.scale.set(d.sx, d.sy, d.sz);
+        dm.updateMatrix();
+        inst.setMatrixAt(idx, dm.matrix);
+        if (idx % 3 === 0) beaconPos.push(d.x, d.y + d.sy * 4.6, d.z);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      cityGroup.add(inst);
+    });
+    if (beaconPos.length) {
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(beaconPos, 3));
+      cityGroup.add(new THREE.Points(bg, new THREE.PointsMaterial({ size: 3.2, map: softDotTex, color: 0xff4c58, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })));
+    }
+  }
   markLoaded();
 }, undefined, markLoaded);
 
@@ -1319,47 +1707,65 @@ function updateSceneAt(t, dt) {
     cursorBarMat.opacity = smoothstep(3.6, 4.3, t) * (1.0 - smoothstep(6.1, 6.5, t)) * (0.72 + 0.28 * Math.sin(t * 14));
   }
 
-  // ---- ACT 2: Cyber-Code City Hyperwarp ----
+  // ---- ACT 2: S-Curve Cyber-Code Viaduct & Stepped Blender Skyline (3-beat flight!) ----
   else if (act === 1) {
-    const u = (t - 6.5) / 8.5;
-    camera.position.set(Math.sin(t * 0.45) * 4, 4 + Math.sin(u * Math.PI) * 26, 20 - u * 40);
-    camera.lookAt(0, 6, -240);
+    const u = (t - 6.5) / 8.5; // 0..1
+    cityMatTime.value = t;
+    // Beat 1 (kf_03 warp dive) -> Beat 2 (kf_04 curved viaduct canopy) -> Beat 3 (kf_05 soaring aerial skyline!)
+    const camU = 0.04 + u * 0.24;
+    const pCam = hwyCurve.getPoint(camU);
+    const pLook = hwyCurve.getPoint(Math.min(0.95, camU + 0.34));
+    const lift = smoothstep(0.0, 0.55, u) * 14.0 + smoothstep(0.55, 1.0, u) * 44.0;
+    const sway = Math.sin(u * Math.PI * 1.3) * 6.0;
+    camera.position.set(pCam.x + sway, pCam.y + 7.5 + lift, pCam.z + 18.0);
+    camera.lookAt(pLook.x * 0.45, pLook.y + 3.5 + smoothstep(0.55, 1.0, u) * 4.0, pLook.z - 25.0);
     skyDomeMat.uniforms.uTop.value.setHex(0x040914);
-    skyDomeMat.uniforms.uMid.value.setHex(0x0c1a28);
-    skyDomeMat.uniforms.uHor.value.setHex(0x281e1a);
-    skyDomeMat.uniforms.uSunGlow.value = 0.36;
-    skyDomeMat.uniforms.uSunPos.value.set(0, 2, -320);
-    cityTowers.forEach(tw => {
-      tw.position.z += dt * 78;
-      if (tw.position.z > 55) tw.position.z -= 480;
-    });
-    codeSprites.forEach(sp => {
-      sp.position.z += dt * 92;
+    skyDomeMat.uniforms.uMid.value.setHex(0x0e1d2e);
+    skyDomeMat.uniforms.uHor.value.setHex(0x3a261c);
+    skyDomeMat.uniforms.uSunGlow.value = 0.42;
+    skyDomeMat.uniforms.uSunPos.value.set(0, 2, -340);
+    warpLinesMat.opacity = (1.0 - smoothstep(0.18, 0.55, u)) * 0.46;
+    codeSprites.forEach((sp, i) => {
+      sp.position.z += dt * (42 + (i % 4) * 12);
       if (sp.position.z > 40) sp.position.z -= 300;
     });
   }
 
-  // ---- ACT 3: Luminous Hand & Golden Whale ----
+  // ---- ACT 3: Particle-Sculpted Luminous Hand & Materializing Golden Whale ----
   else if (act === 2) {
     const u = (t - 15.0) / 6.5;
     camera.position.set(0, 2, 54);
     camera.lookAt(2, 3, 0);
-    skyDomeMat.uniforms.uTop.value.setHex(0x03111c);
-    skyDomeMat.uniforms.uMid.value.setHex(0x0a293a);
-    skyDomeMat.uniforms.uHor.value.setHex(0x143e50);
+    skyDomeMat.uniforms.uTop.value.setHex(0x03101a);
+    skyDomeMat.uniforms.uMid.value.setHex(0x092638);
+    skyDomeMat.uniforms.uHor.value.setHex(0x133b4e);
     skyDomeMat.uniforms.uSunGlow.value = 0.08;
-    handGroup.position.set(-22.5 + smoothstep(0, 0.32, u) * 3, -9.5 + smoothstep(0, 0.32, u) * 4, 0);
-    handMat.uniforms.uTime.value = t;
-    handMat.uniforms.uOpacity.value = smoothstep(0, 0.18, u) * (1 - smoothstep(0.88, 1.0, u));
-    whaleAct3.position.set(-12.5 + Math.sin(u * Math.PI * 0.5) * 4.5, 8.2 + Math.sin(t * 1.1) * 1.0, 1);
-    whaleAct3.rotation.set(0.08, -0.35, 0.24);
-    whaleMat3.uniforms.uTime.value = t;
-    whaleMat3.uniforms.uOpacity.value = smoothstep(0.05, 0.25, u) * (1 - smoothstep(0.88, 1.0, u));
-    whaleMat3.uniforms.uDissolve.value = 0.0;
+    handGroup.position.set(-22.5 + smoothstep(0, 0.30, u) * 3.0, -9.8 + smoothstep(0, 0.30, u) * 4.2, 0);
+    const hOp = smoothstep(0.0, 0.16, u) * (1 - smoothstep(0.88, 1.0, u));
+    handShellMat.uniforms.uTime.value = t;
+    handShellMat.uniforms.uOpacity.value = hOp;
+    handPartMat.uniforms.uTime.value = t;
+    handPartMat.uniforms.uOpacity.value = hOp;
+
+    // Golden whale swirls out of palm star glint (kf_06) -> fully formed graceful pose (kf_07!)
+    const formP = smoothstep(0.06, 0.44, u);
+    const wOp = smoothstep(0.04, 0.22, u) * (1 - smoothstep(0.88, 1.0, u));
+    whaleAct3.position.set(-12.5 + Math.sin(u * Math.PI * 0.5) * 4.2, 8.6 + Math.sin(t * 1.1) * 0.9, 1.5);
+    whaleAct3.rotation.set(0.10, -0.32, 0.24);
+    whaleShell3.uniforms.uTime.value = t;
+    whaleShell3.uniforms.uOpacity.value = wOp * smoothstep(0.24, 0.55, u);
+    whaleShell3.uniforms.uDissolve.value = 0.0;
+    whalePart3.uniforms.uTime.value = t;
+    whalePart3.uniforms.uOpacity.value = wOp;
+    whalePart3.uniforms.uForm.value = formP;
+    whalePart3.uniforms.uDissolve.value = 0.0;
+    const glint = (1.0 - smoothstep(0.28, 0.65, u)) * smoothstep(0.02, 0.18, u);
+    palmStar.material.opacity = glint * 0.92;
+    palmFlare.material.opacity = glint * 0.85;
     handDust.rotation.y = t * 0.08;
   }
 
-  // ---- ACT 4: Underwater God-Rays & Fish Vortex ----
+  // ---- ACT 4: Underwater God-Rays & Fish Vortex + Particle Whale ----
   else if (act === 3) {
     const u = (t - 21.5) / 9.0;
     camera.position.set(Math.sin(t * 0.25) * 6, -4 + u * 8, 56);
@@ -1372,8 +1778,10 @@ function updateSceneAt(t, dt) {
     godRayMat.uniforms.uTime.value = t;
     whaleAct4.position.set(-6 + u * 12, -2 + Math.sin(t * 0.9) * 2.5, -18);
     whaleAct4.rotation.set(0.12, -0.25 + u * 0.45, -0.10 + Math.sin(t * 0.8) * 0.08);
-    whaleMat4.uniforms.uTime.value = t;
-    whaleMat4.uniforms.uOpacity.value = 0.96;
+    whaleShell4.uniforms.uTime.value = t;
+    whaleShell4.uniforms.uOpacity.value = 0.96;
+    whalePart4.uniforms.uTime.value = t;
+    whalePart4.uniforms.uOpacity.value = 0.96;
     for (let i = 0; i < FISH_COUNT; i++) {
       const m = fishMeta[i];
       m.angle += dt * m.speed;
@@ -1391,7 +1799,7 @@ function updateSceneAt(t, dt) {
     fishInst.instanceMatrix.needsUpdate = true;
   }
 
-  // ---- ACT 5: Moonlit Lake Breach + Wupeng Boat + Whale Dissolve ----
+  // ---- ACT 5: Moonlit Lake Breach + Wupeng Boat + Particle Whale Dissolve ----
   else if (act === 4) {
     const u = (t - 30.5) / 12.0;
     camera.position.set(0, 2.5, 62);
@@ -1416,16 +1824,19 @@ function updateSceneAt(t, dt) {
     keyLight.color.setHex(0xc8e0ff); keyLight.position.set(-46, 36, -20); keyLight.intensity = 1.65;
     rimLight.color.setHex(0x88f0ff); rimLight.intensity = 1.0;
 
-    // Massive whale breaches dramatically past unobstructed upper-left full moon!
+    // Massive particle-hybrid whale breaches cleanly past unobstructed upper-left full moon!
     const rise = smoothstep(0.0, 0.42, u);
     const diss = smoothstep(0.54, 0.96, u);
     whaleAct5.position.set(-2 + u * 16, -22 + rise * 38, -62);
-    whaleAct5.rotation.set(0.08, -0.16, 0.52 - rise * 0.22);
-    whaleMat5.uniforms.uTime.value = t;
-    whaleMat5.uniforms.uOpacity.value = 1.0 - smoothstep(0.86, 1.0, u);
-    whaleMat5.uniforms.uDissolve.value = diss;
+    whaleAct5.rotation.set(0.08, -0.16, 0.50 - rise * 0.20);
+    whaleShell5.uniforms.uTime.value = t;
+    whaleShell5.uniforms.uOpacity.value = 1.0 - smoothstep(0.84, 1.0, u);
+    whaleShell5.uniforms.uDissolve.value = diss;
+    whalePart5.uniforms.uTime.value = t;
+    whalePart5.uniforms.uOpacity.value = 1.0 - smoothstep(0.86, 1.0, u);
+    whalePart5.uniforms.uDissolve.value = diss;
     splashPts.material.opacity = Math.sin(Math.min(1, u / 0.65) * Math.PI) * 0.42;
-    dissMat.uniforms.uOpacity.value = smoothstep(0.52, 0.68, u) * (1.0 - smoothstep(0.92, 1.0, u));
+    dissMat.uniforms.uOpacity.value = smoothstep(0.52, 0.68, u) * (1.0 - smoothstep(0.92, 1.0, u)) * 0.72;
     dissMat.uniforms.uAge.value = Math.max(0, (u - 0.50) * 3.8);
   }
 

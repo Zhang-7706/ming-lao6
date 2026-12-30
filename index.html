@@ -2761,6 +2761,17 @@ function startApp() {
                 try { sessionStorage.setItem('lm_intro_done', '1'); } catch (e) {}
             }, 5000);
         }
+        window.__lmGestureBridge = {
+            get THREE() { return window.THREE; },
+            get scene() { return scene; },
+            get camera() { return camera; },
+            get params() { return params; },
+            getParticles: () => particles,
+            switchModule: id => switchModule(id),
+            prevModule: () => stepModuleBy(-1),
+            nextModule: () => stepModuleBy(1),
+            notify: msg => showNotification(msg),
+        };
         startDefaultBgm();
         animate();
     }
@@ -5677,56 +5688,20 @@ function startApp() {
         dom.modalOverlay.classList.remove('active'); dom.settingsPanel.classList.remove('active');
     }
 
-    let gestureActive = false, handsDetector = null, webcamStream = null, lastHandState = 'unknown';
+    function stepModuleBy(delta) {
+        const curIdx = modules.findIndex(m => m.id === params.currentModule);
+        const nextIdx = (curIdx + delta + modules.length) % modules.length;
+        switchModule(modules[nextIdx].id);
+        showNotification(`${delta > 0 ? '⏭️' : '⏮️'} 特效：${modules[nextIdx].name}`);
+    }
     function toggleGestureControl() {
-        const btn = document.getElementById('gestureToggleBtn');
-        if (gestureActive) {
-            gestureActive = false; params.isTouching = false; btn.classList.remove('active-toggle'); btn.innerText = '👋 手势控';
-            if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
-            showNotification('已关闭隔空手势追踪'); return;
-        }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showNotification('当前预览环境未开放摄像头权限（需 HTTPS 或独立浏览器打开）'); return; }
-        btn.innerText = '⏳ 加载手势...'; showNotification('正在按需加载 AI 手势追踪模型...');
-        loadScriptWithFallback(
-            ['https://registry.npmmirror.com/@mediapipe/hands/0.4.1675469240/files/hands.js', 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js'],
-            () => typeof window.Hands !== 'undefined', startHandTracking,
-            () => { btn.innerText = '👋 手势控'; showNotification('手势模型加载超时，请直接使用手指触屏交互'); }
-        );
-    }
-
-    async function startHandTracking() {
-        const btn = document.getElementById('gestureToggleBtn');
-        try {
-            webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
-            const videoEl = document.getElementById('webcam'); videoEl.srcObject = webcamStream; await videoEl.play();
-            if (!handsDetector) {
-                handsDetector = new window.Hands({ locateFile: file => `https://registry.npmmirror.com/@mediapipe/hands/0.4.1675469240/files/${file}` });
-                handsDetector.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
-                handsDetector.onResults(onGestureFrameResults);
+        if (window.__lmGesture) {
+            if (window.__lmGestureBridge && typeof window.__lmGesture.mount === 'function') {
+                window.__lmGesture.mount(window.__lmGestureBridge);
             }
-            gestureActive = true; btn.classList.add('active-toggle'); btn.innerText = '👋 手势开';
-            showNotification('✨ 隔空手势已就绪！张手炸裂 / 握拳聚合 / 移动挥洒粒子');
-            const pumpFrame = async () => {
-                if (!gestureActive) return;
-                if (videoEl.readyState >= 2) { try { await handsDetector.send({ image: videoEl }); } catch (e) {} }
-                requestAnimationFrame(pumpFrame);
-            };
-            pumpFrame();
-        } catch (err) { btn.innerText = '👋 手势控'; btn.classList.remove('active-toggle'); showNotification('摄像头权限未授予或被编辑器限制'); }
-    }
-
-    function onGestureFrameResults(results) {
-        if (!gestureActive) return;
-        if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) { params.isTouching = false; return; }
-        const lm = results.multiHandLandmarks[0];
-        params.touchNDCX = (1 - lm[9].x) * 2 - 1; params.touchNDCY = -(lm[9].y * 2 - 1); params.isTouching = true;
-        let extended = 0;
-        if (lm[8].y < lm[6].y) extended++; if (lm[12].y < lm[10].y) extended++; if (lm[16].y < lm[14].y) extended++; if (lm[20].y < lm[18].y) extended++;
-        const state = extended >= 3 ? 'open' : (extended <= 1 ? 'fist' : 'unknown');
-        if (state !== 'unknown' && state !== lastHandState) {
-            if (lastHandState === 'fist' && state === 'open') { switchModule('explode'); showNotification('💥 隔空手势：向心炸裂！'); }
-            else if (lastHandState === 'open' && state === 'fist') { switchModule('aggregate'); showNotification('💠 隔空手势：全景聚合！'); }
-            lastHandState = state;
+            window.__lmGesture.toggle();
+        } else {
+            showNotification('手势模块加载中，请稍候重试');
         }
     }
 
@@ -6155,7 +6130,7 @@ function startApp() {
             } else { params.touchNDCX = (e.clientX / window.innerWidth) * 2 - 1; params.touchNDCY = -(e.clientY / window.innerHeight) * 2 + 1; }
         });
         const endPointer = e => {
-            if (!isPointerDown) return; isPointerDown = false; if (!gestureActive) params.isTouching = false;
+            if (!isPointerDown) return; isPointerDown = false; if (!(window.__lmGesture && window.__lmGesture.isActive())) params.isTouching = false;
             if (params.mode === 'album' && pointerTravel < 12) {
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1; mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
                 raycaster.setFromCamera(mouse, camera); const hits = raycaster.intersectObjects(albumGroup.children, true);
@@ -6169,7 +6144,7 @@ function startApp() {
             }
         };
         dom.canvas.addEventListener('pointerup', endPointer);
-        dom.canvas.addEventListener('pointercancel', () => { isPointerDown = false; if (!gestureActive) params.isTouching = false; });
+        dom.canvas.addEventListener('pointercancel', () => { isPointerDown = false; if (!(window.__lmGesture && window.__lmGesture.isActive())) params.isTouching = false; });
         dom.canvas.addEventListener('touchstart', e => {
             if (e.touches.length === 2) {
                 isPointerDown = false; params.isTouching = false;
@@ -6530,6 +6505,10 @@ function bindMusicPillAvoidance() {
 })();
 </script>
 <script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./gesture-control.js?v=20261231a"></script>
+<script>
+if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(window.__lmGestureBridge);
+</script>
 <script>
 (() => {
     window.__lmShell = true;

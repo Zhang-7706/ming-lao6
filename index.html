@@ -2583,7 +2583,7 @@ function startApp() {
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
 
-        const targetDensityIdx = (resolved === 'mobile') ? 3 : 4;
+        const targetDensityIdx = (resolved === 'mobile') ? 6 : 4;
         params.densityIndex = targetDensityIdx;
         const opt = DENSITY_OPTIONS[targetDensityIdx];
         params.particleCount = opt.count;
@@ -2660,7 +2660,7 @@ function startApp() {
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         material = new THREE.PointsMaterial({
             size: params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3), map: softDotTexture, vertexColors: true, transparent: true,
-            opacity: Math.min(1, 0.80 + params.glow * 0.14), blending: THREE.AdditiveBlending, depthWrite: false
+            opacity: Math.min(1, 0.90 + params.glow * 0.10), blending: THREE.AdditiveBlending, depthWrite: false
         });
         particles = new THREE.Points(geometry, material);
         particles.visible = (params.mode !== 'album');
@@ -2689,7 +2689,7 @@ function startApp() {
 
     function createProceduralTextures() {
         const themes = [
-            { title: 'LIMING CORE', sub: '2026 ZHANG ❤️ MING', c1: '#ff2d55', c2: '#007aff', shape: 'ring' },
+            { title: 'Zhang Liming', sub: '2026 ZHANG ❤️ MING', c1: '#ff2d55', c2: '#007aff', shape: 'ring' },
             { title: 'AURORA LOVE', sub: 'ROMANTIC NEBULA', c1: '#00ff88', c2: '#7a5cff', shape: 'heart' },
             { title: 'CYBER PULSE', sub: 'HOLOGRAPHIC ENGINE', c1: '#ffd700', c2: '#ff2d55', shape: 'diamond' },
             { title: 'STAR MATRIX', sub: 'ETERNAL MEMORY', c1: '#00e5ff', c2: '#ff66cc', shape: 'grid' }
@@ -2710,7 +2710,7 @@ function startApp() {
             } else if (th.shape === 'diamond') { ctx.moveTo(128, 36); ctx.lineTo(208, 118); ctx.lineTo(128, 200); ctx.lineTo(48, 118); ctx.closePath(); }
             else ctx.strokeRect(46, 42, 164, 152);
             ctx.stroke();
-            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(th.title, 128, 124);
+            ctx.fillStyle = '#ffffff'; ctx.font = th.title.length > 10 ? 'bold 20px sans-serif' : 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(th.title, 128, 124);
             ctx.fillStyle = th.c1; ctx.font = 'bold 13px sans-serif'; ctx.fillText(th.sub, 128, 232);
             textures.push(new THREE.CanvasTexture(canv));
         });
@@ -5495,7 +5495,7 @@ function startApp() {
             params.devicePreference = next;
             try { localStorage.setItem('liming_device_mode', next); } catch (e) {}
             applyDeviceMode(next, true);
-            showNotification(next === 'mobile' ? '📱 已切换至手机极速版（1.0W粒子・触控优化）' : '💻 已切换至电脑高清版（3.2W粒子・宽屏排布）');
+            showNotification(next === 'mobile' ? '📱 已切换至手机适配版（6.0W粒子・触控优化）' : '💻 已切换至电脑高清版（3.2W粒子・宽屏排布）');
         });
         document.getElementById('deviceModeMenuBtn').addEventListener('click', () => {
             const order = ['auto', 'pc', 'mobile'];
@@ -5707,7 +5707,7 @@ function startApp() {
 
         document.getElementById('sizeSlider').addEventListener('input', e => { params.size = parseFloat(e.target.value); document.getElementById('sizeVal').innerText = params.size.toFixed(1); material.size = params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3); });
         document.getElementById('speedSlider').addEventListener('input', e => { params.speed = parseFloat(e.target.value); document.getElementById('speedVal').innerText = params.speed.toFixed(1); });
-        document.getElementById('glowSlider').addEventListener('input', e => { params.glow = parseFloat(e.target.value); document.getElementById('glowVal').innerText = params.glow.toFixed(1); material.opacity = Math.min(1, 0.55 + params.glow * 0.22); });
+        document.getElementById('glowSlider').addEventListener('input', e => { params.glow = parseFloat(e.target.value); document.getElementById('glowVal').innerText = params.glow.toFixed(1); material.opacity = Math.min(1, 0.90 + params.glow * 0.10); });
         document.getElementById('rotSlider').addEventListener('input', e => { params.rotationSpeed = parseFloat(e.target.value); document.getElementById('rotVal').innerText = params.rotationSpeed.toFixed(1); });
 
         document.getElementById('screenshotBtn').addEventListener('click', takeScreenshot);
@@ -5863,7 +5863,7 @@ function startApp() {
                 }
                 if (material) {
                     material.size = params.mode === 'landmark' ? landmarkParticleSize * 1.15 : params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
-                    material.opacity = params.mode === 'landmark' ? 0.92 : Math.min(1, 0.55 + params.glow * 0.22);
+                    material.opacity = params.mode === 'landmark' ? 0.92 : Math.min(1, 0.90 + params.glow * 0.10);
                 }
             }
             for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;

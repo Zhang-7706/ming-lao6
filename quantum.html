@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#040711" />
+<meta name="format-detection" content="telephone=no" />
+<title>量子建筑解构工坊 · Blender 5.3 + Three.js + 6W 粒子融合</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --cyan: #38e8ff;
+    --gold: #f5c96a;
+    --glass: rgba(8, 12, 24, 0.72);
+    --border: rgba(94, 210, 255, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: #03060f;
+    color: #eef5ff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  #webgl {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; cursor: grab;
+  }
+  #webgl:active { cursor: grabbing; }
+
+  /* Subtle vignette frame */
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 54%, rgba(2, 5, 14, 0.56) 100%);
+  }
+
+  /* Loading overlay */
+  #loader {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 42%, rgba(18, 36, 70, 0.96), rgba(3, 6, 15, 0.99));
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader-ring {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2px solid rgba(56, 232, 255, 0.18);
+    border-top-color: var(--cyan);
+    border-right-color: var(--gold);
+    animation: spin 1.05s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loaderTitle { font-size: 14px; letter-spacing: 2px; color: #e8f5ff; font-weight: 600; }
+  #loaderSub { font-size: 11.5px; color: rgba(180, 210, 240, 0.78); }
+
+  /* Top Bar */
+  .top-bar {
+    position: fixed;
+    top: calc(10px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+    z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .pill-group {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+    pointer-events: auto;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pill-group::-webkit-scrollbar { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e8f1fb; font-size: 12px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.12s;
+    touch-action: manipulation;
+  }
+  .btn:hover { background: rgba(56, 232, 255, 0.16); border-color: rgba(56, 232, 255, 0.48); }
+  .btn:active { transform: scale(0.95); }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(56, 232, 255, 0.28), rgba(245, 201, 106, 0.26));
+    border-color: rgba(112, 234, 255, 0.85);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(56, 232, 255, 0.26);
+  }
+  .btn.gold {
+    background: rgba(245, 201, 106, 0.16);
+    border-color: rgba(245, 201, 106, 0.46);
+    color: #ffe5a6;
+  }
+  .btn.icon-only { padding: 6px 9px; }
+
+  /* Music eq mini bars */
+  .eq { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; width: 13px; }
+  .eq i { display: block; width: 2px; height: 3px; border-radius: 1px; background: var(--cyan); transition: height 0.08s; }
+
+  /* Info badge */
+  .info-badge {
+    position: fixed;
+    top: calc(60px + var(--safe-top));
+    left: calc(14px + var(--safe-left));
+    z-index: 15;
+    padding: 8px 13px;
+    border-radius: 14px;
+    background: rgba(7, 11, 22, 0.56);
+    border: 1px solid rgba(94, 210, 255, 0.20);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    pointer-events: none;
+    max-width: 280px;
+  }
+  .info-kicker {
+    font-size: 9.5px; letter-spacing: 1.8px; text-transform: uppercase;
+    color: rgba(56, 232, 255, 0.88); font-weight: 700;
+  }
+  .info-name { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; letter-spacing: 0.4px; }
+  .info-stats {
+    font-size: 10.5px; color: rgba(208, 224, 245, 0.82); margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bottom Control Dock */
+  .dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: 20;
+    width: min(680px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
+    padding: 10px 13px 11px;
+    border-radius: 18px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.52);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .dock-row {
+    display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .dock-row::-webkit-scrollbar { display: none; }
+  .dock-row.modes { justify-content: center; }
+
+  .slider-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .slider-label {
+    font-size: 11px; color: #cce6ff; font-weight: 600; white-space: nowrap;
+    letter-spacing: 0.3px; min-width: 58px;
+  }
+  #progressSlider {
+    flex: 1; height: 6px; appearance: none; -webkit-appearance: none;
+    border-radius: 999px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg, rgba(56, 232, 255, 0.45), rgba(245, 201, 106, 0.65));
+    touch-action: pan-x;
+  }
+  #progressSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--cyan);
+    box-shadow: 0 0 14px rgba(56, 232, 255, 0.85), 0 0 4px var(--gold);
+    cursor: pointer;
+  }
+  #progressSlider::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--cyan);
+    box-shadow: 0 0 14px rgba(56, 232, 255, 0.85);
+    cursor: pointer;
+  }
+  #progressVal {
+    font-size: 12px; font-weight: 700; color: var(--gold);
+    min-width: 38px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+
+  .actions-row { justify-content: space-between; }
+  .hint-text {
+    font-size: 10px; color: rgba(186, 212, 240, 0.65); white-space: nowrap; margin-left: auto;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: calc(134px + var(--safe-bottom)); left: 50%;
+    transform: translate(-50%, 10px);
+    z-index: 40; padding: 7px 14px; border-radius: 999px;
+    background: rgba(10, 16, 30, 0.88);
+    border: 1px solid rgba(56, 232, 255, 0.45);
+    color: #e9f7ff; font-size: 12px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    backdrop-filter: blur(10px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Hide HUD toggle */
+  body.hud-hidden .info-badge,
+  body.hud-hidden .dock { opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-50%) translateY(16px); }
+  body.hud-hidden .info-badge { transform: translateY(-10px); }
+
+  /* Mobile layout */
+  @media (max-width: 720px) {
+    .top-bar { flex-wrap: nowrap; gap: 6px; }
+    .pill-group { padding: 4px 6px; gap: 4px; }
+    .btn { padding: 5px 9px; font-size: 11px; }
+    .info-badge {
+      top: calc(56px + var(--safe-top)); left: calc(10px + var(--safe-left));
+      padding: 6px 10px; max-width: calc(100vw - 20px);
+    }
+    .info-name { font-size: 13.5px; }
+    .info-stats { font-size: 9.8px; }
+    .dock { padding: 9px 10px 10px; border-radius: 16px; gap: 7px; }
+    .dock-row.modes { justify-content: flex-start; }
+    .hint-text { display: none; }
+    #musicName { display: none; }
+    .slider-label { font-size: 10.5px; min-width: 50px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="webgl"></canvas>
+<div class="vignette"></div>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div id="loaderTitle">正在载入量子解构引擎</div>
+  <div id="loaderSub">Blender 5.3.1 PBR 建筑 + GPU 粒子采样中…</div>
+</div>
+
+<div class="top-bar">
+  <div class="pill-group">
+    <button class="btn" id="backBtn" onclick="window.location.href='index.html'">← 主舞台</button>
+    <button class="btn active" data-mon="forbidden">🏯 太和殿</button>
+    <button class="btn" data-mon="eiffel">🗼 埃菲尔</button>
+    <button class="btn" data-mon="liberty">🗽 自由女神</button>
+    <button class="btn" data-mon="sydney">🐚 歌剧院</button>
+    <button class="btn" data-mon="colosseum">🏟️ 斗兽场</button>
+  </div>
+  <div class="pill-group" style="flex-shrink:0;">
+    <button class="btn icon-only" id="musicBtn" title="播放/暂停音乐">
+      <span class="eq" id="eq"><i></i><i></i><i></i></span>
+      <span id="musicName" style="max-width:86px;overflow:hidden;text-overflow:ellipsis;">Dehors</span>
+      <span id="musicIcon">▶️</span>
+    </button>
+    <label class="btn gold icon-only" for="audioUpload" title="上传本地音乐">📂</label>
+    <button class="btn icon-only" id="hideHudBtn" title="纯净模式">👁️</button>
+  </div>
+</div>
+
+<div class="info-badge">
+  <div class="info-kicker">QUANTUM DISASSEMBLY · MODE 01</div>
+  <div class="info-name" id="infoName">故宫太和殿 · 重檐庑殿顶</div>
+  <div class="info-stats" id="infoStats">加载结构与粒子数据中…</div>
+</div>
+
+<div id="toast"></div>
+
+<div class="dock">
+  <div class="dock-row modes">
+    <button class="btn active" data-qmode="0">⚡ 量子融合</button>
+    <button class="btn" data-qmode="1">🧩 分层拆解</button>
+    <button class="btn" data-qmode="2">🌌 粒子坍缩</button>
+    <button class="btn" data-qmode="3">🏛️ 实景原貌</button>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">解构进度</span>
+    <input type="range" id="progressSlider" min="0" max="100" step="0.5" value="54" />
+    <span id="progressVal">54%</span>
+  </div>
+  <div class="dock-row actions-row">
+    <div style="display:flex;gap:6px;flex-shrink:0;">
+      <button class="btn active" id="autoScanBtn">🔄 自动扫描</button>
+      <button class="btn active" id="tetherBtn">✨ 线框连线</button>
+      <button class="btn gold" id="pulseBtn">💥 爆碎重组</button>
+    </div>
+    <span class="hint-text">拖拽 360° 环视 · 滚轮/双指缩放 · 双击切换形态</span>
+  </div>
+</div>
+
+<input type="file" id="audioUpload" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" style="display:none;" />
+<audio id="defaultBgm" src="./assets/bgm.mp3?v=20261230c" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const PARTICLE_BUDGET = IS_MOBILE ? 32000 : 60000;
+
+/* ==================== Monument Registry ==================== */
+const MONUMENTS = {
+  forbidden: {
+    name: '故宫太和殿 · 重檐庑殿顶',
+    url: './landmarks/forbidden.glb',
+    scale: 1.0,
+    keepNode: n => n.startsWith('TaiheDian') || n.startsWith('Bal_') || n === 'ThreeHalls_3Tier_Terrace' || n.startsWith('ZhongheDian') || n.startsWith('BaoheDian'),
+    pivot: [0, 17, 94],
+    camOffset: [68, 25, 76],
+    minDist: 28, maxDist: 380,
+    scanDir: [0.68, 0.58, -0.44],
+    scanSpan: 72,
+    baseLift: 1.0,
+    fanScale: 0.26,
+    extraStats: '明清官式木构 · 三层汉白玉台基'
+  },
+  eiffel: {
+    name: '埃菲尔铁塔 · 熟铁桁架结构',
+    url: './landmarks/eiffel.glb',
+    scale: 1.0,
+    keepNode: n => n !== 'Eiffel_District',
+    pivot: [0, 56, 0],
+    camOffset: [108, 22, 112],
+    minDist: 35, maxDist: 380,
+    scanDir: [0.58, 0.72, 0.38],
+    scanSpan: 118,
+    baseLift: 1.25,
+    fanScale: 0.36,
+    extraStats: '7,300 吨熟铁 · 三层观景台与天线'
+  },
+  liberty: {
+    name: '自由女神像 · 铜壳钢骨纪念碑',
+    url: './landmarks/liberty.glb',
+    scale: 1.0,
+    keepNode: n => n !== 'Liberty_District',
+    pivot: [0, 32, 0],
+    camOffset: [72, 16, 76],
+    minDist: 24, maxDist: 260,
+    scanDir: [0.52, 0.78, 0.35],
+    scanSpan: 76,
+    baseLift: 1.15,
+    fanScale: 0.30,
+    extraStats: '古铜锻打外皮 · 亨特花岗岩星堡基座'
+  },
+  sydney: {
+    name: '悉尼歌剧院 · 预应力球面帆壳',
+    url: './landmarks/sydney.glb',
+    scale: 1.0,
+    keepNode: n => n !== 'Sydney_District',
+    pivot: [0, 14, 0],
+    camOffset: [96, 36, 98],
+    minDist: 34, maxDist: 340,
+    scanDir: [0.70, 0.50, 0.51],
+    scanSpan: 95,
+    baseLift: 1.0,
+    fanScale: 0.42,
+    extraStats: '105 万片釉面瓷砖 · 乌松球壳几何'
+  },
+  colosseum: {
+    name: '罗马斗兽场 · 凝灰岩拱券环场',
+    url: './landmarks/colosseum.glb',
+    scale: 1.0,
+    keepNode: n => n !== 'Colosseum_District',
+    pivot: [0, 16, 0],
+    camOffset: [112, 42, 118],
+    minDist: 36, maxDist: 380,
+    scanDir: [0.68, 0.55, 0.48],
+    scanSpan: 112,
+    baseLift: 0.95,
+    fanScale: 0.38,
+    extraStats: '四层券廊外墙 · 地下兽笼与竞技场'
+  }
+};
+
+/* ==================== Renderer / Scene / Composer ==================== */
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.90;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = !IS_MOBILE;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030610);
+scene.fog = new THREE.FogExp2(0x030610, 0.0011);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.26;
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 1800);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.54;
+controls.rotateSpeed = IS_MOBILE ? 0.78 : 0.65;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  IS_MOBILE ? 0.26 : 0.34,
+  0.36,
+  1.10
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+/* ==================== Cinematic Lighting ==================== */
+const hemi = new THREE.HemisphereLight(0x7caaff, 0x261a12, 0.30);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffd292, 1.38);
+sun.position.set(110, 125, 145);
+if (!IS_MOBILE) {
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 20; sun.shadow.camera.far = 420;
+  sun.shadow.camera.left = -120; sun.shadow.camera.right = 120;
+  sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
+  sun.shadow.bias = -0.0005;
+}
+scene.add(sun);
+
+const rimLight = new THREE.DirectionalLight(0x3ad8ff, 0.85);
+rimLight.position.set(-120, 65, -90);
+scene.add(rimLight);
+
+const warmBounce = new THREE.PointLight(0xff9c4a, 0.52, 220, 1.6);
+warmBounce.position.set(0, 14, 130);
+scene.add(warmBounce);
+
+/* ==================== Deep Cosmic Starfield & Subtle Blueprint Grid ==================== */
+function buildStarfield() {
+  const count = IS_MOBILE ? 2800 : 5200;
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  const palette = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xbfd8ff),
+    new THREE.Color(0xffe5bc),
+    new THREE.Color(0x9eeaff),
+    new THREE.Color(0xe7c8ff)
+  ];
+  for (let i = 0; i < count; i++) {
+    const r = 420 + Math.random() * 680;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.cos(ph);
+    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    const br = 0.45 + Math.random() * 0.55;
+    col[i * 3] = c.r * br; col[i * 3 + 1] = c.g * br; col[i * 3 + 2] = c.b * br;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: IS_MOBILE ? 2.4 : 2.1, vertexColors: true, transparent: true, opacity: 0.92,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  return new THREE.Points(geo, mat);
+}
+const stars = buildStarfield();
+scene.add(stars);
+
+// Subtle cyan holographic ring/grid under hero
+const holoFloor = new THREE.Group();
+const gridHelper = new THREE.GridHelper(320, 48, 0x1b8fb8, 0x0b2c44);
+gridHelper.material.transparent = true;
+gridHelper.material.opacity = 0.28;
+holoFloor.add(gridHelper);
+const ringGeo = new THREE.RingGeometry(46, 47.2, 96);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+const ring1 = new THREE.Mesh(ringGeo, ringMat);
+ring1.rotation.x = -Math.PI / 2;
+ring1.position.y = 0.15;
+holoFloor.add(ring1);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(74, 74.8, 96), new THREE.MeshBasicMaterial({ color: 0xf5c96a, side: THREE.DoubleSide, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false }));
+ring2.rotation.x = -Math.PI / 2;
+ring2.position.y = 0.12;
+holoFloor.add(ring2);
+scene.add(holoFloor);
+
+/* ==================== Shared Shader Uniforms ==================== */
+const sharedUniforms = {
+  uTime: { value: 0 },
+  uProgress: { value: 0.54 },
+  uMode: { value: 0 }, // 0=Fusion, 1=Explode, 2=Particle Collapse, 3=Intact
+  uScanDir: { value: new THREE.Vector3(0.76, 0.48, 0.44).normalize() },
+  uCenter: { value: new THREE.Vector3(0, 17, 94) },
+  uScanOffset: { value: 0 },
+  uBandWidth: { value: 2.2 },
+  uNoiseAmp: { value: 5.0 },
+  uDissolveAmt: { value: 1.0 },
+  uAudioPulse: { value: 0.0 },
+  uExplode: { value: 0.44 },
+  uFanScale: { value: 0.26 },
+  uPointScale: { value: IS_MOBILE ? 1.85 : 1.70 },
+  uDpr: { value: Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2) },
+};
+
+/* ==================== Material Patch: PBR + Holographic Scan Wave ==================== */
+function patchMaterialForQuantum(origMat, allowDissolve = true) {
+  const mat = origMat.clone();
+  mat.side = THREE.DoubleSide;
+  const mn = (mat.name || '').toLowerCase();
+  if (mn.includes('white_marble') && mat.color) {
+    mat.color.multiplyScalar(0.72);
+    mat.roughness = Math.max(mat.roughness || 0.55, 0.65);
+  }
+  if (!allowDissolve) return mat;
+  mat.customProgramCacheKey = () => 'quantum-pbr-dissolve-v2';
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uScanDir = sharedUniforms.uScanDir;
+    shader.uniforms.uCenter = sharedUniforms.uCenter;
+    shader.uniforms.uScanOffset = sharedUniforms.uScanOffset;
+    shader.uniforms.uBandWidth = sharedUniforms.uBandWidth;
+    shader.uniforms.uNoiseAmp = sharedUniforms.uNoiseAmp;
+    shader.uniforms.uDissolveAmt = sharedUniforms.uDissolveAmt;
+    shader.uniforms.uAudioPulse = sharedUniforms.uAudioPulse;
+    shader.uniforms.uTime = sharedUniforms.uTime;
+
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vQWorldPos;`)
+      .replace('#include <worldpos_vertex>', `
+        #include <worldpos_vertex>
+        vQWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      `);
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `
+        #include <common>
+        uniform vec3 uScanDir;
+        uniform vec3 uCenter;
+        uniform float uScanOffset;
+        uniform float uBandWidth;
+        uniform float uNoiseAmp;
+        uniform float uDissolveAmt;
+        uniform float uAudioPulse;
+        uniform float uTime;
+        varying vec3 vQWorldPos;
+        float qNoise(vec3 p) {
+          return sin(p.x * 0.14 + uTime * 0.5) * cos(p.y * 0.18 - uTime * 0.35) * sin(p.z * 0.14 + uTime * 0.4)
+               + 0.45 * sin(p.x * 0.37 - p.z * 0.31 + p.y * 0.25);
+        }
+      `)
+      .replace('#include <clipping_planes_fragment>', `
+        #include <clipping_planes_fragment>
+        float qDist = dot(vQWorldPos - uCenter, uScanDir) - uScanOffset;
+        float qEdge = qDist + qNoise(vQWorldPos) * uNoiseAmp;
+        if (uDissolveAmt > 0.01 && qEdge > 0.0) discard;
+      `)
+      .replace('#include <emissivemap_fragment>', `
+        #include <emissivemap_fragment>
+        if (uDissolveAmt > 0.01) {
+          float qBand = smoothstep(-uBandWidth * 1.15, 0.0, qEdge);
+          float qHot = smoothstep(-uBandWidth * 0.32, 0.0, qEdge);
+          vec3 qCyan = vec3(0.10, 0.85, 1.0);
+          vec3 qGold = vec3(1.0, 0.84, 0.42);
+          vec3 qGlow = mix(qCyan, qGold, qHot) * (1.35 + uAudioPulse * 0.72);
+          totalEmissiveRadiance += qGlow * pow(qBand, 2.8);
+        }
+      `);
+  };
+  return mat;
+}
+
+/* ==================== Layer Assignment Logic ==================== */
+function classifyPart(nodeName, matName, relY, monKey) {
+  const n = (nodeName || '').toLowerCase();
+  const m = (matName || '').toLowerCase();
+  if (monKey === 'forbidden') {
+    if (n.includes('terrace') || n.startsWith('bal_t0')) return { layer: 0, lift: 0, fan: 0, tether: false };
+    if (n.startsWith('bal_t1') || n.startsWith('chishou') || n.startsWith('taihedian_bronzecauldron')) return { layer: 1, lift: 4.5, fan: 0.16, tether: true };
+    if (n.startsWith('bal_t2')) return { layer: 1, lift: 7.5, fan: 0.22, tether: true };
+    if (n.includes('zhonghedian') || n.includes('baohedian')) return { layer: 1, lift: relY > 18 ? 14.0 : 5.0, fan: 0.08, tether: false };
+    if (m.includes('white_marble')) return { layer: 0, lift: 2.0, fan: 0.0, tether: false };
+    if (m.includes('vermilion') || m.includes('dark_wood') || m.includes('red_palace')) return { layer: 2, lift: 9.5, fan: 0.12, tether: true };
+    if (m.includes('painted_eave')) return { layer: 3, lift: 17.5, fan: 0.20, tether: true };
+    if (n.includes('dougong_lower')) return { layer: 3, lift: 14.5, fan: 0.30, tether: true };
+    if (n.includes('dougong_upper')) return { layer: 3, lift: 23.0, fan: 0.34, tether: true };
+    if (n.includes('tilerib_l')) return { layer: 4, lift: 20.0, fan: 0.36, tether: true };
+    if (n.includes('tilerib_u')) return { layer: 5, lift: 31.5, fan: 0.40, tether: true };
+    if (m.includes('glazedtile')) return { layer: 5, lift: 29.0, fan: 0.24, tether: true };
+    if (n.includes('ridgebeast')) return { layer: 6, lift: 41.0, fan: 0.46, tether: true };
+    if (m.includes('gold_metal')) return { layer: 6, lift: 37.0, fan: 0.18, tether: true };
+    return { layer: 3, lift: Math.max(4, relY * 0.65), fan: 0.15, tether: false };
+  }
+  if (monKey === 'eiffel') {
+    if (n.includes('site') || n.includes('champ')) return { layer: 0, lift: 0, fan: 0, tether: false };
+    if (n.includes('truss')) return { layer: 2, lift: 12, fan: 0.22, tether: true };
+    if (n.includes('deck') || n.includes('spire')) return { layer: 5, lift: 34, fan: 0.10, tether: true };
+    return { layer: 2, lift: 14, fan: 0.2, tether: true };
+  }
+  if (monKey === 'liberty') {
+    if (n.includes('island')) return { layer: 0, lift: 0, fan: 0, tether: false };
+    if (n.includes('pedestal') || n.includes('fortwood')) return { layer: 2, lift: 10, fan: 0.10, tether: true };
+    return { layer: 5, lift: 28, fan: 0.08, tether: true };
+  }
+  if (monKey === 'sydney') {
+    if (n.includes('podium')) return { layer: 0, lift: 0, fan: 0, tether: false };
+    if (n.includes('glass')) return { layer: 2, lift: 11, fan: 0.16, tether: true };
+    return { layer: 5, lift: 27, fan: 0.36, tether: true };
+  }
+  if (monKey === 'colosseum') {
+    if (n.includes('piazza')) return { layer: 0, lift: 0, fan: 0, tether: false };
+    if (n.includes('cavea')) return { layer: 2, lift: 10, fan: 0.12, tether: true };
+    return { layer: 5, lift: 24, fan: 0.32, tether: true };
+  }
+  return { layer: 2, lift: Math.max(4, relY * 0.6), fan: 0.18, tether: true };
+}
+
+/* ==================== Active Monument State ==================== */
+const loader = new GLTFLoader();
+let currentMonKey = 'forbidden';
+let monGroup = null;
+let partEntries = [];
+let tetherLines = null;
+let tetherPositions = null;
+let tetherPairs = [];
+let particleSystem = null;
+let loadToken = 0;
+
+function disposeCurrent() {
+  if (monGroup) {
+    monGroup.traverse(o => {
+      if (o.isMesh) {
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+          else o.material.dispose();
+        }
+        if (o.geometry) o.geometry.dispose();
+      }
+    });
+    scene.remove(monGroup);
+    monGroup = null;
+  }
+  if (tetherLines) {
+    tetherLines.geometry.dispose();
+    tetherLines.material.dispose();
+    scene.remove(tetherLines);
+    tetherLines = null;
+  }
+  if (particleSystem) {
+    particleSystem.geometry.dispose();
+    particleSystem.material.dispose();
+    scene.remove(particleSystem);
+    particleSystem = null;
+  }
+  partEntries = [];
+  tetherPairs = [];
+}
+
+/* ==================== Build GPU Particle Cloud from Real Surface Triangles ==================== */
+function buildSurfaceParticles(triData, totalArea, targetCount, cfg) {
+  if (triData.length === 0 || totalArea <= 0) return null;
+
+  // Build cumulative area table
+  const cum = new Float64Array(triData.length);
+  let acc = 0;
+  for (let i = 0; i < triData.length; i++) {
+    acc += triData[i].area;
+    cum[i] = acc;
+  }
+
+  const posArr = new Float32Array(targetCount * 3);
+  const colArr = new Float32Array(targetCount * 3);
+  const layerArr = new Float32Array(targetCount);
+  const liftArr = new Float32Array(targetCount);
+  const radialArr = new Float32Array(targetCount * 3);
+  const randArr = new Float32Array(targetCount * 4);
+
+  const px = cfg.pivot[0], pz = cfg.pivot[2];
+  const colorBoost = new THREE.Color();
+
+  for (let i = 0; i < targetCount; i++) {
+    // Binary search cumulative area
+    const r = Math.random() * acc;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cum[mid] < r) lo = mid + 1; else hi = mid;
+    }
+    const t = triData[lo];
+    let u = Math.random(), v = Math.random();
+    if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const w = 1 - u - v;
+    const x = t.a[0] * w + t.b[0] * u + t.c[0] * v;
+    const y = t.a[1] * w + t.b[1] * u + t.c[1] * v;
+    const z = t.a[2] * w + t.b[2] * u + t.c[2] * v;
+
+    posArr[i * 3] = x; posArr[i * 3 + 1] = y; posArr[i * 3 + 2] = z;
+
+    // Slight luminous color lift matching real PBR materials
+    colorBoost.setRGB(t.color[0], t.color[1], t.color[2]);
+    const hsl = {}; colorBoost.getHSL(hsl);
+    colorBoost.setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + 0.08), Math.min(0.92, Math.max(0.42, hsl.l * 1.18 + 0.14)));
+    // Occasional sparkling cyan-gold accent sparks
+    const sp = Math.random();
+    if (sp > 0.92) {
+      colorBoost.setHex(0x52eeff);
+    } else if (sp > 0.85) {
+      colorBoost.setHex(0xffdfa0);
+    }
+    colArr[i * 3] = colorBoost.r;
+    colArr[i * 3 + 1] = colorBoost.g;
+    colArr[i * 3 + 2] = colorBoost.b;
+
+    layerArr[i] = t.layer;
+    liftArr[i] = t.lift * cfg.baseLift;
+
+    const dx = x - px, dz = z - pz;
+    const len = Math.hypot(dx, dz) || 1;
+    radialArr[i * 3] = dx / len;
+    radialArr[i * 3 + 1] = 0.25 + Math.random() * 0.45;
+    radialArr[i * 3 + 2] = dz / len;
+
+    randArr[i * 4] = Math.random();
+    randArr[i * 4 + 1] = Math.random();
+    randArr[i * 4 + 2] = Math.random();
+    randArr[i * 4 + 3] = Math.random();
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(colArr, 3));
+  geo.setAttribute('aLayer', new THREE.BufferAttribute(layerArr, 1));
+  geo.setAttribute('aLift', new THREE.BufferAttribute(liftArr, 1));
+  geo.setAttribute('aRadial', new THREE.BufferAttribute(radialArr, 3));
+  geo.setAttribute('aRand', new THREE.BufferAttribute(randArr, 4));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: sharedUniforms.uTime,
+      uMode: sharedUniforms.uMode,
+      uScanDir: sharedUniforms.uScanDir,
+      uCenter: sharedUniforms.uCenter,
+      uScanOffset: sharedUniforms.uScanOffset,
+      uBandWidth: sharedUniforms.uBandWidth,
+      uNoiseAmp: sharedUniforms.uNoiseAmp,
+      uExplode: sharedUniforms.uExplode,
+      uFanScale: sharedUniforms.uFanScale,
+      uAudioPulse: sharedUniforms.uAudioPulse,
+      uPointScale: sharedUniforms.uPointScale,
+      uDpr: sharedUniforms.uDpr,
+    },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aLayer;
+      attribute float aLift;
+      attribute vec3 aRadial;
+      attribute vec4 aRand;
+
+      uniform float uTime;
+      uniform float uMode;
+      uniform vec3 uScanDir;
+      uniform vec3 uCenter;
+      uniform float uScanOffset;
+      uniform float uBandWidth;
+      uniform float uNoiseAmp;
+      uniform float uExplode;
+      uniform float uFanScale;
+      uniform float uAudioPulse;
+      uniform float uPointScale;
+      uniform float uDpr;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      float qNoise(vec3 p) {
+        return sin(p.x * 0.14 + uTime * 0.5) * cos(p.y * 0.18 - uTime * 0.35) * sin(p.z * 0.14 + uTime * 0.4)
+             + 0.45 * sin(p.x * 0.37 - p.z * 0.31 + p.y * 0.25);
+      }
+
+      void main() {
+        vec3 base = position;
+        // Layered position synced with mesh explosion
+        vec3 exploded = base + vec3(
+          aRadial.x * aLayer * uFanScale * uExplode * 4.5,
+          aLift * uExplode,
+          aRadial.z * aLayer * uFanScale * uExplode * 4.5
+        );
+
+        float qDist = dot(exploded - uCenter, uScanDir) - uScanOffset;
+        float qEdge = qDist + qNoise(base) * uNoiseAmp;
+
+        vec3 finalPos = exploded;
+        float alpha = 0.0;
+        float size = uPointScale;
+        vec3 col = aColor;
+
+        if (uMode < 0.5) {
+          // MODE 0: QUANTUM FUSION (solid behind scan wave, arcing stardust ahead)
+          float qActive = smoothstep(-uBandWidth * 0.8, 3.0, qEdge);
+          float bandGlow = smoothstep(-uBandWidth * 1.3, 0.0, qEdge) * (1.0 - smoothstep(0.0, 14.0, qEdge));
+          float drift = max(0.0, qEdge) * (0.32 + aRand.x * 0.55);
+          float swirlAng = uTime * (0.38 + aRand.y * 0.35) + drift * 0.045 + aRand.z * 6.283;
+          float swirlR = clamp(drift * 0.52, 0.0, 44.0) * (0.35 + aRand.w * 0.9);
+          finalPos += vec3(
+            cos(swirlAng) * swirlR * 0.65 + aRadial.x * drift * 0.25,
+            drift * (0.34 + aRand.y * 0.44) + sin(uTime * 1.8 + aRand.x * 12.0) * 1.4,
+            sin(swirlAng) * swirlR * 0.65 + aRadial.z * drift * 0.25
+          );
+          col = mix(col, vec3(0.24, 0.92, 1.0), bandGlow * 0.78);
+          col = mix(col, vec3(1.0, 0.88, 0.48), bandGlow * 0.35 * aRand.w);
+          alpha = qActive * (0.36 + 0.64 * (1.0 - smoothstep(10.0, 95.0, qEdge)));
+          alpha = max(alpha, bandGlow * 0.98);
+          size = uPointScale * (0.85 + bandGlow * 1.65 + aRand.y * 0.45 + uAudioPulse * 0.35);
+        } else if (uMode < 1.5) {
+          // MODE 1: LAYERED EXPLODE (ambient floating magic dust between separated layers)
+          float keep = step(0.76, aRand.w);
+          float bob = sin(uTime * 1.4 + aRand.x * 20.0) * 2.5;
+          finalPos.y += bob + (uTime * 2.2 * aRand.y) * 0.1;
+          col = mix(col, vec3(0.38, 0.92, 1.0), 0.45);
+          alpha = keep * (0.28 + uExplode * 0.52) * (0.65 + 0.35 * sin(uTime * 3.0 + aRand.z * 30.0));
+          size = uPointScale * (0.9 + uAudioPulse * 0.4);
+        } else if (uMode < 2.5) {
+          // MODE 2: PURE PARTICLE COLLAPSE (whole palace becomes radiant breathing nebula)
+          float scatter = uExplode * (1.5 + aRand.x * 40.0);
+          float ang = uTime * (0.24 + aRand.y * 0.3) + aRand.z * 6.283;
+          finalPos = base + vec3(
+            (aRadial.x * scatter * 0.72 + cos(ang) * scatter * 0.42),
+            aLift * uExplode * 0.85 + sin(uTime * 1.5 + aRand.x * 16.0) * (1.5 + uExplode * 6.0) + uExplode * aRand.y * 12.0,
+            (aRadial.z * scatter * 0.72 + sin(ang) * scatter * 0.42)
+          );
+          col = mix(col, vec3(0.36, 0.92, 1.0), 0.18 + 0.22 * sin(uTime * 1.2 + aRand.w * 8.0));
+          alpha = 0.72 + 0.28 * sin(uTime * 2.4 + aRand.x * 25.0);
+          size = uPointScale * (1.0 + uAudioPulse * 0.55 + 0.35 * aRand.z);
+        } else {
+          // MODE 3: INTACT PBR (tiny subtle atmospheric stardust only)
+          float keep = step(0.91, aRand.w);
+          finalPos.y += sin(uTime * 0.8 + aRand.x * 20.0) * 3.0;
+          alpha = keep * 0.38;
+          size = uPointScale * 0.72;
+        }
+
+        vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(size * uDpr * (190.0 / max(-mv.z, 20.0)), 1.2, 22.0);
+        vColor = col * (1.0 + uAudioPulse * 0.25);
+        vAlpha = alpha;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        if (vAlpha < 0.01) discard;
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv);
+        if (d > 0.5) discard;
+        float core = smoothstep(0.5, 0.04, d);
+        float hot = smoothstep(0.24, 0.0, d);
+        vec3 col = vColor * core + vec3(0.9, 0.97, 1.0) * hot * 0.55;
+        gl_FragColor = vec4(col, core * vAlpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  return pts;
+}
+
+/* ==================== Load Monument & Build Layers ==================== */
+const loaderEl = document.getElementById('loader');
+const loaderTitle = document.getElementById('loaderTitle');
+const loaderSub = document.getElementById('loaderSub');
+const infoName = document.getElementById('infoName');
+const infoStats = document.getElementById('infoStats');
+
+function loadMonument(key) {
+  const cfg = MONUMENTS[key];
+  if (!cfg) return;
+  currentMonKey = key;
+  const myToken = ++loadToken;
+
+  loaderTitle.textContent = `正在载入 · ${cfg.name.split('·')[0].trim()}`;
+  loaderSub.textContent = '分解真实 Blender 构件与采样 GPU 粒子…';
+  loaderEl.classList.remove('hide');
+
+  document.querySelectorAll('[data-mon]').forEach(b => b.classList.toggle('active', b.dataset.mon === key));
+
+  loader.load(cfg.url, gltf => {
+    if (myToken !== loadToken) return;
+    disposeCurrent();
+
+    const root = gltf.scene;
+    root.updateMatrixWorld(true);
+    monGroup = new THREE.Group();
+
+    const triData = [];
+    let totalArea = 0;
+    const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
+    const tmpAB = new THREE.Vector3(), tmpAC = new THREE.Vector3(), tmpCross = new THREE.Vector3();
+    const matColor = new THREE.Color();
+
+    let keptMeshes = 0;
+    const keptMatNames = new Set();
+
+    // Collect candidate meshes using top-level node name matching
+    const candidates = [];
+    root.traverse(obj => {
+      if (!obj.isMesh) return;
+      // Walk up to find meaningful structural node name
+      let top = obj;
+      while (top.parent && top.parent !== root) top = top.parent;
+      const topName = top.name || obj.name || '';
+      if (!cfg.keepNode(topName)) return;
+      candidates.push({ mesh: obj, nodeName: topName || obj.name });
+    });
+
+    const px = cfg.pivot[0], pz = cfg.pivot[2];
+
+    candidates.forEach(({ mesh, nodeName }) => {
+      keptMeshes++;
+      const worldMat = mesh.matrixWorld.clone();
+      const posAttr = mesh.geometry.attributes.position;
+      const matName = (mesh.material && mesh.material.name) || '';
+      if (matName) keptMatNames.add(matName);
+
+      // Compute world center of this sub-mesh
+      const box = new THREE.Box3().setFromObject(mesh);
+      const center = box.getCenter(new THREE.Vector3());
+      const cls = classifyPart(nodeName, matName, center.y, key);
+
+      // Re-parent a clean world-transformed clone into monGroup so explosion offsets are pure world coordinates
+      const geo = mesh.geometry.clone();
+      geo.applyMatrix4(worldMat);
+      // Keep Layer 0 ground/marble terrace solid as an anchor pedestal in Quantum Fusion!
+      const isBaseAnchor = (cls.layer === 0);
+      const patchedMat = patchMaterialForQuantum(mesh.material, !isBaseAnchor);
+      const cloned = new THREE.Mesh(geo, patchedMat);
+      cloned.castShadow = !IS_MOBILE;
+      cloned.receiveShadow = !IS_MOBILE;
+      monGroup.add(cloned);
+
+      const dx = center.x - px, dz = center.z - pz;
+      const len = Math.hypot(dx, dz) || 1;
+      const entry = {
+        mesh: cloned,
+        layer: cls.layer,
+        lift: cls.lift * cfg.baseLift,
+        fanX: (dx / len) * cls.fan * cfg.fanScale * 18,
+        fanZ: (dz / len) * cls.fan * cfg.fanScale * 18,
+        phase: Math.random() * Math.PI * 2,
+        anchor: center.clone()
+      };
+      partEntries.push(entry);
+
+      // Register blueprint tether anchor for upper hero parts (layer >= 2 only, grounded cleanly on terrace)
+      if (cls.tether && cls.layer >= 2 && cls.lift >= 8.0 && tetherPairs.length < (IS_MOBILE ? 120 : 220)) {
+        const foot = new THREE.Vector3(center.x, key === 'forbidden' ? 8.2 : 0.25, center.z);
+        tetherPairs.push({ entry, foot, headOffset: new THREE.Vector3(0, 0, 0) });
+      }
+
+      // Skip heavy marble/ground terrace when sampling stardust particles so 100% of particles sparkle off the hero architecture!
+      if (!isBaseAnchor) {
+        const gPos = geo.attributes.position;
+        const index = geo.index;
+        if (mesh.material && mesh.material.color) matColor.copy(mesh.material.color);
+        else matColor.setHex(0xffe099);
+        const rgb = [matColor.r, matColor.g, matColor.b];
+        const triCount = index ? index.count / 3 : gPos.count / 3;
+        const step = triCount > 1600 ? 2 : 1;
+        for (let i = 0; i < triCount; i += step) {
+          const i0 = index ? index.getX(i * 3) : i * 3;
+          const i1 = index ? index.getX(i * 3 + 1) : i * 3 + 1;
+          const i2 = index ? index.getX(i * 3 + 2) : i * 3 + 2;
+          tmpA.fromBufferAttribute(gPos, i0);
+          tmpB.fromBufferAttribute(gPos, i1);
+          tmpC.fromBufferAttribute(gPos, i2);
+          tmpAB.subVectors(tmpB, tmpA);
+          tmpAC.subVectors(tmpC, tmpA);
+          tmpCross.crossVectors(tmpAB, tmpAC);
+          const area = 0.5 * tmpCross.length();
+          if (area < 0.0005) continue;
+          totalArea += area;
+          triData.push({
+            a: [tmpA.x, tmpA.y, tmpA.z],
+            b: [tmpB.x, tmpB.y, tmpB.z],
+            c: [tmpC.x, tmpC.y, tmpC.z],
+            area,
+            color: rgb,
+            layer: cls.layer,
+            lift: cls.lift
+          });
+        }
+      }
+      void posAttr;
+    });
+
+    scene.add(monGroup);
+
+    // Build blueprint wireframe tether lines
+    if (tetherPairs.length > 0) {
+      tetherPositions = new Float32Array(tetherPairs.length * 6);
+      const tGeo = new THREE.BufferGeometry();
+      tGeo.setAttribute('position', new THREE.BufferAttribute(tetherPositions, 3));
+      const tMat = new THREE.LineBasicMaterial({
+        color: 0x38e8ff, transparent: true, opacity: 0.42,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      tetherLines = new THREE.LineSegments(tGeo, tMat);
+      scene.add(tetherLines);
+    }
+
+    // Build GPU particle system
+    particleSystem = buildSurfaceParticles(triData, totalArea, PARTICLE_BUDGET, cfg);
+    if (particleSystem) scene.add(particleSystem);
+
+    // Configure camera & floor & scan plane
+    sharedUniforms.uCenter.value.set(cfg.pivot[0], cfg.pivot[1], cfg.pivot[2]);
+    sharedUniforms.uScanDir.value.set(cfg.scanDir[0], cfg.scanDir[1], cfg.scanDir[2]).normalize();
+    sharedUniforms.uFanScale.value = cfg.fanScale;
+    holoFloor.position.set(cfg.pivot[0], 0, cfg.pivot[2]);
+    controls.target.set(cfg.pivot[0], cfg.pivot[1] + 5, cfg.pivot[2]);
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const portraitBoost = aspect < 0.85 ? Math.min(2.15, (0.95 / Math.max(0.42, aspect)) * 0.92) : 1.0;
+    camera.position.set(
+      cfg.pivot[0] + cfg.camOffset[0] * portraitBoost,
+      cfg.pivot[1] + cfg.camOffset[1] * (aspect < 0.85 ? portraitBoost * 0.86 : 1.0),
+      cfg.pivot[2] + cfg.camOffset[2] * portraitBoost
+    );
+    controls.minDistance = cfg.minDist;
+    controls.maxDistance = cfg.maxDist * portraitBoost;
+    controls.update();
+
+    infoName.textContent = cfg.name;
+    infoStats.textContent = `${keptMeshes} 个构件 · ${keptMatNames.size} 套材质 · ${(PARTICLE_BUDGET / 10000).toFixed(1)}W GPU粒子`;
+
+    // Dispose raw loaded scene references cleanly
+    gltf.scene.traverse(o => {
+      if (o.isMesh) {
+        o.geometry?.dispose();
+        if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+        else o.material?.dispose();
+      }
+    });
+
+    loaderEl.classList.add('hide');
+    showToast(`已就绪：${cfg.name.split('·')[0].trim()}（${keptMeshes} 构件）`);
+  }, undefined, err => {
+    console.error(err);
+    loaderSub.textContent = '模型加载失败，请刷新重试';
+  });
+}
+
+/* ==================== Interactive Controls State ==================== */
+let qMode = 0; // 0=Fusion, 1=Explode, 2=Particle, 3=Intact
+let progress = 0.44;
+let autoScan = true;
+let showTethers = true;
+let scanPhase = 0.0;
+let pulseTween = null;
+
+const progressSlider = document.getElementById('progressSlider');
+const progressVal = document.getElementById('progressVal');
+const autoScanBtn = document.getElementById('autoScanBtn');
+const tetherBtn = document.getElementById('tetherBtn');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+function setMode(m, notify = true) {
+  qMode = m;
+  sharedUniforms.uMode.value = m;
+  document.querySelectorAll('[data-qmode]').forEach(b => b.classList.toggle('active', Number(b.dataset.qmode) === m));
+  const labels = ['⚡ 量子融合（切片 + 升维粒子）', '🧩 分层拆解（纯粹建筑解构）', '🌌 粒子坍缩（全息星云化）', '🏛️ 实景原貌（PBR 完整呈现）'];
+  if (notify) showToast(labels[m]);
+  if (m === 3) {
+    progress = 0;
+    progressSlider.value = '0';
+    progressVal.textContent = '0%';
+    autoScan = false;
+    autoScanBtn.classList.remove('active');
+  } else if (progress < 0.08) {
+    progress = 0.54;
+    progressSlider.value = '54';
+    progressVal.textContent = '54%';
+  }
+}
+
+document.querySelectorAll('[data-mon]').forEach(b => b.addEventListener('click', () => loadMonument(b.dataset.mon)));
+document.querySelectorAll('[data-qmode]').forEach(b => b.addEventListener('click', () => setMode(Number(b.dataset.qmode))));
+
+progressSlider.addEventListener('input', () => {
+  autoScan = false;
+  autoScanBtn.classList.remove('active');
+  progress = Number(progressSlider.value) / 100;
+  progressVal.textContent = `${Math.round(progress * 100)}%`;
+});
+
+autoScanBtn.addEventListener('click', () => {
+  autoScan = !autoScan;
+  autoScanBtn.classList.toggle('active', autoScan);
+  if (autoScan && qMode === 3) setMode(0, false);
+  showToast(autoScan ? '已开启自动扫描巡游' : '已切换手动解构滑块');
+});
+
+tetherBtn.addEventListener('click', () => {
+  showTethers = !showTethers;
+  tetherBtn.classList.toggle('active', showTethers);
+  showToast(showTethers ? '已显示蓝图能量连线' : '已隐藏蓝图连线');
+});
+
+document.getElementById('pulseBtn').addEventListener('click', () => {
+  autoScan = false;
+  autoScanBtn.classList.remove('active');
+  if (qMode === 3) setMode(0, false);
+  pulseTween = { t0: performance.now(), start: progress, target: 1.0, phase: 'out' };
+  showToast('💥 触发量子爆碎重组');
+});
+
+document.getElementById('hideHudBtn').addEventListener('click', () => {
+  document.body.classList.toggle('hud-hidden');
+});
+
+// Double-tap canvas to cycle mode
+let lastTapTime = 0;
+canvas.addEventListener('pointerup', e => {
+  if (e.button && e.button !== 0) return;
+  const now = performance.now();
+  if (now - lastTapTime < 280) {
+    lastTapTime = 0;
+    setMode((qMode + 1) % 4);
+  } else {
+    lastTapTime = now;
+  }
+});
+
+/* ==================== Default Looping BGM + Audio Reactivity ==================== */
+const bgm = document.getElementById('defaultBgm');
+const musicBtn = document.getElementById('musicBtn');
+const musicIcon = document.getElementById('musicIcon');
+const musicName = document.getElementById('musicName');
+const eqBars = document.getElementById('eq').querySelectorAll('i');
+
+let audioCtx = null, analyser = null, freqData = null;
+let bgmSource = null, bgmConnected = false, uploadSource = null;
+let activeAudio = bgm, isDefault = true, userPaused = false, uploadUrl = null;
+let unlockBound = false;
+
+function ensureCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.8;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    analyser.connect(audioCtx.destination);
+  }
+}
+
+function connectDefault() {
+  if (!isDefault || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    if (!bgmSource) bgmSource = audioCtx.createMediaElementSource(bgm);
+    if (!bgmConnected) { bgmSource.connect(analyser); bgmConnected = true; }
+  } catch (e) {}
+}
+
+function unlockDefault() {
+  if (!isDefault) return;
+  ensureCtx();
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().then(() => connectDefault()).catch(() => {});
+  } else {
+    connectDefault();
+  }
+}
+
+function bindUnlock() {
+  if (unlockBound) return;
+  unlockBound = true;
+  const evs = ['pointerdown', 'touchstart', 'click', 'keydown'];
+  const fn = e => {
+    if (!isDefault) { evs.forEach(v => document.removeEventListener(v, fn, true)); return; }
+    if (e.target && e.target.closest && e.target.closest('#musicBtn, label[for="audioUpload"]')) return;
+    unlockDefault();
+    if (!userPaused && bgm.paused) {
+      bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => {});
+    }
+    if (bgmConnected && (!bgm.paused || userPaused)) {
+      evs.forEach(v => document.removeEventListener(v, fn, true));
+    }
+  };
+  evs.forEach(v => document.addEventListener(v, fn, { capture: true, passive: true }));
+}
+
+bgm.volume = 0.68;
+bgm.addEventListener('play', () => { if (isDefault) musicIcon.textContent = '⏸️'; });
+bgm.addEventListener('pause', () => { if (isDefault) musicIcon.textContent = '▶️'; });
+bindUnlock();
+bgm.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+
+musicBtn.addEventListener('click', () => {
+  if (activeAudio.paused) {
+    userPaused = false;
+    if (isDefault) unlockDefault();
+    else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    activeAudio.play().then(() => { musicIcon.textContent = '⏸️'; }).catch(() => { musicIcon.textContent = '▶️'; });
+  } else {
+    if (isDefault) userPaused = true;
+    activeAudio.pause();
+    musicIcon.textContent = '▶️';
+  }
+});
+
+document.getElementById('audioUpload').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  isDefault = false;
+  userPaused = false;
+  bgm.pause();
+  if (bgmSource && bgmConnected) { try { bgmSource.disconnect(); } catch (err) {} bgmConnected = false; }
+  if (uploadSource) { try { uploadSource.disconnect(); } catch (err) {} uploadSource = null; }
+  if (uploadUrl) { URL.revokeObjectURL(uploadUrl); uploadUrl = null; }
+  ensureCtx();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  uploadUrl = URL.createObjectURL(file);
+  const el = new Audio(uploadUrl);
+  el.loop = true; el.playsInline = true;
+  activeAudio = el;
+  try {
+    uploadSource = audioCtx.createMediaElementSource(el);
+    uploadSource.connect(analyser);
+  } catch (err) {}
+  const title = file.name.replace(/\.[^/.]+$/, '');
+  musicName.textContent = title;
+  el.play().then(() => {
+    musicIcon.textContent = '⏸️';
+    showToast(`🎵 正在播放：${title}`);
+  }).catch(() => { musicIcon.textContent = '▶️'; });
+});
+
+/* ==================== Resize & Main Loop ==================== */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+  sharedUniforms.uDpr.value = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  sharedUniforms.uTime.value = t;
+
+  // Audio-reactive pulse + EQ bars
+  let pulse = 0;
+  const playing = activeAudio && !activeAudio.paused;
+  if (playing && analyser && (!isDefault || bgmConnected)) {
+    analyser.getByteFrequencyData(freqData);
+    let bass = 0;
+    for (let i = 0; i < 10; i++) bass += freqData[i];
+    pulse = Math.pow(bass / 10 / 255, 1.15);
+    for (let b = 0; b < eqBars.length; b++) {
+      eqBars[b].style.height = `${Math.max(3, Math.round((freqData[b * 5 + 1] / 255) * 11))}px`;
+    }
+  } else if (playing) {
+    pulse = 0.25 + 0.15 * Math.sin(t * 4.2);
+    for (let b = 0; b < eqBars.length; b++) {
+      eqBars[b].style.height = `${3 + Math.round((0.5 + 0.5 * Math.sin(t * 8 + b * 1.4)) * 7)}px`;
+    }
+  } else {
+    for (let b = 0; b < eqBars.length; b++) eqBars[b].style.height = '3px';
+  }
+  sharedUniforms.uAudioPulse.value += (pulse - sharedUniforms.uAudioPulse.value) * 0.2;
+
+  // Pulse spring animation
+  if (pulseTween) {
+    const e = (performance.now() - pulseTween.t0) / 1000;
+    if (pulseTween.phase === 'out') {
+      const k = Math.min(1, e / 0.85);
+      progress = pulseTween.start + (1.0 - pulseTween.start) * (1 - Math.pow(1 - k, 3));
+      if (k >= 1) pulseTween = { t0: performance.now(), start: 1.0, target: 0.48, phase: 'hold' };
+    } else if (pulseTween.phase === 'hold') {
+      if (e > 0.35) pulseTween = { t0: performance.now(), start: 1.0, target: 0.48, phase: 'in' };
+    } else {
+      const k = Math.min(1, e / 1.15);
+      progress = 1.0 + (0.48 - 1.0) * (1 - Math.pow(1 - k, 3));
+      if (k >= 1) pulseTween = null;
+    }
+    progressSlider.value = String((progress * 100).toFixed(1));
+    progressVal.textContent = `${Math.round(progress * 100)}%`;
+  } else if (autoScan && qMode !== 3) {
+    scanPhase += dt * 0.36;
+    progress = 0.44 + 0.22 * Math.sin(scanPhase);
+    progressSlider.value = String((progress * 100).toFixed(1));
+    progressVal.textContent = `${Math.round(progress * 100)}%`;
+  }
+
+  // Update shared shader uniforms per mode
+  const cfg = MONUMENTS[currentMonKey];
+  const halfSpan = cfg.scanSpan * 0.56;
+  const explodeVal = qMode === 3 ? 0.0 : progress;
+  sharedUniforms.uProgress.value = progress;
+  sharedUniforms.uExplode.value = explodeVal;
+  // Scan plane sweeps cleanly from high front-right (+halfSpan) down to far back-left (-halfSpan)
+  sharedUniforms.uScanOffset.value = THREE.MathUtils.lerp(halfSpan, -halfSpan, progress);
+  sharedUniforms.uDissolveAmt.value = (qMode === 0) ? 1.0 : 0.0;
+
+  // Hide solid meshes in pure Particle Collapse mode, show otherwise
+  if (monGroup) {
+    monGroup.visible = (qMode !== 2);
+    if (monGroup.visible) {
+      for (let i = 0; i < partEntries.length; i++) {
+        const p = partEntries[i];
+        const hover = explodeVal > 0.02 ? Math.sin(t * 1.55 + p.phase) * 0.38 * explodeVal * (p.layer > 0 ? 1 : 0) : 0;
+        p.mesh.position.set(
+          p.fanX * explodeVal,
+          p.lift * explodeVal + hover,
+          p.fanZ * explodeVal
+        );
+      }
+    }
+  }
+
+  // Update blueprint wireframe tethers
+  if (tetherLines) {
+    const show = showTethers && (qMode === 0 || qMode === 1) && explodeVal > 0.04;
+    tetherLines.visible = show;
+    if (show) {
+      tetherLines.material.opacity = Math.min(0.55, explodeVal * 0.62) * (0.82 + 0.18 * pulse);
+      for (let i = 0; i < tetherPairs.length; i++) {
+        const tp = tetherPairs[i];
+        const o = tp.entry.mesh.position;
+        const idx = i * 6;
+        tetherPositions[idx] = tp.foot.x;
+        tetherPositions[idx + 1] = tp.foot.y;
+        tetherPositions[idx + 2] = tp.foot.z;
+        tetherPositions[idx + 3] = tp.entry.anchor.x + o.x;
+        tetherPositions[idx + 4] = tp.entry.anchor.y + o.y;
+        tetherPositions[idx + 5] = tp.entry.anchor.z + o.z;
+      }
+      tetherLines.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+
+  // Gentle cosmos & floor rotation
+  stars.rotation.y += dt * 0.012;
+  ring1.rotation.z -= dt * 0.09;
+  ring2.rotation.z += dt * 0.05;
+  ringMat.opacity = 0.25 + 0.25 * explodeVal + pulse * 0.2;
+
+  controls.update();
+  composer.render();
+}
+
+loadMonument('forbidden');
+animate();
+</script>
+</body>
+</html>

@@ -2764,7 +2764,10 @@ function startApp() {
         }
         window.__lmParticleFXBridge = {
             onShapeChange: (id, meta) => applyParticleShape(id, meta),
+            onDensitySelect: (item) => applyUnifiedDensity(item),
             onDensityChange: (n, label) => setMosaicDensity(n, label),
+            onSizeChange: (val) => applyUnifiedSize(val),
+            getState: () => ({ shape: currentParticleShape, densityIdx: params.densityIndex, mosaicGridN, size: params.size }),
             onExtractPalette: () => extractAndApplyPhotoPalette(),
             onResetPalette: () => {
                 params.isCustomColor = false;
@@ -2817,34 +2820,87 @@ function startApp() {
         }
         return idx;
     }
+    function getMosaicSizeMul() {
+        const s = params.size || 0.9;
+        return s <= 0.9 ? (0.45 + ((s - 0.6) / 0.3) * 0.55) : (1.0 + ((s - 0.9) / 4.1) * 3.0);
+    }
+    function applyUnifiedSize(val) {
+        params.size = Math.max(0.6, Math.min(5.0, parseFloat(val) || 0.9));
+        const sv = document.getElementById('sizeVal'); if (sv) sv.innerText = params.size.toFixed(1);
+        const ss = document.getElementById('sizeSlider'); if (ss) ss.value = String(params.size.toFixed(1));
+        if (material) material.size = Math.min(60, params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3));
+        if (shapeMosaicMat && MOSAIC_CFG[currentParticleShape]) syncMosaicUniforms();
+        if (window.__lmParticleFX && window.__lmParticleFX.syncTuning) {
+            window.__lmParticleFX.syncTuning({ shape: currentParticleShape, densityIdx: params.densityIndex, mosaicGridN, size: params.size });
+        }
+    }
+    function applyUnifiedDensity(item) {
+        if (!item) return;
+        if (item.kind === 'cloud') {
+            const idx = Math.max(0, Math.min(DENSITY_OPTIONS.length - 1, item.idx));
+            params.densityIndex = idx;
+            const opt = DENSITY_OPTIONS[idx];
+            params.particleCount = opt.count;
+            params.gridSize = opt.grid;
+            const ds = document.querySelector('#densityBtn span'); if (ds) ds.innerText = `密度:${opt.label}`;
+            const lds = document.getElementById('landmarkDensityBtn'); if (lds) lds.innerText = `🔢 密度:${opt.label}`;
+            createParticles();
+            restoreColors();
+            if (currentParticleShape !== 'dot') {
+                rebuildShapeMosaic(opt.grid);
+                updateShapeMosaicFrame(0.05);
+            }
+            showNotification(`🔢 粒子密度已切换至 ${opt.label}（${opt.count.toLocaleString()} 颗）`);
+        } else {
+            setMosaicDensity(item.n, item.label);
+        }
+    }
     function rebuildShapeMosaic(M) {
         if (!scene || !window.THREE) return;
         mosaicGridN = M || mosaicGridN || 26;
         if (shapeMosaicPts) {
             scene.remove(shapeMosaicPts);
-            if (shapeMosaicPts.geometry) shapeMosaicPts.geometry.dispose();
+            if (shapeMosaicPts.geometry) {
+                if (shapeMosaicPts.geometry.userData && shapeMosaicPts.geometry.userData.sharedBuffers) {
+                    shapeMosaicPts.geometry.deleteAttribute('position');
+                    shapeMosaicPts.geometry.deleteAttribute('color');
+                }
+                shapeMosaicPts.geometry.dispose();
+            }
             shapeMosaicPts = null;
         }
-        mosaicSrcIndices = buildMosaicIndices(mosaicGridN);
-        mosaicMediaStamp = '';
+        const curG = params.gridSize || 245;
         const count = mosaicGridN * mosaicGridN;
+        const shareCloud = Boolean(geometry && mosaicGridN === curG && count === params.particleCount);
+        mosaicSrcIndices = shareCloud ? null : buildMosaicIndices(mosaicGridN);
+        mosaicLastG = curG;
+        mosaicMediaStamp = '';
         const geo = new THREE.BufferGeometry();
-        const pos = new Float32Array(count * 3);
-        const col = new Float32Array(count * 3);
+        if (shareCloud) {
+            geo.userData.sharedBuffers = true;
+            geo.setAttribute('position', geometry.attributes.position);
+            geo.setAttribute('color', geometry.attributes.color);
+        } else {
+            const pos = new Float32Array(count * 3);
+            const col = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                const mx = i % mosaicGridN, my = Math.floor(i / mosaicGridN);
+                const step = 512 / mosaicGridN;
+                pos[i * 3] = (mx + 0.5 - mosaicGridN * 0.5) * step;
+                pos[i * 3 + 1] = (mosaicGridN * 0.5 - (my + 0.5)) * step;
+                pos[i * 3 + 2] = 0;
+                col[i * 3] = 1; col[i * 3 + 1] = 1; col[i * 3 + 2] = 1;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        }
         const seed = new Float32Array(count);
         const rot = new Float32Array(count);
         for (let i = 0; i < count; i++) {
             const mx = i % mosaicGridN, my = Math.floor(i / mosaicGridN);
-            const step = 512 / mosaicGridN;
-            pos[i * 3] = (mx + 0.5 - mosaicGridN * 0.5) * step;
-            pos[i * 3 + 1] = (mosaicGridN * 0.5 - (my + 0.5)) * step;
-            pos[i * 3 + 2] = 0;
-            col[i * 3] = 1; col[i * 3 + 1] = 1; col[i * 3 + 2] = 1;
             seed[i] = ((mx * 73.1 + my * 197.3) % 628) * 0.01;
             rot[i] = ((mx * 19 + my * 37) % 100) * 0.0628318;
         }
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
         geo.setAttribute('aRot', new THREE.BufferAttribute(rot, 1));
         if (!shapeMosaicMat) {
@@ -2855,19 +2911,20 @@ function startApp() {
                 uniforms: {
                     uMap: { value: softDotTexture },
                     uTime: { value: 0 },
-                    uCellWorld: { value: (512 / mosaicGridN) * 1.48 },
+                    uCellWorld: { value: (512 / mosaicGridN) * 1.36 },
                     uViewportH: { value: window.innerHeight || 720 },
                     uTanHalfFov: { value: Math.tan((camera ? camera.fov : 72) * Math.PI / 360) },
                     uDpr: { value: Math.min(window.devicePixelRatio || 1, 2) },
+                    uMaxPx: { value: 180.0 },
                     uRotSpd: { value: 0.14 },
                     uRotAmp: { value: 0.28 },
                     uLockRot: { value: 0.0 },
-                    uFacetMin: { value: 0.22 },
-                    uFacetMax: { value: 1.46 },
+                    uFacetMin: { value: 0.30 },
+                    uFacetMax: { value: 1.50 },
                     uSpecBoost: { value: 0.72 },
                     uSparkle: { value: 0.34 },
-                    uTintLift: { value: 0.66 },
-                    uBlendOrig: { value: 0.08 },
+                    uTintLift: { value: 0.58 },
+                    uBlendOrig: { value: 0.10 },
                     uOpacity: { value: 0.98 }
                 },
                 vertexShader: [
@@ -2879,6 +2936,7 @@ function startApp() {
                     'uniform float uViewportH;',
                     'uniform float uTanHalfFov;',
                     'uniform float uDpr;',
+                    'uniform float uMaxPx;',
                     'uniform float uRotSpd;',
                     'uniform float uRotAmp;',
                     'uniform float uLockRot;',
@@ -2889,7 +2947,7 @@ function startApp() {
                     '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
                     '  float dist = max(-mv.z, 80.0);',
                     '  float fovPx = (uViewportH * 0.5) / max(uTanHalfFov, 0.01);',
-                    '  gl_PointSize = clamp((uCellWorld * fovPx) / dist, 4.0 * uDpr, 180.0 * uDpr);',
+                    '  gl_PointSize = clamp((uCellWorld * fovPx) / dist, 2.5 * uDpr, uMaxPx * uDpr);',
                     '  vColor = color;',
                     '  vAngle = (uLockRot > 0.5) ? 0.0 : (aRot + sin(uTime * uRotSpd * 3.0 + aSeed) * uRotAmp);',
                     '  vTwinkle = pow(max(0.0, sin(uTime * 2.6 + aSeed * 5.7)), 10.0);',
@@ -2939,99 +2997,115 @@ function startApp() {
     function syncMosaicUniforms() {
         if (!shapeMosaicMat || !MOSAIC_CFG[currentParticleShape]) return;
         const cfg = MOSAIC_CFG[currentParticleShape];
+        const count = mosaicGridN * mosaicGridN;
         const tex = window.__lmParticleFX
             ? window.__lmParticleFX.getTextureForShape(THREE, currentParticleShape, softDotTexture)
             : softDotTexture;
+        const szMul = getMosaicSizeMul();
+        // Give high-density 1W-6W modes slightly fuller micro-crystal visibility while guarding GPU fill-rate
+        const densBoost = count >= 10000 ? 1.55 : (count >= 1400 ? 1.06 : 1.0);
+        const maxPx = count >= 22000 ? 20.0 : (count >= 9000 ? 30.0 : 180.0);
+        const glowScale = Math.max(0.45, Math.min(1.18, 0.65 + (params.glow || 2.0) * 0.18));
         shapeMosaicMat.uniforms.uMap.value = tex;
-        shapeMosaicMat.uniforms.uCellWorld.value = (512 / mosaicGridN) * cfg.fill;
+        shapeMosaicMat.uniforms.uCellWorld.value = (512 / mosaicGridN) * cfg.fill * szMul * densBoost;
+        shapeMosaicMat.uniforms.uMaxPx.value = maxPx;
         shapeMosaicMat.uniforms.uRotSpd.value = cfg.rotSpd;
         shapeMosaicMat.uniforms.uRotAmp.value = cfg.rotAmp;
         shapeMosaicMat.uniforms.uLockRot.value = currentParticleShape === 'pixel' ? 1.0 : 0.0;
         shapeMosaicMat.uniforms.uFacetMin.value = cfg.facetMin;
         shapeMosaicMat.uniforms.uFacetMax.value = cfg.facetMax;
-        shapeMosaicMat.uniforms.uSpecBoost.value = cfg.specBoost;
-        shapeMosaicMat.uniforms.uSparkle.value = cfg.sparkle;
+        shapeMosaicMat.uniforms.uSpecBoost.value = cfg.specBoost * glowScale;
+        shapeMosaicMat.uniforms.uSparkle.value = cfg.sparkle * glowScale;
         shapeMosaicMat.uniforms.uTintLift.value = cfg.tintLift;
         shapeMosaicMat.uniforms.uBlendOrig.value = cfg.blendOrig;
-        shapeMosaicMat.uniforms.uOpacity.value = cfg.opacity;
+        shapeMosaicMat.uniforms.uOpacity.value = Math.min(1.0, cfg.opacity * (0.72 + (params.glow || 2.0) * 0.14));
     }
     function updateShapeMosaicFrame(delta) {
         if (!shapeMosaicPts || !shapeMosaicMat || !geometry || currentParticleShape === 'dot') return;
         const M = mosaicGridN;
         const count = M * M;
-        const curG = params.gridSize || 256;
-        if (!mosaicSrcIndices || mosaicSrcIndices.length !== count || mosaicLastG !== curG) {
-            mosaicSrcIndices = buildMosaicIndices(M);
-            mosaicLastG = curG;
-        }
-        const srcPos = geometry.attributes.position.array;
-        const srcCol = geometry.attributes.color.array;
-        const dstPos = shapeMosaicPts.geometry.attributes.position.array;
-        const dstCol = shapeMosaicPts.geometry.attributes.color.array;
-        const isLandmark = (params.mode === 'landmark');
-        const totalSrc = params.particleCount;
-        for (let i = 0; i < count; i++) {
-            const sIdx = isLandmark ? Math.min(totalSrc - 1, Math.floor((i * totalSrc) / count)) : mosaicSrcIndices[i];
-            const s3 = sIdx * 3, d3 = i * 3;
-            dstPos[d3] = srcPos[s3];
-            dstPos[d3 + 1] = srcPos[s3 + 1];
-            dstPos[d3 + 2] = srcPos[s3 + 2];
-        }
-        shapeMosaicPts.geometry.attributes.position.needsUpdate = true;
-
-        // Area-averaged M x M color sampling directly from active photo/video for ultra-clean mosaic clarity!
-        let sampledFromMedia = false;
-        const useMedia = !isLandmark && !params.isCustomColor && !colorOverrideModules.includes(params.currentModule);
-        if (useMedia) {
-            const isVid = (params.mode === 'video' && videoTexture && videoTexture.image instanceof HTMLVideoElement);
-            const tex = isVid ? videoTexture : (textures && textures[currentTextureIndex]);
-            const img = tex && tex.image;
-            const ready = img && (isVid ? (img.readyState >= 2 && img.videoWidth > 0) : (img.complete !== false));
-            if (ready) {
-                if (isVid) {
-                    mosaicVideoTimer += (delta || 0);
-                    if (mosaicVideoTimer >= 0.033 || !mosaicMediaStamp.startsWith('vid:')) {
-                        mosaicVideoTimer = 0;
-                        mosaicMediaStamp = 'vid:' + Math.floor(performance.now());
-                    }
-                }
-                const stamp = isVid ? mosaicMediaStamp : ('img:' + (tex.uuid || currentTextureIndex) + ':' + M);
-                if (!mosaicCanvas || mosaicCanvas.width !== M) {
-                    mosaicCanvas = document.createElement('canvas');
-                    mosaicCanvas.width = M; mosaicCanvas.height = M;
-                    mosaicCtx = mosaicCanvas.getContext('2d', { willReadFrequently: true });
-                    mosaicMediaStamp = '';
-                }
-                if (mosaicMediaStamp !== stamp || isVid) {
-                    try {
-                        mosaicCtx.clearRect(0, 0, M, M);
-                        mosaicCtx.drawImage(img, 0, 0, M, M);
-                        const px = mosaicCtx.getImageData(0, 0, M, M).data;
-                        for (let i = 0; i < count; i++) {
-                            const p4 = i * 4, d3 = i * 3;
-                            dstCol[d3] = px[p4] / 255;
-                            dstCol[d3 + 1] = px[p4 + 1] / 255;
-                            dstCol[d3 + 2] = px[p4 + 2] / 255;
-                        }
-                        shapeMosaicPts.geometry.attributes.color.needsUpdate = true;
-                        mosaicMediaStamp = stamp;
-                        sampledFromMedia = true;
-                    } catch (e) {}
-                } else {
-                    sampledFromMedia = true;
-                }
+        const curG = params.gridSize || 245;
+        const isShared = Boolean(shapeMosaicPts.geometry.userData && shapeMosaicPts.geometry.userData.sharedBuffers);
+        if (isShared) {
+            // If cloud density changed out from under us, rebuild cleanly so buffers always match!
+            if (shapeMosaicPts.geometry.attributes.position !== geometry.attributes.position || count !== params.particleCount) {
+                rebuildShapeMosaic(curG);
+                return updateShapeMosaicFrame(delta);
             }
-        }
-        if (!sampledFromMedia) {
+        } else {
+            if (!mosaicSrcIndices || mosaicSrcIndices.length !== count || mosaicLastG !== curG) {
+                mosaicSrcIndices = buildMosaicIndices(M);
+                mosaicLastG = curG;
+            }
+            const srcPos = geometry.attributes.position.array;
+            const srcCol = geometry.attributes.color.array;
+            const dstPos = shapeMosaicPts.geometry.attributes.position.array;
+            const dstCol = shapeMosaicPts.geometry.attributes.color.array;
+            const isLandmark = (params.mode === 'landmark');
+            const totalSrc = params.particleCount;
             for (let i = 0; i < count; i++) {
                 const sIdx = isLandmark ? Math.min(totalSrc - 1, Math.floor((i * totalSrc) / count)) : mosaicSrcIndices[i];
                 const s3 = sIdx * 3, d3 = i * 3;
-                dstCol[d3] = srcCol[s3];
-                dstCol[d3 + 1] = srcCol[s3 + 1];
-                dstCol[d3 + 2] = srcCol[s3 + 2];
+                dstPos[d3] = srcPos[s3];
+                dstPos[d3 + 1] = srcPos[s3 + 1];
+                dstPos[d3 + 2] = srcPos[s3 + 2];
             }
-            shapeMosaicPts.geometry.attributes.color.needsUpdate = true;
-            mosaicMediaStamp = '';
+            shapeMosaicPts.geometry.attributes.position.needsUpdate = true;
+
+            // Area-averaged M x M color sampling directly from active photo/video for crisp low-density mosaics!
+            let sampledFromMedia = false;
+            const useMedia = M <= 64 && !isLandmark && !params.isCustomColor && !colorOverrideModules.includes(params.currentModule);
+            if (useMedia) {
+                const isVid = (params.mode === 'video' && videoTexture && videoTexture.image instanceof HTMLVideoElement);
+                const tex = isVid ? videoTexture : (textures && textures[currentTextureIndex]);
+                const img = tex && tex.image;
+                const ready = img && (isVid ? (img.readyState >= 2 && img.videoWidth > 0) : (img.complete !== false));
+                if (ready) {
+                    if (isVid) {
+                        mosaicVideoTimer += (delta || 0);
+                        if (mosaicVideoTimer >= 0.033 || !mosaicMediaStamp.startsWith('vid:')) {
+                            mosaicVideoTimer = 0;
+                            mosaicMediaStamp = 'vid:' + Math.floor(performance.now());
+                        }
+                    }
+                    const stamp = isVid ? mosaicMediaStamp : ('img:' + (tex.uuid || currentTextureIndex) + ':' + M);
+                    if (!mosaicCanvas || mosaicCanvas.width !== M) {
+                        mosaicCanvas = document.createElement('canvas');
+                        mosaicCanvas.width = M; mosaicCanvas.height = M;
+                        mosaicCtx = mosaicCanvas.getContext('2d', { willReadFrequently: true });
+                        mosaicMediaStamp = '';
+                    }
+                    if (mosaicMediaStamp !== stamp || isVid) {
+                        try {
+                            mosaicCtx.clearRect(0, 0, M, M);
+                            mosaicCtx.drawImage(img, 0, 0, M, M);
+                            const px = mosaicCtx.getImageData(0, 0, M, M).data;
+                            for (let i = 0; i < count; i++) {
+                                const p4 = i * 4, d3 = i * 3;
+                                dstCol[d3] = px[p4] / 255;
+                                dstCol[d3 + 1] = px[p4 + 1] / 255;
+                                dstCol[d3 + 2] = px[p4 + 2] / 255;
+                            }
+                            shapeMosaicPts.geometry.attributes.color.needsUpdate = true;
+                            mosaicMediaStamp = stamp;
+                            sampledFromMedia = true;
+                        } catch (e) {}
+                    } else {
+                        sampledFromMedia = true;
+                    }
+                }
+            }
+            if (!sampledFromMedia) {
+                for (let i = 0; i < count; i++) {
+                    const sIdx = isLandmark ? Math.min(totalSrc - 1, Math.floor((i * totalSrc) / count)) : mosaicSrcIndices[i];
+                    const s3 = sIdx * 3, d3 = i * 3;
+                    dstCol[d3] = srcCol[s3];
+                    dstCol[d3 + 1] = srcCol[s3 + 1];
+                    dstCol[d3 + 2] = srcCol[s3 + 2];
+                }
+                shapeMosaicPts.geometry.attributes.color.needsUpdate = true;
+                mosaicMediaStamp = '';
+            }
         }
 
         if (particles) {
@@ -3045,10 +3119,10 @@ function startApp() {
         shapeMosaicMat.uniforms.uTanHalfFov.value = Math.tan(((camera ? camera.fov : 72) * Math.PI) / 360);
     }
     function setMosaicDensity(n, label) {
-        const nextN = Math.max(12, Math.min(48, n || 26));
+        const nextN = Math.max(12, Math.min(245, n || 26));
         rebuildShapeMosaic(nextN);
         if (currentParticleShape !== 'dot') updateShapeMosaicFrame(0.05);
-        showNotification(`🧩 粒子晶格密度：${label || (nextN + '×' + nextN)}（${nextN * nextN} 颗）`);
+        showNotification(`🧩 粒子晶格密度：${label || (nextN + '×' + nextN)}（${(nextN * nextN).toLocaleString()} 颗）`);
     }
     function getParticleShapeMul() { return 1.0; }
     function applyParticleShape(shapeId, meta) {
@@ -6458,9 +6532,9 @@ function startApp() {
         });
         document.querySelectorAll('[data-preset]').forEach(item => item.addEventListener('click', () => applyPreset(item.dataset.preset)));
 
-        document.getElementById('sizeSlider').addEventListener('input', e => { params.size = parseFloat(e.target.value); document.getElementById('sizeVal').innerText = params.size.toFixed(1); material.size = params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3); });
+        document.getElementById('sizeSlider').addEventListener('input', e => { applyUnifiedSize(parseFloat(e.target.value)); });
         document.getElementById('speedSlider').addEventListener('input', e => { params.speed = parseFloat(e.target.value); document.getElementById('speedVal').innerText = params.speed.toFixed(1); });
-        document.getElementById('glowSlider').addEventListener('input', e => { params.glow = parseFloat(e.target.value); document.getElementById('glowVal').innerText = params.glow.toFixed(1); material.opacity = Math.min(1, 0.90 + params.glow * 0.10); });
+        document.getElementById('glowSlider').addEventListener('input', e => { params.glow = parseFloat(e.target.value); document.getElementById('glowVal').innerText = params.glow.toFixed(1); material.opacity = Math.min(1, 0.90 + params.glow * 0.10); if (shapeMosaicMat) syncMosaicUniforms(); });
         document.getElementById('rotSlider').addEventListener('input', e => { params.rotationSpeed = parseFloat(e.target.value); document.getElementById('rotVal').innerText = params.rotationSpeed.toFixed(1); });
 
         document.getElementById('screenshotBtn').addEventListener('click', takeScreenshot);
@@ -6476,7 +6550,12 @@ function startApp() {
             params.densityIndex = (params.densityIndex + 1) % DENSITY_OPTIONS.length;
             const opt = DENSITY_OPTIONS[params.densityIndex]; params.particleCount = opt.count; params.gridSize = opt.grid;
             e.currentTarget.querySelector('span').innerText = `密度:${opt.label}`;
-            createParticles(); restoreColors(); showNotification(`粒子规模已切换至 ${opt.count} 点`);
+            createParticles(); restoreColors();
+            if (currentParticleShape !== 'dot' && mosaicGridN >= 80) { rebuildShapeMosaic(opt.grid); updateShapeMosaicFrame(0.05); }
+            if (window.__lmParticleFX && window.__lmParticleFX.syncTuning) {
+                window.__lmParticleFX.syncTuning({ shape: currentParticleShape, densityIdx: params.densityIndex, mosaicGridN, size: params.size });
+            }
+            showNotification(`粒子规模已切换至 ${opt.count} 点`);
         });
         document.getElementById('timeControlBtn').addEventListener('click', e => {
             const speeds = [0.25, 0.5, 1, 1.5, 2.5]; params.timeScale = speeds[(speeds.indexOf(params.timeScale) + 1) % speeds.length];
@@ -6941,7 +7020,7 @@ function bindMusicPillAvoidance() {
 })();
 </script>
 <script src="./webgl-guard.js?v=20261230d"></script>
-<script src="./particle-fx.js?v=20270101d"></script>
+<script src="./particle-fx.js?v=20270101e"></script>
 <script src="./music-library.js?v=20270101a"></script>
 <script src="./gesture-control.js?v=20270101b"></script>
 <script>
@@ -6949,9 +7028,11 @@ if (window.__lmParticleFX) {
   const bc = document.querySelector('#ui .bottom-console');
   if (bc) window.__lmParticleFX.mountBar(bc, {
     initial: 'dot',
-    initialDensity: 26,
+    getState: () => (window.__lmParticleFXBridge && window.__lmParticleFXBridge.getState ? window.__lmParticleFXBridge.getState() : { shape: 'dot', densityIdx: 4, mosaicGridN: 26, size: 0.9 }),
     onShapeChange: (id, meta) => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onShapeChange(id, meta); },
+    onDensitySelect: (item) => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onDensitySelect(item); },
     onDensityChange: (n, label) => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onDensityChange(n, label); },
+    onSizeChange: (v) => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onSizeChange(v); },
     onExtractPalette: () => (window.__lmParticleFXBridge ? window.__lmParticleFXBridge.onExtractPalette() : null),
     onResetPalette: () => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onResetPalette(); }
   });

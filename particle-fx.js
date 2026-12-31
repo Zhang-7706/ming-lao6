@@ -149,11 +149,28 @@
     }
   }
 
-  var DENSITIES = [
-    { n: 18, label: '大颗' },
-    { n: 26, label: '标准' },
-    { n: 38, label: '细密' }
+  var DENSITIES_DOT = [
+    { kind: 'cloud', idx: 0, n: 80,  label: '0.6W' },
+    { kind: 'cloud', idx: 1, n: 100, label: '1.0W' },
+    { kind: 'cloud', idx: 2, n: 128, label: '1.6W' },
+    { kind: 'cloud', idx: 3, n: 150, label: '2.2W' },
+    { kind: 'cloud', idx: 4, n: 180, label: '3.2W' },
+    { kind: 'cloud', idx: 5, n: 225, label: '5.0W' },
+    { kind: 'cloud', idx: 6, n: 245, label: '6.0W' }
   ];
+  var DENSITIES_SHAPE = [
+    { kind: 'mosaic', n: 18,  label: '大颗(324)' },
+    { kind: 'mosaic', n: 26,  label: '标准(676)' },
+    { kind: 'mosaic', n: 38,  label: '细密(1.4K)' },
+    { kind: 'cloud', idx: 1, n: 100, label: '1.0W' },
+    { kind: 'cloud', idx: 2, n: 128, label: '1.6W' },
+    { kind: 'cloud', idx: 3, n: 150, label: '2.2W' },
+    { kind: 'cloud', idx: 4, n: 180, label: '3.2W' },
+    { kind: 'cloud', idx: 5, n: 225, label: '5.0W' },
+    { kind: 'cloud', idx: 6, n: 245, label: '6.0W' }
+  ];
+
+  var _tuningRefs = null;
 
   function injectStyles() {
     if (document.getElementById('lmFxStyle')) return;
@@ -161,18 +178,24 @@
     s.id = 'lmFxStyle';
     s.textContent = [
       '#lmShapeBar{display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 4px 1px;flex-wrap:wrap;max-width:100%;pointer-events:auto;position:relative;z-index:5;}',
+      '#lmFxTuningRow{display:flex;align-items:center;justify-content:center;gap:10px;padding:3px 11px;margin:2px auto 1px;border-radius:999px;border:1px solid rgba(150,220,255,0.22);background:rgba(8,14,26,0.72);backdrop-filter:blur(8px);flex-wrap:wrap;max-width:96vw;pointer-events:auto;position:relative;z-index:5;}',
+      '.lmfx-tune{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:rgba(230,242,255,0.9);white-space:nowrap;pointer-events:auto;}',
+      '.lmfx-tune-lbl{color:rgba(165,212,255,0.88);font-weight:500;}',
+      '.lmfx-tune-val{min-width:56px;text-align:left;color:#ffe6a6;font-size:10.5px;font-variant-numeric:tabular-nums;font-weight:600;}',
+      '.lmfx-tune-val.sz{min-width:26px;}',
+      '.lmfx-rng{-webkit-appearance:none;appearance:none;width:90px;height:4px;border-radius:999px;background:rgba(255,255,255,0.22);outline:none;cursor:pointer;pointer-events:auto;}',
+      '.lmfx-rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#8be4ff,#ffd38c);border:1px solid #fff;box-shadow:0 0 8px rgba(135,220,255,0.55);cursor:pointer;}',
+      '.lmfx-rng::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#8be4ff,#ffd38c);border:1px solid #fff;cursor:pointer;}',
+      '.lmfx-step{width:18px;height:18px;line-height:16px;text-align:center;border-radius:50%;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;padding:0;cursor:pointer;pointer-events:auto;}',
+      '.lmfx-step:hover{background:rgba(120,210,255,0.28);}',
       '.lmfx-btn{display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,30,0.68);color:#edf4ff;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all 0.16s;touch-action:manipulation;line-height:1.2;pointer-events:auto;}',
       '.lmfx-btn:hover{background:rgba(110,208,255,0.18);border-color:rgba(140,224,255,0.55);}',
       '.lmfx-btn.active{background:linear-gradient(135deg,rgba(110,220,255,0.28),rgba(255,168,214,0.28));border-color:rgba(255,220,152,0.82);color:#fff;box-shadow:0 0 12px rgba(150,218,255,0.28);}',
       '.lmfx-btn.palette{border-color:rgba(255,212,126,0.44);background:rgba(255,196,92,0.12);color:#ffeec6;}',
-      '#lmMosaicDensity{display:inline-flex;align-items:center;gap:3px;padding:1px 3px;border-radius:999px;border:1px solid rgba(150,220,255,0.24);background:rgba(10,16,32,0.56);pointer-events:auto;}',
-      '.lmfx-den{padding:2.5px 7px;border-radius:999px;border:none;background:transparent;color:rgba(220,235,255,0.78);font-size:10.5px;cursor:pointer;white-space:nowrap;transition:all 0.15s;pointer-events:auto;}',
-      '.lmfx-den:hover{color:#fff;}',
-      '.lmfx-den.active{background:rgba(120,210,255,0.28);color:#fff;font-weight:600;}',
       '.lmfx-swatches{display:inline-flex;align-items:center;gap:2px;margin-left:2px;}',
       '.lmfx-dot{width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,0.55);display:inline-block;}',
       '.lmfx-sep{width:1px;height:14px;background:rgba(255,255,255,0.16);margin:0 1px;}',
-      '@media(max-width:600px){#lmShapeBar{gap:4px;}.lmfx-btn{padding:3.5px 7.5px;font-size:10.5px;}.lmfx-den{padding:2px 6px;font-size:10px;}}'
+      '@media(max-width:600px){#lmShapeBar{gap:4px;}#lmFxTuningRow{gap:6px;padding:3px 8px;}.lmfx-rng{width:64px;}.lmfx-btn{padding:3.5px 7.5px;font-size:10.5px;}.lmfx-tune-val{min-width:50px;font-size:10px;}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -180,44 +203,119 @@
   function mountBar(containerEl, opts) {
     injectStyles();
     if (document.getElementById('lmShapeBar')) return;
-    var initShape = opts.initial || 'dot';
-    var initDensity = opts.initialDensity || 26;
+    var curShape = opts.initial || 'dot';
     var bar = document.createElement('div');
     bar.id = 'lmShapeBar';
     bar.innerHTML = SHAPES.map(function (sh) {
-      return '<button type="button" class="lmfx-btn' + (sh.id === initShape ? ' active' : '') + '" data-shape="' + sh.id + '">' + sh.icon + ' ' + sh.label + '</button>';
+      return '<button type="button" class="lmfx-btn' + (sh.id === curShape ? ' active' : '') + '" data-shape="' + sh.id + '">' + sh.icon + ' ' + sh.label + '</button>';
     }).join('') +
-      '<span id="lmMosaicDensity" style="display:' + (initShape === 'dot' ? 'none' : 'inline-flex') + ';">' +
-      DENSITIES.map(function (d) {
-        return '<button type="button" class="lmfx-den' + (d.n === initDensity ? ' active' : '') + '" data-den="' + d.n + '">' + d.label + '</button>';
-      }).join('') +
-      '</span>' +
       '<span class="lmfx-sep"></span>' +
       '<button type="button" class="lmfx-btn palette" id="lmExtractPalBtn" title="从当前照片提取 3 种主色调染满整片星云">🎨 照片提色<span class="lmfx-swatches" id="lmPalSwatches"></span></button>' +
       '<button type="button" class="lmfx-btn" id="lmResetPalBtn" style="display:none;" title="还原照片原本色彩">↺ 原色</button>';
 
-    var pb = containerEl.querySelector('.playback-controls');
-    if (pb) containerEl.insertBefore(bar, pb);
-    else containerEl.appendChild(bar);
+    var tuneRow = document.createElement('div');
+    tuneRow.id = 'lmFxTuningRow';
+    tuneRow.innerHTML =
+      '<div class="lmfx-tune">' +
+        '<span class="lmfx-tune-lbl">密度</span>' +
+        '<button type="button" class="lmfx-step" id="lmDenDec" title="降低密度">−</button>' +
+        '<input type="range" class="lmfx-rng" id="lmDenSlider" min="0" max="6" step="1" value="4">' +
+        '<button type="button" class="lmfx-step" id="lmDenInc" title="提高密度">+</button>' +
+        '<span class="lmfx-tune-val" id="lmDenVal">3.2W</span>' +
+      '</div>' +
+      '<span class="lmfx-sep"></span>' +
+      '<div class="lmfx-tune">' +
+        '<span class="lmfx-tune-lbl">大小</span>' +
+        '<input type="range" class="lmfx-rng" id="lmSzSlider" min="0.6" max="5" step="0.1" value="0.9">' +
+        '<span class="lmfx-tune-val sz" id="lmSzVal">0.9</span>' +
+      '</div>';
 
-    var denWrap = bar.querySelector('#lmMosaicDensity');
+    var pb = containerEl.querySelector('.playback-controls');
+    if (pb) {
+      containerEl.insertBefore(bar, pb);
+      containerEl.insertBefore(tuneRow, pb);
+    } else {
+      containerEl.appendChild(bar);
+      containerEl.appendChild(tuneRow);
+    }
+
+    var denSlider = tuneRow.querySelector('#lmDenSlider');
+    var denVal = tuneRow.querySelector('#lmDenVal');
+    var denDec = tuneRow.querySelector('#lmDenDec');
+    var denInc = tuneRow.querySelector('#lmDenInc');
+    var szSlider = tuneRow.querySelector('#lmSzSlider');
+    var szVal = tuneRow.querySelector('#lmSzVal');
+
+    function getList() { return curShape === 'dot' ? DENSITIES_DOT : DENSITIES_SHAPE; }
+
+    function applyDensityStop(stopIdx, notify) {
+      var list = getList();
+      var idx = Math.max(0, Math.min(list.length - 1, stopIdx));
+      var item = list[idx];
+      denSlider.max = String(list.length - 1);
+      denSlider.value = String(idx);
+      denVal.textContent = item.label;
+      if (notify && opts.onDensitySelect) opts.onDensitySelect(item);
+      else if (notify && opts.onDensityChange) opts.onDensityChange(item.n, item.label);
+    }
+
+    function syncTuning(state) {
+      if (!state) return;
+      if (state.shape) {
+        curShape = state.shape;
+        bar.querySelectorAll('[data-shape]').forEach(function (x) {
+          x.classList.toggle('active', x.getAttribute('data-shape') === curShape);
+        });
+      }
+      var list = getList();
+      denSlider.max = String(list.length - 1);
+      var matchIdx = -1;
+      if (curShape === 'dot') {
+        for (var i = 0; i < list.length; i++) if (list[i].idx === state.densityIdx) { matchIdx = i; break; }
+        if (matchIdx < 0) matchIdx = Math.min(list.length - 1, 4);
+      } else {
+        var gn = state.mosaicGridN || 26;
+        for (var j = 0; j < list.length; j++) if (list[j].n === gn) { matchIdx = j; break; }
+        if (matchIdx < 0) {
+          for (var k = 0; k < list.length; k++) if (list[k].kind === 'cloud' && list[k].idx === state.densityIdx) { matchIdx = k; break; }
+        }
+        if (matchIdx < 0) matchIdx = 1;
+      }
+      denSlider.value = String(matchIdx);
+      denVal.textContent = list[matchIdx].label;
+      if (typeof state.size === 'number' && !isNaN(state.size)) {
+        szSlider.value = String(state.size.toFixed(1));
+        szVal.textContent = state.size.toFixed(1);
+      }
+    }
+    _tuningRefs = { syncTuning: syncTuning };
+
+    denSlider.addEventListener('input', function () {
+      applyDensityStop(parseInt(denSlider.value, 10) || 0, true);
+    });
+    denDec.addEventListener('click', function () {
+      applyDensityStop((parseInt(denSlider.value, 10) || 0) - 1, true);
+    });
+    denInc.addEventListener('click', function () {
+      applyDensityStop((parseInt(denSlider.value, 10) || 0) + 1, true);
+    });
+    szSlider.addEventListener('input', function () {
+      var v = parseFloat(szSlider.value) || 0.9;
+      szVal.textContent = v.toFixed(1);
+      if (opts.onSizeChange) opts.onSizeChange(v);
+    });
 
     bar.querySelectorAll('[data-shape]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-shape');
+        curShape = id;
         bar.querySelectorAll('[data-shape]').forEach(function (x) { x.classList.toggle('active', x === btn); });
-        if (denWrap) denWrap.style.display = id === 'dot' ? 'none' : 'inline-flex';
         if (opts.onShapeChange) opts.onShapeChange(id, getShapeMeta(id));
+        if (opts.getState) syncTuning(opts.getState());
       });
     });
 
-    bar.querySelectorAll('[data-den]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var n = parseInt(btn.getAttribute('data-den'), 10) || 26;
-        bar.querySelectorAll('[data-den]').forEach(function (x) { x.classList.toggle('active', x === btn); });
-        if (opts.onDensityChange) opts.onDensityChange(n, btn.textContent.trim());
-      });
-    });
+    if (opts.getState) syncTuning(opts.getState());
 
     var extBtn = bar.querySelector('#lmExtractPalBtn');
     var rstBtn = bar.querySelector('#lmResetPalBtn');
@@ -244,11 +342,12 @@
   }
 
   window.__lmParticleFX = {
-    version: 1,
+    version: 2,
     shapes: SHAPES,
     getShapeMeta: getShapeMeta,
     getTextureForShape: getTextureForShape,
     extractPalette: extractPalette,
-    mountBar: mountBar
+    mountBar: mountBar,
+    syncTuning: function (st) { if (_tuningRefs) _tuningRefs.syncTuning(st); }
   };
 })();

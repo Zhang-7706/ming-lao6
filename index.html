@@ -2762,6 +2762,19 @@ function startApp() {
                 try { sessionStorage.setItem('lm_intro_done', '1'); } catch (e) {}
             }, 5000);
         }
+        window.__lmParticleFXBridge = {
+            onShapeChange: (id, meta) => applyParticleShape(id, meta),
+            onExtractPalette: () => extractAndApplyPhotoPalette(),
+            onResetPalette: () => {
+                params.isCustomColor = false;
+                restoreColors();
+                if (heroShapeMat && HERO_SHAPE_CFG[currentParticleShape]) {
+                    heroShapeMat.uniforms.uTintMix.value = HERO_SHAPE_CFG[currentParticleShape].tintMix;
+                }
+                updateHeroShapeTint();
+                showNotification('↺ 已还原照片原始色彩');
+            }
+        };
         window.__lmGestureBridge = {
             get THREE() { return window.THREE; },
             get scene() { return scene; },
@@ -2777,6 +2790,198 @@ function startApp() {
         animate();
     }
 
+    let currentParticleShape = 'dot';
+    let heroShapePts = null;
+    let heroShapeMat = null;
+    const HERO_SHAPE_CFG = {
+        diamond:   { size: 38.0, tintMix: 0.10, sparkle: 0.36, opacity: 0.97, drift: 18.0 },
+        snowflake: { size: 36.0, tintMix: 0.10, sparkle: 0.16, opacity: 0.94, drift: 26.0 },
+        sakura:    { size: 38.0, tintMix: 0.08, sparkle: 0.08, opacity: 0.96, drift: 28.0 },
+        pixel:     { size: 20.0, tintMix: 0.65, sparkle: 0.22, opacity: 0.90, drift: 16.0 }
+    };
+    function ensureHeroShapeLayer() {
+        if (heroShapePts || !scene || !window.THREE) return;
+        const count = params.activeDeviceMode === 'mobile' ? 95 : 150;
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const seed = new Float32Array(count);
+        const rot = new Float32Array(count);
+        const rotSpd = new Float32Array(count);
+        const scl = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+            const ang = (i * 2.399963) + (Math.random() - 0.5) * 0.40;
+            const ring = Math.pow(Math.random(), 0.55);
+            // Frame the central photo sculpture cleanly with natural foreground accents
+            const isFront = (i % 9 === 0);
+            const rx = isFront ? (175 + ring * 410) : (205 + ring * 420);
+            const ry = isFront ? (115 + ring * 260) : (135 + ring * 260);
+            pos[i * 3]     = Math.cos(ang) * rx;
+            pos[i * 3 + 1] = Math.sin(ang) * ry + (Math.random() - 0.5) * 80;
+            pos[i * 3 + 2] = isFront ? (150 + Math.random() * 130) : (-220 + Math.random() * 380);
+            col[i * 3] = 1; col[i * 3 + 1] = 1; col[i * 3 + 2] = 1;
+            seed[i] = Math.random() * 6.28318;
+            rot[i] = Math.random() * 6.28318;
+            rotSpd[i] = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.62);
+            scl[i] = isFront ? (0.82 + Math.random() * 0.44) : (0.50 + Math.random() * 0.66);
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+        geo.setAttribute('aRot', new THREE.BufferAttribute(rot, 1));
+        geo.setAttribute('aRotSpeed', new THREE.BufferAttribute(rotSpd, 1));
+        geo.setAttribute('aScale', new THREE.BufferAttribute(scl, 1));
+        heroShapeMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.NormalBlending,
+            uniforms: {
+                uMap: { value: softDotTexture },
+                uTime: { value: 0 },
+                uSize: { value: 42.0 },
+                uDpr: { value: Math.min(window.devicePixelRatio || 1, 2) },
+                uTintMix: { value: 0.16 },
+                uSparkle: { value: 0.30 },
+                uOpacity: { value: 0.96 },
+                uDrift: { value: 20.0 }
+            },
+            vertexShader: [
+                'attribute vec3 color;',
+                'attribute float aSeed;',
+                'attribute float aRot;',
+                'attribute float aRotSpeed;',
+                'attribute float aScale;',
+                'uniform float uTime;',
+                'uniform float uSize;',
+                'uniform float uDpr;',
+                'uniform float uDrift;',
+                'varying vec3 vColor;',
+                'varying float vAngle;',
+                'varying float vTwinkle;',
+                'void main(){',
+                '  vec3 p = position;',
+                '  p.x += sin(uTime * 0.42 + aSeed) * 14.0;',
+                '  p.y += sin(uTime * 0.65 + aSeed * 1.7) * uDrift;',
+                '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+                '  float dist = max(-mv.z, 160.0);',
+                '  float ps = uSize * aScale * (580.0 / dist) * uDpr;',
+                '  gl_PointSize = clamp(ps, 14.0 * uDpr, 64.0 * uDpr);',
+                '  vColor = color;',
+                '  vAngle = aRot + uTime * aRotSpeed;',
+                '  vTwinkle = pow(max(0.0, sin(uTime * 2.8 + aSeed * 4.3)), 8.0);',
+                '  gl_Position = projectionMatrix * mv;',
+                '}'
+            ].join('\n'),
+            fragmentShader: [
+                'uniform sampler2D uMap;',
+                'uniform float uTintMix;',
+                'uniform float uSparkle;',
+                'uniform float uOpacity;',
+                'varying vec3 vColor;',
+                'varying float vAngle;',
+                'varying float vTwinkle;',
+                'void main(){',
+                '  vec2 uv = gl_PointCoord - 0.5;',
+                '  float ca = cos(vAngle), sa = sin(vAngle);',
+                '  uv = vec2(uv.x * ca - uv.y * sa, uv.x * sa + uv.y * ca) + 0.5;',
+                '  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;',
+                '  vec4 tx = texture2D(uMap, uv);',
+                '  if (tx.a < 0.08) discard;',
+                '  vec3 rgb = tx.rgb * mix(vec3(1.0), vColor, uTintMix);',
+                '  rgb += vec3(0.95, 0.98, 1.0) * (vTwinkle * uSparkle);',
+                '  gl_FragColor = vec4(min(rgb, vec3(1.0)), tx.a * uOpacity);',
+                '}'
+            ].join('\n')
+        });
+        heroShapePts = new THREE.Points(geo, heroShapeMat);
+        heroShapePts.renderOrder = 12;
+        heroShapePts.frustumCulled = false;
+        heroShapePts.visible = false;
+        scene.add(heroShapePts);
+        updateHeroShapeTint();
+    }
+    function updateHeroShapeTint() {
+        if (!heroShapePts) return;
+        const colAttr = heroShapePts.geometry.attributes.color;
+        const arr = colAttr.array;
+        const n = colAttr.count;
+        const hexList = (params.isCustomColor && params.customColors && params.customColors.length)
+            ? params.customColors
+            : (currentParticleShape === 'pixel'
+                ? ['#7fd8ff', '#a8b8ff', '#ff9ad6']
+                : currentParticleShape === 'snowflake'
+                    ? ['#cceeff', '#e6f7ff', '#b2dcff']
+                    : currentParticleShape === 'sakura'
+                        ? ['#ffd6e5', '#ffeaf2', '#ffc2d8']
+                        : ['#ffffff', '#e6f4ff', '#ffeef8']);
+        const parsed = hexList.map(hex => {
+            const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [1, 1, 1];
+        });
+        for (let i = 0; i < n; i++) {
+            const c = parsed[i % parsed.length];
+            arr[i * 3] = c[0]; arr[i * 3 + 1] = c[1]; arr[i * 3 + 2] = c[2];
+        }
+        colAttr.needsUpdate = true;
+    }
+    function getParticleShapeMul() {
+        return (window.__lmParticleFX && typeof window.__lmParticleFX.getShapeMeta === 'function')
+            ? window.__lmParticleFX.getShapeMeta(currentParticleShape).sizeMul
+            : 1.0;
+    }
+    function applyParticleShape(shapeId, meta) {
+        currentParticleShape = shapeId || 'dot';
+        if (!material || !window.__lmParticleFX) return;
+        const m = meta || window.__lmParticleFX.getShapeMeta(currentParticleShape);
+        const tex = window.__lmParticleFX.getTextureForShape(THREE, currentParticleShape, softDotTexture);
+        // Keep the dense inner photo relief silky & HD on dot/diamond/snowflake/sakura; cube-map on pixel!
+        const useCubeRelief = (currentParticleShape === 'pixel');
+        material.map = useCubeRelief ? tex : softDotTexture;
+        material.blending = useCubeRelief ? THREE.NormalBlending : THREE.AdditiveBlending;
+        material.alphaTest = useCubeRelief ? 0.05 : 0.0;
+        material.opacity = useCubeRelief ? m.opacity : 0.96;
+        const baseSz = params.mode === 'landmark'
+            ? landmarkParticleSize * 1.15
+            : params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
+        const innerMul = useCubeRelief ? m.sizeMul : (currentParticleShape === 'dot' ? 1.0 : 1.06);
+        material.size = Math.min(currentParticleShape === 'dot' ? 60 : 32, baseSz * innerMul);
+        material.needsUpdate = true;
+        if (currentParticleShape !== 'dot' && HERO_SHAPE_CFG[currentParticleShape]) {
+            ensureHeroShapeLayer();
+            const cfg = HERO_SHAPE_CFG[currentParticleShape];
+            heroShapeMat.uniforms.uMap.value = tex;
+            heroShapeMat.uniforms.uSize.value = cfg.size * (params.activeDeviceMode === 'mobile' ? 0.80 : 1.0);
+            heroShapeMat.uniforms.uDpr.value = Math.min(window.devicePixelRatio || 1, 2);
+            heroShapeMat.uniforms.uTintMix.value = params.isCustomColor ? Math.min(0.22, Math.max(cfg.tintMix, 0.18)) : cfg.tintMix;
+            heroShapeMat.uniforms.uSparkle.value = cfg.sparkle;
+            heroShapeMat.uniforms.uOpacity.value = cfg.opacity;
+            heroShapeMat.uniforms.uDrift.value = cfg.drift;
+            updateHeroShapeTint();
+            heroShapePts.visible = Boolean(params.mode !== 'album' && particles && particles.visible);
+        } else if (heroShapePts) {
+            heroShapePts.visible = false;
+        }
+        showNotification(`${m.icon} 粒子形态已切换：${m.label}`);
+    }
+    function extractAndApplyPhotoPalette() {
+        if (!window.__lmParticleFX) return null;
+        let img = null;
+        if (params.mode === 'video' && videoTexture && videoTexture.image) img = videoTexture.image;
+        else if (textures && textures[currentTextureIndex] && textures[currentTextureIndex].image) img = textures[currentTextureIndex].image;
+        if (!img) { showNotification('请先上传或切换到一张照片'); return null; }
+        const cols = window.__lmParticleFX.extractPalette(img);
+        if (!cols || !cols.length) { showNotification('未能提取主色，请换一张色彩更鲜明的照片'); return null; }
+        params.customColors = cols;
+        params.isCustomColor = true;
+        applyColorsToParticles();
+        if (heroShapeMat && HERO_SHAPE_CFG[currentParticleShape]) {
+            const cfg = HERO_SHAPE_CFG[currentParticleShape];
+            heroShapeMat.uniforms.uTintMix.value = currentParticleShape === 'pixel' ? cfg.tintMix : Math.min(0.22, Math.max(cfg.tintMix, 0.18));
+            updateHeroShapeTint();
+        }
+        showNotification(`🎨 已提取照片 3 主色：${cols.join(' / ')}`);
+        return cols;
+    }
     let softDotTexture = null;
     function createParticleSpriteTexture() {
         const c = document.createElement('canvas'); c.width = 64; c.height = 64;
@@ -2800,9 +3005,17 @@ function startApp() {
         }
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const useCubeInit = (currentParticleShape === 'pixel');
+        const mInit = (window.__lmParticleFX && window.__lmParticleFX.getShapeMeta) ? window.__lmParticleFX.getShapeMeta(currentParticleShape) : { sizeMul: 1, blend: 'add', opacity: 0.94 };
+        const initMap = (window.__lmParticleFX && useCubeInit)
+            ? window.__lmParticleFX.getTextureForShape(THREE, currentParticleShape, softDotTexture)
+            : softDotTexture;
         material = new THREE.PointsMaterial({
-            size: params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3), map: softDotTexture, vertexColors: true, transparent: true,
-            opacity: Math.min(1, 0.90 + params.glow * 0.10), blending: THREE.AdditiveBlending, depthWrite: false
+            size: Math.min(currentParticleShape === 'dot' ? 60 : 32, params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3) * (useCubeInit ? mInit.sizeMul : 1.0)),
+            map: initMap, vertexColors: true, transparent: true,
+            alphaTest: useCubeInit ? 0.05 : 0.0,
+            opacity: useCubeInit ? Math.min(1, mInit.opacity) : 0.96,
+            blending: useCubeInit ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false
         });
         particles = new THREE.Points(geometry, material);
         particles.visible = (params.mode !== 'album');
@@ -6305,8 +6518,10 @@ function startApp() {
                     particles.position.z = 0;
                 }
                 if (material) {
-                    material.size = params.mode === 'landmark' ? landmarkParticleSize * 1.15 : params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
-                    material.opacity = params.mode === 'landmark' ? 0.92 : Math.min(1, 0.90 + params.glow * 0.10);
+                    const baseSz = params.mode === 'landmark' ? landmarkParticleSize * 1.15 : params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
+                    const sMul = currentParticleShape === 'pixel' ? getParticleShapeMul() : (currentParticleShape === 'dot' ? 1.0 : 1.06);
+                    material.size = Math.min(currentParticleShape === 'dot' ? 60 : 32, baseSz * sMul);
+                    material.opacity = params.mode === 'landmark' ? 0.92 : (currentParticleShape === 'pixel' ? 0.92 : Math.min(1, 0.94 + params.glow * 0.06));
                 }
             }
             for (let b = 0; b < dom.eqBars.length; b++) dom.eqBars[b].style.height = `${Math.max(3, Math.round((audioDataArray[b * 8] / 255) * 13))}px`;
@@ -6562,6 +6777,16 @@ function startApp() {
             if (starField && starField.visible) { starField.rotation.y += 0.0012 * params.timeScale; starField.rotation.x += 0.0005 * params.timeScale; }
             if (particles.visible) { particles.rotation.y += 0.004 * params.rotationSpeed * params.timeScale; particles.rotation.x = Math.sin(params.internalTime * 0.5) * 0.08; particles.rotation.z = 0; }
         }
+        if (heroShapePts && heroShapeMat) {
+            const showHero = Boolean(currentParticleShape !== 'dot' && params.mode !== 'album' && particles && particles.visible && !window.__lmFusionActive);
+            heroShapePts.visible = showHero;
+            if (showHero) {
+                heroShapeMat.uniforms.uTime.value = params.internalTime;
+                heroShapeMat.uniforms.uDpr.value = Math.min(window.devicePixelRatio || 1, 2);
+                heroShapePts.rotation.y += 0.0018 * params.timeScale;
+                heroShapePts.rotation.x = Math.sin(params.internalTime * 0.25) * 0.04;
+            }
+        }
         if (!window.__lmFusionActive) {
             if (params.showTrail && params.mode !== 'album') { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
             renderer.render(scene, camera);
@@ -6613,9 +6838,19 @@ function bindMusicPillAvoidance() {
 })();
 </script>
 <script src="./webgl-guard.js?v=20261230d"></script>
+<script src="./particle-fx.js?v=20270101c"></script>
 <script src="./music-library.js?v=20270101a"></script>
 <script src="./gesture-control.js?v=20270101b"></script>
 <script>
+if (window.__lmParticleFX) {
+  const bc = document.querySelector('#ui .bottom-console');
+  if (bc) window.__lmParticleFX.mountBar(bc, {
+    initial: 'dot',
+    onShapeChange: (id, meta) => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onShapeChange(id, meta); },
+    onExtractPalette: () => (window.__lmParticleFXBridge ? window.__lmParticleFXBridge.onExtractPalette() : null),
+    onResetPalette: () => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onResetPalette(); }
+  });
+}
 if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(window.__lmGestureBridge);
 ['musicUploadMoreBtn', 'albumUploadAudioBtn', 'landmarkUploadAudioBtn', 'uploadAudioBtn'].forEach(id => {
   const el = document.getElementById(id);

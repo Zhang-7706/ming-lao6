@@ -239,7 +239,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCinemaEnvironment } from './fusion-pbr.js?v=20261230c';
-import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js?v=20270101a';
+import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js?v=20270101b';
 mountFusionNav('galaxy');
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -852,6 +852,15 @@ const musicName = document.getElementById('musicName');
 const eqBars = document.getElementById('eq').querySelectorAll('i');
 let audioCtx = null, analyser = null, freqData = null;
 let bgmSource = null, bgmConnected = false, uploadSource = null;
+window.__lmPlayStandaloneTrack = (track) => {
+  if (!track) return;
+  try { if (activeAudio && activeAudio !== bgm) activeAudio.pause(); } catch (e) {}
+  if (uploadSource) { try { uploadSource.disconnect(); } catch (e) {} uploadSource = null; }
+  isDefault = true; userPaused = false; activeAudio = bgm; window.__lmActiveUploadedAudio = null;
+  bgm.src = track.url; bgm.loop = true; unlockDefault();
+  if (musicName) musicName.textContent = track.title + ' · ' + track.artist;
+  bgm.play().then(() => { if (musicIcon) musicIcon.textContent = '⏸️'; if (typeof showToast === 'function') showToast('🎵 正在播放：' + track.title); }).catch(() => { if (musicIcon) musicIcon.textContent = '▶️'; });
+};
 let activeAudio = bgm, isDefault = true, userPaused = false, uploadUrl = null, unlockBound = false;
 
 function ensureCtx() {
@@ -902,7 +911,7 @@ document.getElementById('audioUpload').addEventListener('change', e => {
   if (uploadSource) { try { uploadSource.disconnect(); } catch (err) {} uploadSource = null; }
   if (uploadUrl) { URL.revokeObjectURL(uploadUrl); uploadUrl = null; }
   ensureCtx(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-  uploadUrl = URL.createObjectURL(file); const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el;
+  uploadUrl = URL.createObjectURL(file); const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el; window.__lmActiveUploadedAudio = el;
   try { uploadSource = audioCtx.createMediaElementSource(el); uploadSource.connect(analyser); } catch (err) {}
   const title = file.name.replace(/\.[^/.]+$/, ''); musicName.textContent = title;
   el.play().then(() => { musicIcon.textContent = '⏸️'; showToast(`🎵 正在播放：${title}`); }).catch(() => { musicIcon.textContent = '▶️'; });
@@ -965,7 +974,7 @@ function animate() {
 }
 animate();
 </script>
-<script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./webgl-guard.js?v=20261230d"></script>
 <script src="./video-recorder.js?v=20261231b"></script>
 </body>
 </html>

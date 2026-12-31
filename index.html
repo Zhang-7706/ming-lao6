@@ -5637,17 +5637,64 @@ function startApp() {
     function handleAudioUpload(e) {
         const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
         isDefaultBgm = false; userPausedBgm = false; currentTrackId = 'local';
-        stopAllAudio(); ensureAudioContext();
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        currentAudioUrl = URL.createObjectURL(file); currentAudioEl = new Audio();
-        currentAudioEl.playsInline = true; currentAudioEl.setAttribute('playsinline', ''); currentAudioEl.preload = 'auto';
-        currentAudioEl.src = currentAudioUrl; currentAudioEl.loop = true;
-        try { mediaElementSource = audioCtx.createMediaElementSource(currentAudioEl); mediaElementSource.connect(audioAnalyser); } catch (err) {}
-        dom.musicTitle.innerText = file.name.replace(/\.[^/.]+$/, ''); dom.musicPill.classList.add('active');
-        currentAudioEl.play().then(() => {
-            dom.musicToggleBtn.innerText = '⏸️';
-            showNotification(`🎵 正在播放：${dom.musicTitle.innerText}`);
-        }).catch(() => { showNotification('请点击右上角音乐胶囊播放键启动音频'); dom.musicToggleBtn.innerText = '▶️'; });
+        const title = file.name.replace(/\.[^/.]+$/, '');
+        const lowerName = (file.name || '').toLowerCase();
+
+        // Inspect first 12 bytes locally to detect standard open audio headers vs encrypted/unsupported files
+        const slice = file.slice(0, 12);
+        const startLocalAudio = (blob, labelMime) => {
+            stopAllAudio(); ensureAudioContext();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            const normBlob = labelMime ? new Blob([blob], { type: labelMime }) : blob;
+            currentAudioUrl = URL.createObjectURL(normBlob);
+            const el = new Audio();
+            currentAudioEl = el;
+            el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+            el.src = currentAudioUrl; el.loop = true;
+            try { mediaElementSource = audioCtx.createMediaElementSource(el); mediaElementSource.connect(audioAnalyser); } catch (err) {}
+            dom.musicTitle.innerText = title; dom.musicPill.classList.add('active');
+            el.addEventListener('error', () => {
+                if (currentAudioEl !== el) return;
+                dom.musicToggleBtn.innerText = '▶️';
+                const errHint = lowerName.endsWith('.flac')
+                    ? '该 FLAC 无法由当前浏览器解码（可能是加密格式或 24bit 高采样），请使用标准 MP3/WAV/M4A'
+                    : '该音频格式不受当前浏览器支持或文件已损坏';
+                showNotification(errHint);
+            });
+            el.play().then(() => {
+                if (currentAudioEl !== el) return;
+                dom.musicToggleBtn.innerText = '⏸️';
+                showNotification(`🎵 正在播放：${title}`);
+            }).catch(err => {
+                if (currentAudioEl !== el) return;
+                dom.musicToggleBtn.innerText = '▶️';
+                const isDecode = el.error || (err && /NotSupported/i.test(err.name || err.message || ''));
+                showNotification(isDecode
+                    ? (lowerName.endsWith('.flac') ? '当前浏览器无法解码该 FLAC（可能为加密或高采样文件），建议改用 MP3/WAV/M4A' : '当前浏览器不支持该音频编码，请换用 MP3/WAV/M4A')
+                    : '请点击右上角音乐胶囊播放键启动音频');
+            });
+        };
+
+        if (file.arrayBuffer) {
+            slice.arrayBuffer().then(buf => {
+                const u = new Uint8Array(buf);
+                const sig4 = String.fromCharCode(u[0]||0, u[1]||0, u[2]||0, u[3]||0);
+                const sig3 = String.fromCharCode(u[0]||0, u[1]||0, u[2]||0);
+                const isFlac = sig4 === 'fLaC';
+                const isMp3  = sig3 === 'ID3' || (u[0] === 0xFF && (u[1] & 0xE0) === 0xE0);
+                const isWav  = sig4 === 'RIFF';
+                const isOgg  = sig4 === 'OggS';
+                const isM4a  = String.fromCharCode(u[4]||0, u[5]||0, u[6]||0, u[7]||0) === 'ftyp';
+                const isKnown = isFlac || isMp3 || isWav || isOgg || isM4a;
+                if ((lowerName.endsWith('.flac') || lowerName.endsWith('.kgm') || lowerName.endsWith('.kgg')) && !isKnown) {
+                    showNotification('检测到非标准音频头（可能是平台加密格式或损坏文件），浏览器无法直接播放，请使用标准 MP3/WAV/FLAC');
+                    return;
+                }
+                startLocalAudio(file, isFlac ? 'audio/flac' : (isMp3 ? 'audio/mpeg' : ''));
+            }).catch(() => startLocalAudio(file, ''));
+        } else {
+            startLocalAudio(file, '');
+        }
     }
 
     function toggleMusicPlayback() {
@@ -6565,9 +6612,9 @@ function bindMusicPillAvoidance() {
   if (rb) rb.addEventListener('click', () => { if (window.__lmRecorder) window.__lmRecorder.open(); });
 })();
 </script>
-<script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./webgl-guard.js?v=20261230d"></script>
 <script src="./music-library.js?v=20270101a"></script>
-<script src="./gesture-control.js?v=20261231a"></script>
+<script src="./gesture-control.js?v=20270101b"></script>
 <script>
 if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(window.__lmGestureBridge);
 ['musicUploadMoreBtn', 'albumUploadAudioBtn', 'landmarkUploadAudioBtn', 'uploadAudioBtn'].forEach(id => {

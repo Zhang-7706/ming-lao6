@@ -1018,15 +1018,6 @@ import { ensureSnowSpinAttributes, createCrystalSnowMaterial, createHeroCrystalS
     const rainSystem = new THREE.LineSegments(rainGeo, rainMat);
     rainSystem.frustumCulled = false; rainSystem.visible = false;
     scene.add(rainSystem);
-
-    function createSnowTex() {
-      const c = document.createElement('canvas'); c.width = c.height = 64;
-      const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(32,32,2,32,32,30);
-      g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.45,'rgba(240,246,255,0.85)'); g.addColorStop(1,'rgba(220,235,255,0)');
-      ctx.fillStyle = g; ctx.fillRect(0,0,64,64);
-      return new THREE.CanvasTexture(c);
-    }
     const SNOW_COUNT = 2600, SNOW_BOX = 460, SNOW_HEIGHT = 260;
     const snowPos = new Float32Array(SNOW_COUNT * 3), snowSeeds = new Float32Array(SNOW_COUNT * 3), snowSpeeds = new Float32Array(SNOW_COUNT);
     for (let i = 0; i < SNOW_COUNT; i++) {
@@ -1433,7 +1424,7 @@ import { ensureSnowSpinAttributes, createCrystalSnowMaterial, createHeroCrystalS
     }
     animate();
   </script>
-<script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./webgl-guard.js?v=20261230d"></script>
 <script src="./video-recorder.js?v=20261231b" data-auto-btn="1"></script>
 </body>
 </html>

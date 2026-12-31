@@ -198,6 +198,13 @@ export function mountFusionNav(activeId) {
             if (typeof window.__lmPlayStandaloneTrack === 'function') {
               window.__lmPlayStandaloneTrack(track);
             } else if (curAudio) {
+              // Pause every other <audio> element on page so switching tracks NEVER causes double playback!
+              document.querySelectorAll('audio').forEach(a => { if (a !== curAudio) try { a.pause(); } catch (err) {} });
+              try {
+                if (window.__lmActiveUploadedAudio && window.__lmActiveUploadedAudio !== curAudio) {
+                  window.__lmActiveUploadedAudio.pause();
+                }
+              } catch (err) {}
               curAudio.src = track.url;
               curAudio.loop = true;
               const nm = document.getElementById('musicName');

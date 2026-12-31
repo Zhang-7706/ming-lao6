@@ -243,7 +243,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js?v=20270101a';
+import { mountFusionNav, readSharedAudioPulse } from './fusion-nav.js?v=20270101b';
 mountFusionNav('stardust');
 
 const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -916,6 +916,15 @@ const musicName = document.getElementById('musicName');
 const eqBars = document.getElementById('eq').querySelectorAll('i');
 let audioCtx = null, analyser = null, freqData = null;
 let bgmSource = null, bgmConnected = false, uploadSource = null;
+window.__lmPlayStandaloneTrack = (track) => {
+  if (!track) return;
+  try { if (activeAudio && activeAudio !== bgm) activeAudio.pause(); } catch (e) {}
+  if (uploadSource) { try { uploadSource.disconnect(); } catch (e) {} uploadSource = null; }
+  isDefault = true; userPaused = false; activeAudio = bgm; window.__lmActiveUploadedAudio = null;
+  bgm.src = track.url; bgm.loop = true; unlockDefault();
+  if (musicName) musicName.textContent = track.title + ' · ' + track.artist;
+  bgm.play().then(() => { if (musicIcon) musicIcon.textContent = '⏸️'; if (typeof showToast === 'function') showToast('🎵 正在播放：' + track.title); }).catch(() => { if (musicIcon) musicIcon.textContent = '▶️'; });
+};
 let activeAudio = bgm, isDefault = true, userPaused = false, uploadUrl = null, unlockBound = false;
 
 function ensureCtx() {
@@ -984,7 +993,7 @@ document.getElementById('audioUpload').addEventListener('change', e => {
   ensureCtx();
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   uploadUrl = URL.createObjectURL(file);
-  const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el;
+  const el = new Audio(uploadUrl); el.loop = true; el.playsInline = true; activeAudio = el; window.__lmActiveUploadedAudio = el;
   try { uploadSource = audioCtx.createMediaElementSource(el); uploadSource.connect(analyser); } catch (err) {}
   const title = file.name.replace(/\.[^/.]+$/, '');
   musicName.textContent = title;
@@ -1053,7 +1062,7 @@ function animate() {
 loadSculpture('heart_rose');
 animate();
 </script>
-<script src="./webgl-guard.js?v=20261230b"></script>
+<script src="./webgl-guard.js?v=20261230d"></script>
 <script src="./video-recorder.js?v=20261231b"></script>
 </body>
 </html>

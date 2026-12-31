@@ -482,6 +482,16 @@
 
   function onResults(results) {
     if (!state.active || !ctx) return;
+    // Pause particle gesture driving cleanly when viewing 3D Album, 1:1 Landmark, or Fusion Workshop overlay!
+    if (window.__lmFusionActive || (ctx.params && (ctx.params.mode === 'album' || ctx.params.mode === 'landmark'))) {
+      state.pinching = false;
+      state.lastDualDist = 0;
+      state.dwellKey = 'none';
+      state.swipeHist = [];
+      update3DCursor(0, 0, false);
+      drawHud(results, '⏸ 切回粒子舞台恢复手势', 0, '#9cb8d8');
+      return;
+    }
     var now = performance.now();
     var hands = results && results.multiHandLandmarks ? results.multiHandLandmarks : [];
 

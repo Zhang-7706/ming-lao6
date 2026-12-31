@@ -2768,6 +2768,13 @@ function startApp() {
             onDensityChange: (n, label) => setMosaicDensity(n, label),
             onSizeChange: (val) => applyUnifiedSize(val),
             getState: () => ({ shape: currentParticleShape, densityIdx: params.densityIndex, mosaicGridN, size: params.size }),
+            unlockAudioForRiot: () => {
+                try {
+                    if (isDefaultBgm) unlockAndConnectDefaultBgm();
+                    else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                } catch (e) {}
+            },
+            notify: (msg) => showNotification(msg),
             onExtractPalette: () => extractAndApplyPhotoPalette(),
             onResetPalette: () => {
                 params.isCustomColor = false;
@@ -6740,6 +6747,9 @@ function startApp() {
         }
 
         const delta = Math.min(clock.getDelta(), 0.05);
+        if (window.__lmMusicRiot && window.__lmMusicRiot.enabled && params.mode !== 'album') {
+            window.__lmMusicRiot.updateAudioFeatures(audioDataArray, musicPlaying, usingRealAnalyser, delta, now);
+        }
         // 主舞台粒子仅在非相册 / 非建筑馆 / 未暂停时演算（进入 3D 相册后零后台消耗！）
         if (params.mode !== 'album' && !params.isPaused) {
             params.internalTime += delta * params.timeScale; const t = params.internalTime;
@@ -6969,8 +6979,18 @@ function startApp() {
         if (!window.__lmFusionActive) {
             const savedPtsVis = particles ? particles.visible : false;
             if (showMosaic && particles) particles.visible = false;
+            let didRiot = false;
+            if (window.__lmMusicRiot && window.__lmMusicRiot.enabled && params.mode !== 'album' && savedPtsVis) {
+                didRiot = window.__lmMusicRiot.applyPreRender({
+                    obj: showMosaic ? shapeMosaicPts : particles,
+                    camera: camera,
+                    material: showMosaic ? null : material,
+                    mosaicMat: showMosaic ? shapeMosaicMat : null
+                });
+            }
             if (params.showTrail && params.mode !== 'album') { renderer.render(trailScene, trailCamera); renderer.clearDepth(); }
             renderer.render(scene, camera);
+            if (didRiot) window.__lmMusicRiot.restorePostRender();
             if (showMosaic && particles) particles.visible = savedPtsVis;
         }
     }
@@ -7021,6 +7041,7 @@ function bindMusicPillAvoidance() {
 </script>
 <script src="./webgl-guard.js?v=20261230d"></script>
 <script src="./particle-fx.js?v=20270101e"></script>
+<script src="./music-riot.js?v=20270101a"></script>
 <script src="./music-library.js?v=20270101a"></script>
 <script src="./gesture-control.js?v=20270101b"></script>
 <script>
@@ -7035,6 +7056,12 @@ if (window.__lmParticleFX) {
     onSizeChange: (v) => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onSizeChange(v); },
     onExtractPalette: () => (window.__lmParticleFXBridge ? window.__lmParticleFXBridge.onExtractPalette() : null),
     onResetPalette: () => { if (window.__lmParticleFXBridge) window.__lmParticleFXBridge.onResetPalette(); }
+  });
+}
+if (window.__lmMusicRiot) {
+  window.__lmMusicRiot.mount({
+    onEnable: () => { if (window.__lmParticleFXBridge && window.__lmParticleFXBridge.unlockAudioForRiot) window.__lmParticleFXBridge.unlockAudioForRiot(); },
+    notify: (msg) => { if (window.__lmParticleFXBridge && window.__lmParticleFXBridge.notify) window.__lmParticleFXBridge.notify(msg); }
   });
 }
 if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(window.__lmGestureBridge);

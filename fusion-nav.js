@@ -178,9 +178,45 @@ export function mountFusionNav(activeId) {
       if (upLabel) {
         upLabel.addEventListener('click', e => {
           e.preventDefault();
-          bridge.triggerUpload();
+          if (typeof bridge.openLibrary === 'function') bridge.openLibrary();
+          else bridge.triggerUpload();
         });
       }
+    }
+  } else {
+    // Standalone fusion page: lazy-load shared music-library.js so 📂 opens built-in KuGou tracks + local upload!
+    const upLabel = document.querySelector('label[for="audioUpload"]');
+    const localInput = document.getElementById('audioUpload');
+    if (upLabel && localInput) {
+      const openStandaloneLib = () => {
+        const curAudio = document.getElementById('defaultBgm');
+        window.__lmMusicLibrary.open({
+          getCurrentId: () => window.__lmStandaloneTrackId || 'default',
+          onUpload: () => localInput.click(),
+          onSelect: track => {
+            window.__lmStandaloneTrackId = track.id;
+            if (typeof window.__lmPlayStandaloneTrack === 'function') {
+              window.__lmPlayStandaloneTrack(track);
+            } else if (curAudio) {
+              curAudio.src = track.url;
+              curAudio.loop = true;
+              const nm = document.getElementById('musicName');
+              if (nm) nm.textContent = `${track.title} · ${track.artist}`;
+              const ic = document.getElementById('musicIcon');
+              curAudio.play().then(() => { if (ic) ic.textContent = '⏸️'; }).catch(() => { if (ic) ic.textContent = '▶️'; });
+            }
+          }
+        });
+      };
+      upLabel.addEventListener('click', e => {
+        e.preventDefault();
+        if (window.__lmMusicLibrary) { openStandaloneLib(); return; }
+        const s = document.createElement('script');
+        s.src = './music-library.js?v=20270101a';
+        s.onload = openStandaloneLib;
+        s.onerror = () => localInput.click();
+        document.head.appendChild(s);
+      });
     }
   }
 }

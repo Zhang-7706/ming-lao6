@@ -8,6 +8,7 @@ export const FUSION_MODES = [
   { id: 'galaxy',    url: 'galaxy.html',    icon: '🪐', title: '06 · 个人星系纪念馆', sub: '6W 旋臂银河 · 水晶星泡与拍立得' },
   { id: 'newyear',   url: 'newyear.html',   icon: '🎆', title: '07 · 2027 跨年烟花', sub: '北京倒计时 · 物理烟花与孔明灯' },
   { id: 'gift',      url: 'gift.html',      icon: '💌', title: '08 · 星尘盲盒祝福', sub: '专属加密链接 · 点击拆封表白礼' },
+  { id: 'worldtour', url: 'worldtour.html', icon: '🌍', title: '09 · 环球地标巡游', sub: '点亮 52 座地标 · 自动飞行可录成片' },
 ];
 
 export function isEmbeddedInShell() {

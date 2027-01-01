@@ -130,6 +130,10 @@
     #txtAct3 { left: 50%; top: 70%; transform: translate(-50%, -50%); text-align: center; }
     .ny-top-r { gap: 4px; }
     .ny-btn { padding: 5px 8px; font-size: 10.5px; }
+  }
+  /* 窄屏：播控按钮挪到导航栏下方，避免「暂停」被左上角导航压住 */
+  @media (max-width: 420px) {
+    .ny-top-r { top: calc(52px + env(safe-area-inset-top, 0px)); }
     .ny-dock { opacity: 0.78; }
   }
 </style>
@@ -2144,7 +2148,7 @@ function animate() {
 }
 animate();
 </script>
-<script src="./video-recorder.js?v=20261231b"></script>
+<script src="./video-recorder.js?v=20270101a"></script>
 <script src="./webgl-guard.js?v=20261230d"></script>
 </body>
 </html>

@@ -126,7 +126,15 @@
       '.lmrec-dl{display:block;width:100%;text-align:center;padding:10px;border-radius:999px;text-decoration:none;background:linear-gradient(135deg,rgba(48,209,88,0.88),rgba(36,168,142,0.88));color:#fff;font-size:13px;font-weight:600;box-sizing:border-box;}',
       '.lmrec-tip{font-size:10.5px;color:rgba(255,214,132,0.82);margin:-4px 0 10px;line-height:1.4;}',
       '#lmAutoRecBtn{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:1600;display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,194,108,0.55);background:rgba(12,14,24,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff2d6;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,0.45);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;touch-action:manipulation;}',
-      '#lmAutoRecBtn:hover{background:rgba(255,134,68,0.30);border-color:rgba(255,220,148,0.88);}'
+      '#lmAutoRecBtn:hover{background:rgba(255,134,68,0.30);border-color:rgba(255,220,148,0.88);}',
+      // 建筑页手机竖屏：录制按钮和天气面板移到底部视角栏上方，不再压住顶部标题与按钮
+      '@media (max-width:600px){',
+      'body.mode-mobile #lmAutoRecBtn{top:auto;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(70px + env(safe-area-inset-bottom,0px));transform:none;min-height:36px;}',
+      'body.mode-mobile #env-panel{top:auto !important;bottom:calc(66px + env(safe-area-inset-bottom,0px)) !important;}',
+      'body.mode-mobile #env-panel:not(.collapsed){z-index:1610;}',
+      'body.mode-mobile .hud-header{max-width:none !important;right:calc(10px + env(safe-area-inset-right,0px)) !important;}',
+      'body.mode-mobile #specs-drawer{max-height:calc(100dvh - 290px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}',
+      '}'
     ].join('\n');
     document.head.appendChild(s);
   }

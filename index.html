@@ -930,6 +930,29 @@ body.mode-mobile .playback-controls {
     -webkit-overflow-scrolling: touch;
 }
 body.mode-mobile .playback-controls::-webkit-scrollbar { display: none; }
+/* 放得下时居中，放不下时从左侧开始横滑，避免首个按钮被切掉且滑不回来 */
+body.mode-mobile .playback-controls {
+    justify-content: safe center;
+    gap: 4px;
+    padding: 0 6px;
+    touch-action: pan-x;
+}
+body.mode-mobile .playback-controls button { padding: 7px 8px; font-size: 11.5px; }
+/* 手机横屏：底部控制台压缩成三行，给 3D 画面让出空间 */
+@media (max-height: 520px) and (orientation: landscape) {
+    body.mode-mobile .bottom-console {
+        flex-flow: row wrap;
+        justify-content: center;
+        gap: 4px 8px;
+        padding-top: 4px;
+        padding-bottom: calc(6px + var(--safe-bottom));
+    }
+    body.mode-mobile .module-grid { padding: 3px 12px; gap: 6px; }
+    body.mode-mobile .module-card { height: 44px; min-width: 70px; font-size: 10px; }
+    body.mode-mobile .module-card i { font-size: 15px; margin-bottom: 1px; }
+    body.mode-mobile .bottom-console button { min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
+    body.mode-mobile #status-bar { display: none; }
+}
 /* 手机端相册 & 建筑馆单行横滑沉浸顶栏（避免 3 行遮挡画面） */
 body.mode-mobile .album-controls,
 body.mode-mobile .landmark-controls {
@@ -7033,7 +7056,7 @@ function bindMusicPillAvoidance() {
     setTimeout(syncMusicPillPos, 1000);
 }
 </script>
-<script src="./video-recorder.js?v=20261231b"></script>
+<script src="./video-recorder.js?v=20270101a"></script>
 <script>
 (function(){
   const rb = document.getElementById('recordClipBtn');

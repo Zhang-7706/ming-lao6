@@ -586,9 +586,14 @@ function drawCaption(d) {
   const g = capC.getContext('2d'); g.clearRect(0, 0, 1280, 420); g.textAlign = 'center'; g.textBaseline = 'middle';
   const line = (t, y, size, weight, color, maxW = 1230) => {
     if (!t) return; g.font = `${weight} ${size}px ${FONT}`; while (g.measureText(t).width > maxW && size > 20) { size -= 2; g.font = `${weight} ${size}px ${FONT}`; }
-    g.shadowColor = 'rgba(0,4,16,0.95)'; g.shadowBlur = 22; g.fillStyle = color; g.fillText(t, 640, y); g.shadowBlur = 6; g.fillText(t, 640, y);
+    if (g.measureText(t).width <= maxW) { g.shadowColor = 'rgba(0,4,16,0.95)'; g.shadowBlur = 22; g.fillStyle = color; g.fillText(t, 640, y); g.shadowBlur = 6; g.fillText(t, 640, y); return; }
+    // 缩到最小仍放不下：按「·」拆成两行，避免长介绍贴到屏幕边缘
+    const parts = t.split(' · '), rows = [''];
+    for (const p of parts) { const tryRow = rows[rows.length - 1] ? rows[rows.length - 1] + ' · ' + p : p; if (g.measureText(tryRow).width > maxW && rows[rows.length - 1]) rows.push(p); else rows[rows.length - 1] = tryRow; }
+    g.shadowColor = 'rgba(0,4,16,0.95)'; g.shadowBlur = 22; g.fillStyle = color;
+    rows.slice(0, 2).forEach((r, i) => { g.shadowBlur = 22; g.fillText(r, 640, y + (i - (Math.min(rows.length, 2) - 1) / 2) * size * 1.25); g.shadowBlur = 6; g.fillText(r, 640, y + (i - (Math.min(rows.length, 2) - 1) / 2) * size * 1.25); });
   };
-  line(d.kicker, 52, 40, 600, '#ffd28a'); line(d.title, 158, 112, 700, '#ffffff'); line(d.sub, 268, 42, 400, 'rgba(226,238,255,0.94)'); line(d.meta, 340, 38, 400, 'rgba(142,214,255,0.94)');
+  line(d.kicker, 52, 40, 600, '#ffd28a'); line(d.title, 158, 112, 700, '#ffffff'); line(d.sub, 268, 42, 400, 'rgba(226,238,255,0.94)', 1000); line(d.meta, 340, 38, 400, 'rgba(142,214,255,0.94)', 1000);
   capTex.needsUpdate = true;
 }
 function caption(d) { cap.next = d; cap.goal = d ? 1 : 0; }
@@ -738,7 +743,7 @@ function layout() {
   camera.setViewOffset(w, h, 0, Math.round(h * 0.055), w, h); camera.updateProjectionMatrix();
   Object.assign(hudCam, { left: 0, right: w, top: h, bottom: 0 }); hudCam.updateProjectionMatrix();
   // 宽度限制在中央 9:16 安全区内：横屏录竖版也不会切掉字幕
-  const cw = Math.min(w * 0.94, h * 0.5625 * 0.96, 680), ch = cw * 420 / 1280, clean = recording.on || document.body.classList.contains('hud-hidden');
+  const cw = Math.min(w * 0.80, h * 0.5625 * 0.96, 680), ch = cw * 420 / 1280, clean = recording.on || document.body.classList.contains('hud-hidden');
   capM.scale.set(cw, ch, 1); capM.position.x = w / 2; capY = (clean ? h * 0.085 : $('dock').offsetHeight + 20) + ch / 2;
 }
 function resize() {
@@ -898,6 +903,6 @@ if (ROUTES[QS.get('route')]) { tour.route = QS.get('route'); tour.path = ROUTES[
 if (LM[QS.get('stop')]) manualGo(QS.get('stop')); else if (QS.get('auto') === '1') beginTour(tour.route);
 </script>
 <script src="./webgl-guard.js?v=20261230d"></script>
-<script src="./video-recorder.js?v=20261231b"></script>
+<script src="./video-recorder.js?v=20270101a"></script>
 </body>
 </html>

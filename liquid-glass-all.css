@@ -1,0 +1,42 @@
+/* Liquid glass replaces the old filled button look. Labels stay readable. */
+button.lg-glass,
+label.ui-btn.lg-glass,
+.ui-btn.lg-glass {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+}
+
+button.lg-glass:hover,
+button.lg-glass:active,
+button.lg-glass:focus,
+label.ui-btn.lg-glass:hover,
+label.ui-btn.lg-glass:active,
+.ui-btn.lg-glass:hover,
+.ui-btn.lg-glass:active {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+button.lg-glass:active,
+label.ui-btn.lg-glass:active,
+.ui-btn.lg-glass:active {
+    transform: none;
+}
+
+/* Selected chips stay obvious after the fill is cleared. */
+button.lg-glass.active,
+button.lg-glass.active-toggle,
+button.lg-glass[aria-pressed="true"],
+.ui-btn.lg-glass.active,
+.ui-btn.lg-glass.active-toggle {
+    outline: 1px solid rgba(158, 203, 255, 0.9);
+    outline-offset: 1px;
+    color: #fff !important;
+}

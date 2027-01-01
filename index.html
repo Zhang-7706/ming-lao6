@@ -207,26 +207,6 @@ button:active, .ui-btn:active {
     transform: scale(0.95);
     background: rgba(255, 255, 255, 0.2);
 }
-#albumModeBtn.lg-main,
-#landmarkModeBtn.lg-main,
-#fusionMenuBtn.lg-main {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-#albumModeBtn.lg-main:hover,
-#landmarkModeBtn.lg-main:hover,
-#fusionMenuBtn.lg-main:hover,
-#albumModeBtn.lg-main:active,
-#landmarkModeBtn.lg-main:active,
-#fusionMenuBtn.lg-main:active {
-    background: transparent !important;
-    border-color: transparent !important;
-    transform: none;
-}
-
 .breath {
     animation: none;
 }
@@ -1156,6 +1136,7 @@ body.mode-mobile .modal-input {
 .alb-track { width: 120px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
 .alb-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #5cd8ff, #ffd278); transition: width 0.14s ease; }
 </style>
+<link rel="stylesheet" href="./liquid-glass-all.css?v=20270102b">
 </head>
 <body>
 
@@ -7175,25 +7156,6 @@ if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(win
     });
 })();
 </script>
-<script type="module">
-import { glass } from './vendor/liquid-glass/index.js?v=20270102a';
-
-const ids = ['albumModeBtn', 'landmarkModeBtn', 'fusionMenuBtn'];
-const supported = !!(window.WebGL2RenderingContext && window.OffscreenCanvas && window.CSS && CSS.supports('color', 'light-dark(#000, #fff)'));
-if (supported) {
-  for (const id of ids) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    el.classList.add('lg-main');
-    try {
-      glass(el, { radius: 'capsule', interactive: true, appearance: 'dark', material: 'regular' });
-    } catch (err) {
-      el.classList.remove('lg-main');
-      console.warn('liquid glass skipped', id, err);
-    }
-  }
-}
-</script>
-
+  <script type="module" src="./liquid-glass-all.js?v=20270102b"></script>
 </body>
 </html>

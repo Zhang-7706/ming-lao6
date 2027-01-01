@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#080d16" />
   <meta name="format-detection" content="telephone=no" />
-  <title>1:1 世界著名建筑数字孪生</title>
+  <title>世界著名建筑 · 公开尺寸对照</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -104,6 +104,15 @@
       position: fixed; bottom: 16px; right: 16px; z-index: 12;
       padding: 9px 13px; font-size: 11px; color: #cad4e0; text-align: right; line-height: 1.5;
     }
+    #clip-panel, #part-card {
+      position: fixed; z-index: 18; padding: 10px 12px; font-size: 12px; color: #f2f5fa;
+    }
+    #clip-panel { left: 16px; bottom: 78px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    #clip-panel[hidden], #part-card[hidden] { display: none; }
+    #clip-panel label { display: flex; gap: 6px; align-items: center; }
+    #part-card { right: 16px; bottom: 78px; width: min(280px, calc(100vw - 32px)); line-height: 1.45; }
+    #part-card strong { color: #f6dc9c; display: block; margin-bottom: 4px; }
+    body.mode-mobile #clip-panel, body.mode-mobile #part-card { bottom: 118px; left: 10px; right: 10px; width: auto; }
     #specs-drawer {
       position: fixed; top: 186px; left: 16px; z-index: 14;
       width: min(360px, calc(100vw - 32px)); max-height: 52vh; overflow-y: auto;
@@ -303,7 +312,7 @@
 <body>
   <div id="loading-overlay">
     <div class="spinner"></div>
-    <div id="loading-text">正在加载 1:1 建筑数字孪生...</div>
+    <div id="loading-text">正在加载建筑模型...</div>
   </div>
 
   <div class="hud-header glass">
@@ -315,7 +324,7 @@
       <span id="lm-index-tag" style="font-size:10.5px;color:#9eacbe;margin-left:auto;">-- / 52</span>
     </div>
     <div class="hud-title-row">
-      <h1 id="lm-title">世界著名建筑 · 1:1</h1>
+      <h1 id="lm-title">世界著名建筑</h1>
       <span id="weather-badge" class="live-badge"><span class="live-dot"></span><span id="weather-badge-text">同步中</span></span>
     </div>
     <div class="hud-spec" id="lm-spec">正在读取建筑元数据...</div>
@@ -388,6 +397,18 @@
     <button class="btn" data-cam="3">鸟瞰全景</button>
     <button class="btn" id="btn-autorotate">360°环绕: 关</button>
     <button class="btn" id="btn-reset">重置视角</button>
+    <button class="btn" id="btn-clip">剖切: 关</button>
+  </div>
+  <div class="glass" id="clip-panel" hidden>
+    <label>方向
+      <select id="clip-axis"><option value="y">水平</option><option value="x">东西向</option><option value="z">南北向</option></select>
+    </label>
+    <label>位置 <input id="clip-offset" type="range" min="0" max="100" value="62" /></label>
+    <button class="btn" id="clip-reset">复位剖切</button>
+  </div>
+  <div class="glass" id="part-card" hidden>
+    <strong id="part-name"></strong>
+    <div id="part-meta"></div>
   </div>
 
   <div class="hud-hint glass">
@@ -421,15 +442,15 @@
     const params = new URLSearchParams(window.location.search);
     const id = (params.get('id') || 'bigben').toLowerCase();
     const meta = await fetch('./landmarks_meta.json?v=20261229m').then(r => r.json());
-    const specsDb = await fetch('./landmarks_specs.json?v=20261229m').then(r => r.json()).catch(() => null);
+    const specsDb = await fetch('./landmarks_specs.json?v=20270101b').then(r => r.json()).catch(() => null);
     if (meta.bespoke && meta.bespoke[id]) { window.location.replace(meta.bespoke[id]); }
     const info = meta.items[id] || meta.items.bigben;
     const order = meta.order;
     const curIdx = Math.max(0, order.indexOf(id));
     const linkFor = targetId => (meta.bespoke && meta.bespoke[targetId]) ? meta.bespoke[targetId] : `landmark.html?id=${targetId}`;
 
-    document.title = `${info.name} · 1:1 真实比例数字孪生`;
-    document.getElementById('lm-title').textContent = `${info.name} · 1:1 实景`;
+    document.title = `${info.name} · 公开尺寸对照`;
+    document.getElementById('lm-title').textContent = `${info.name} · 公开尺寸对照`;
     document.getElementById('lm-spec').textContent = info.spec;
     document.getElementById('lm-index-tag').textContent = `${curIdx + 1} / ${order.length}`;
     if (specsDb && specsDb.items && specsDb.items[id]) {
@@ -457,6 +478,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.96;
+    renderer.localClippingEnabled = true;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -583,7 +605,7 @@
     }
 
     new GLTFLoader().load(
-      `./landmarks/${id}.glb?v=20261229m`,
+      `./landmarks/${id}.glb?v=${id === 'bigben' ? '20270101b' : '20261229m'}`,
       (gltf) => {
         gltf.scene.traverse(ch => {
           if (ch.isMesh) {
@@ -631,9 +653,10 @@
         camera.position.set(...PRESETS[0].pos);
         controls.target.set(...PRESETS[0].target);
         controls.update();
+        setupPilotTools(gltf.scene, box);
         document.getElementById('loading-overlay').classList.add('hidden');
       },
-      xhr => { if (xhr.total) document.getElementById('loading-text').textContent = `正在加载 ${info.name} 1:1 模型 (${Math.round(xhr.loaded/xhr.total*100)}%)...`; },
+      xhr => { if (xhr.total) document.getElementById('loading-text').textContent = `正在加载 ${info.name} (${Math.round(xhr.loaded/xhr.total*100)}%)...`; },
       err => { document.getElementById('loading-text').textContent = `加载失败: ${err.message || err}`; }
     );
 
@@ -834,6 +857,79 @@
       } else rainSys.visible=false;
 
       controls.update(); renderer.render(scene, camera);
+    }
+    const PART_INFO = {
+      BB_Foundation: ['基座', '石灰岩台基。底座边长按 12.2 m 建模，来源为公开百科，待核验。'],
+      BB_Shaft: ['塔身', '安斯通石灰岩外饰。层间分格是按外观做的示意，不是逐层测绘。'],
+      BB_ClockStage: ['钟楼', '四面钟所在的楼层。钟面中心高度按 54.9 m 建模，来源为公开百科，待核验。'],
+      BB_Belfry: ['钟室', '大钟所在的上部开间。室内结构这一轮没有建模。'],
+      BB_Spire: ['尖顶', '铸铁屋面。塔尖总高按英国议会公布的 96.3 m。'],
+      BB_AyrtonLight: ['艾尔顿灯', '议会开会时点亮的顶灯。高度包含在 96.3 m 总高内。']
+    };
+    function partInfo(name) {
+      if (PART_INFO[name]) return PART_INFO[name];
+      if (name.startsWith('BB_Dial')) return ['钟面', '直径 7 m，英国议会公开资料。分针长 4.2 m，时针长 2.7 m。'];
+      if (name.startsWith('BB_Hand')) return ['指针', '分针 4.2 m，时针 2.7 m，英国议会公开资料。当前指针角度是展示用的。'];
+      if (name.startsWith('BB_Window') || name.startsWith('BB_Band')) return ['立面分格', '窗洞和线脚按外观比例放置，尺寸属于估算。'];
+      if (name.startsWith('BB_Pinnacle')) return ['角塔', '四角小塔按外观补上，高度属于估算。'];
+      if (name.startsWith('BB_BelfryOpening')) return ['钟室开窗', '开窗位置按外观放置，尺寸属于估算。'];
+      if (name.startsWith('BB_DialRing')) return ['钟面边框', '镀金边框，直径随 7 m 钟面。'];
+      return null;
+    }
+    function setupPilotTools(root, box) {
+      const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 40);
+      const clipBtn = document.getElementById('btn-clip');
+      const clipPanel = document.getElementById('clip-panel');
+      const clipAxis = document.getElementById('clip-axis');
+      const clipOffset = document.getElementById('clip-offset');
+      const partCard = document.getElementById('part-card');
+      let clipOn = false;
+      const applyClip = () => {
+        const axis = clipAxis.value;
+        const t = Number(clipOffset.value) / 100;
+        const n = new THREE.Vector3(axis === 'x' ? -1 : 0, axis === 'y' ? -1 : 0, axis === 'z' ? -1 : 0);
+        const min = axis === 'x' ? box.min.x : axis === 'y' ? box.min.y : box.min.z;
+        const max = axis === 'x' ? box.max.x : axis === 'y' ? box.max.y : box.max.z;
+        clipPlane.normal.copy(n);
+        clipPlane.constant = min + (max - min) * t;
+        root.traverse(ch => {
+          if (!ch.isMesh) return;
+          const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+          mats.forEach(m => { if (m) m.clippingPlanes = clipOn ? [clipPlane] : []; });
+        });
+      };
+      clipBtn.onclick = () => {
+        clipOn = !clipOn;
+        clipBtn.textContent = clipOn ? '剖切: 开' : '剖切: 关';
+        clipBtn.classList.toggle('active', clipOn);
+        clipPanel.hidden = !clipOn;
+        applyClip();
+      };
+      clipAxis.onchange = applyClip;
+      clipOffset.oninput = applyClip;
+      document.getElementById('clip-reset').onclick = () => { clipAxis.value = 'y'; clipOffset.value = '62'; applyClip(); };
+
+      const ray = new THREE.Raycaster();
+      const ptr = new THREE.Vector2();
+      let down = null;
+      renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+      renderer.domElement.addEventListener('pointerup', e => {
+        if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        ray.setFromCamera(ptr, camera);
+        const hit = ray.intersectObject(root, true).map(h => {
+          for (let o = h.object; o; o = o.parent) if (o.name && o.name.startsWith('BB_')) return o.name;
+          return '';
+        }).find(Boolean);
+        if (!hit) { partCard.hidden = true; return; }
+        const info = partInfo(hit);
+        if (!info) { partCard.hidden = true; return; }
+        document.getElementById('part-name').textContent = info[0];
+        document.getElementById('part-meta').textContent = info[1];
+        partCard.hidden = false;
+      });
     }
     animate();
   </script>

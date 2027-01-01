@@ -595,6 +595,9 @@
     const floodLights = [0,1,2,3].map(() => { const l = new THREE.PointLight(themeColor, 0, 1200, 1.45); scene.add(l); return l; });
     const glowMats = [], patchedMats = new Set();
     let modelSpan = 120, floodBase = 300;
+    let landmarkRoot = null, lodRoot = null, lodShowing = false, lodSwitchDist = 0;
+    const lodCenter = new THREE.Vector3();
+    function modelRoots() { return [landmarkRoot, lodRoot].filter(Boolean); }
     function patchMaterial(mat) {
       if (!mat || patchedMats.has(mat)) return; patchedMats.add(mat);
       const n = (mat.name || '').toLowerCase();
@@ -605,7 +608,7 @@
     }
 
     new GLTFLoader().load(
-      `./landmarks/${id}.glb?v=${id === 'bigben' ? '20270101b' : '20261229m'}`,
+      `./landmarks/${id}.glb?v=${id === 'bigben' ? '20270101c' : '20261229m'}`,
       (gltf) => {
         gltf.scene.traverse(ch => {
           if (ch.isMesh) {
@@ -615,6 +618,7 @@
         });
         attachLandmarkMicroDetail(gltf.scene, createMicroDetailNormalMap(8, 1.5));
         scene.add(gltf.scene);
+        landmarkRoot = gltf.scene;
         const box = new THREE.Box3().setFromObject(gltf.scene);
         const sz = box.getSize(new THREE.Vector3());
         const ctr = box.getCenter(new THREE.Vector3());
@@ -653,7 +657,8 @@
         camera.position.set(...PRESETS[0].pos);
         controls.target.set(...PRESETS[0].target);
         controls.update();
-        setupPilotTools(gltf.scene, box);
+        setupPilotTools(box);
+        if (id === 'bigben') loadBigBenLod();
         document.getElementById('loading-overlay').classList.add('hidden');
       },
       xhr => { if (xhr.total) document.getElementById('loading-text').textContent = `正在加载 ${info.name} (${Math.round(xhr.loaded/xhr.total*100)}%)...`; },
@@ -856,7 +861,33 @@
         rGeo.attributes.position.needsUpdate=true;
       } else rainSys.visible=false;
 
+      if (lodRoot && landmarkRoot && lodSwitchDist > 0) {
+        const far = camera.position.distanceTo(lodCenter) > lodSwitchDist;
+        if (far !== lodShowing) {
+          lodShowing = far;
+          landmarkRoot.visible = !far;
+          lodRoot.visible = far;
+        }
+      }
       controls.update(); renderer.render(scene, camera);
+    }
+    function loadBigBenLod() {
+      new GLTFLoader().load('./landmarks/bigben_lod2.glb?v=20270101c', lod => {
+        lod.scene.traverse(ch => {
+          if (!ch.isMesh) return;
+          ch.castShadow = true; ch.receiveShadow = true;
+          if (Array.isArray(ch.material)) ch.material.forEach(patchMaterial); else patchMaterial(ch.material);
+        });
+        attachLandmarkMicroDetail(lod.scene, createMicroDetailNormalMap(8, 1.5));
+        lod.scene.visible = false;
+        scene.add(lod.scene);
+        lodRoot = lod.scene;
+        const towerBox = new THREE.Box3();
+        landmarkRoot.traverse(obj => { if (obj.name && obj.name.startsWith('BB_')) towerBox.expandByObject(obj); });
+        if (!towerBox.isEmpty()) towerBox.getCenter(lodCenter);
+        lodSwitchDist = camera.position.distanceTo(lodCenter) * 1.32;
+        if (typeof window.__applyLandmarkClip === 'function') window.__applyLandmarkClip();
+      });
     }
     const PART_INFO = {
       BB_Foundation: ['基座', '石灰岩台基。底座边长按 12.2 m 建模，来源为公开百科，待核验。'],
@@ -876,7 +907,7 @@
       if (name.startsWith('BB_DialRing')) return ['钟面边框', '镀金边框，直径随 7 m 钟面。'];
       return null;
     }
-    function setupPilotTools(root, box) {
+    function setupPilotTools(box) {
       const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 40);
       const clipBtn = document.getElementById('btn-clip');
       const clipPanel = document.getElementById('clip-panel');
@@ -892,12 +923,13 @@
         const max = axis === 'x' ? box.max.x : axis === 'y' ? box.max.y : box.max.z;
         clipPlane.normal.copy(n);
         clipPlane.constant = min + (max - min) * t;
-        root.traverse(ch => {
+        modelRoots().forEach(root => root.traverse(ch => {
           if (!ch.isMesh) return;
           const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
           mats.forEach(m => { if (m) m.clippingPlanes = clipOn ? [clipPlane] : []; });
-        });
+        }));
       };
+      window.__applyLandmarkClip = applyClip;
       clipBtn.onclick = () => {
         clipOn = !clipOn;
         clipBtn.textContent = clipOn ? '剖切: 开' : '剖切: 关';
@@ -919,7 +951,8 @@
         ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         ray.setFromCamera(ptr, camera);
-        const hit = ray.intersectObject(root, true).map(h => {
+        const visible = modelRoots().filter(root => root.visible);
+        const hit = ray.intersectObjects(visible, true).map(h => {
           for (let o = h.object; o; o = o.parent) if (o.name && o.name.startsWith('BB_')) return o.name;
           return '';
         }).find(Boolean);

@@ -1232,7 +1232,6 @@ body.mode-mobile .modal-input {
         <button id="landmarkModeBtn">🏛️ 著名建筑</button>
         <button id="fusionMenuBtn" title="展开 6 大 Blender+Three.js+粒子融合工坊">✨ 融合工坊 ▾</button>
         <button id="gestureToggleBtn">👋 手势控</button>
-        <button id="deviceModeBtn" title="一键切换电脑版 / 手机版">💻 电脑版</button>
         <button id="toggleUiBtn">👁️ 隐藏UI</button>
     </div>
 
@@ -1297,7 +1296,6 @@ body.mode-mobile .modal-input {
             <button class="feature-btn" data-subpanel="presetPanel"><i>📋</i><span>主题预设</span></button>
             <button class="feature-btn" data-subpanel="colorPanel"><i>🎨</i><span>粒子调色</span></button>
             <button class="feature-btn" data-subpanel="favPanel"><i>⭐</i><span>我的收藏</span></button>
-            <button class="feature-btn" id="deviceModeMenuBtn"><i>💻</i><span>版本:自动</span></button>
         </div>
     </div>
 
@@ -1514,7 +1512,6 @@ function startApp() {
 
     const params = {
         densityIndex: 6, particleCount: 60025, gridSize: 245,
-        devicePreference: (function () { try { return localStorage.getItem('liming_device_mode') || 'auto'; } catch (e) { return 'auto'; } })(),
         activeDeviceMode: 'pc',
         size: 0.9, speed: 1.0, glow: 2.0, rotationSpeed: 1.9,
         mode: 'photo', lastBaseMode: 'photo', currentModule: 'aggregate',
@@ -2677,16 +2674,8 @@ function startApp() {
     function updateDeviceModeUI() {
         const mode = params.activeDeviceMode;
         const os = detectOS();
-        const topBtn = document.getElementById('deviceModeBtn');
-        const menuBtn = document.getElementById('deviceModeMenuBtn');
         const statusBar = document.getElementById('status-bar');
         const osTag = os === 'ios' ? 'iOS' : (os === 'android' ? 'Android' : 'PC');
-        if (topBtn) topBtn.innerHTML = mode === 'mobile' ? `📱 手机版` : `💻 电脑版`;
-        if (menuBtn) {
-            const prefLabel = params.devicePreference === 'auto' ? '自动' : (params.devicePreference === 'mobile' ? '手机' : '电脑');
-            menuBtn.querySelector('i').innerText = mode === 'mobile' ? '📱' : '💻';
-            menuBtn.querySelector('span').innerText = `版本:${prefLabel}`;
-        }
         if (statusBar) {
             statusBar.innerText = `2026 ZHANG ❤️ MING | ${mode === 'mobile' ? `📱 ${osTag === 'PC' ? '移动' : osTag}适配版` : '💻 电脑高清版'} v6.1`;
         }
@@ -2730,7 +2719,7 @@ function startApp() {
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 1, 4500);
-        const initMode = params.devicePreference === 'auto' ? detectDeviceMode() : params.devicePreference;
+        const initMode = detectDeviceMode();
         camera.position.z = initMode === 'mobile' ? 700 : 580;
         clock = new THREE.Clock();
 
@@ -6340,31 +6329,12 @@ function startApp() {
             camera.aspect = vw / Math.max(1, vh);
             camera.updateProjectionMatrix();
             renderer.setSize(vw, vh);
-            if (params.devicePreference === 'auto') {
-                const nextMode = detectDeviceMode();
-                if (nextMode !== params.activeDeviceMode) applyDeviceMode(nextMode, true);
-            }
+            const nextMode = detectDeviceMode();
+            if (nextMode !== params.activeDeviceMode) applyDeviceMode(nextMode, true);
         };
         window.addEventListener('resize', handleViewportResize);
         window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 150));
         if (window.visualViewport) window.visualViewport.addEventListener('resize', handleViewportResize);
-        document.getElementById('deviceModeBtn').addEventListener('click', () => {
-            const next = params.activeDeviceMode === 'mobile' ? 'pc' : 'mobile';
-            params.devicePreference = next;
-            try { localStorage.setItem('liming_device_mode', next); } catch (e) {}
-            applyDeviceMode(next, true);
-            showNotification(next === 'mobile' ? '📱 已切换至手机适配版（6.0W粒子・触控优化）' : '💻 已切换至电脑高清版（3.2W粒子・宽屏排布）');
-        });
-        document.getElementById('deviceModeMenuBtn').addEventListener('click', () => {
-            const order = ['auto', 'pc', 'mobile'];
-            const nextPref = order[(order.indexOf(params.devicePreference) + 1) % order.length];
-            params.devicePreference = nextPref;
-            try { localStorage.setItem('liming_device_mode', nextPref); } catch (e) {}
-            const resolved = nextPref === 'auto' ? detectDeviceMode() : nextPref;
-            applyDeviceMode(resolved, true);
-            const msg = nextPref === 'auto' ? `🔄 已开启自动识别（当前：${resolved === 'mobile' ? '手机版' : '电脑版'}）` : (nextPref === 'mobile' ? '📱 已锁定手机极速版' : '💻 已锁定电脑高清版');
-            showNotification(msg);
-        });
         document.getElementById('musicToggleBtn').addEventListener('click', toggleMusicPlayback);
         document.getElementById('albumModeBtn').addEventListener('click', enterAlbumMode);
         document.getElementById('landmarkModeBtn').addEventListener('click', enterLandmarkMode);

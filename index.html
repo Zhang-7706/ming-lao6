@@ -1263,7 +1263,7 @@ body.mode-mobile .modal-input {
             <button id="recordClipBtn" title="全局 4K / 无限制时长超清视频录制">🎬 录4K</button>
             <button id="openSettingsBtn" class="breath" style="background: rgba(0,122,255,0.35); border-color: #007aff;">⚙️ 菜单</button>
         </div>
-        <div id="status-bar">2026 ZHANG ❤️ MING | Full-Stack Ultimate Core v6.0 Pro</div>
+        <div id="status-bar">2027 ZHANG ❤ MING | YAO音镜</div>
     </div>
 </div>
 
@@ -2691,12 +2691,9 @@ function startApp() {
     }
 
     function updateDeviceModeUI() {
-        const mode = params.activeDeviceMode;
-        const os = detectOS();
         const statusBar = document.getElementById('status-bar');
-        const osTag = os === 'ios' ? 'iOS' : (os === 'android' ? 'Android' : 'PC');
         if (statusBar) {
-            statusBar.innerText = `2026 ZHANG ❤️ MING | ${mode === 'mobile' ? `📱 ${osTag === 'PC' ? '移动' : osTag}适配版` : '💻 电脑高清版'} v6.1`;
+            statusBar.innerText = '2027 ZHANG ❤ MING | YAO音镜';
         }
     }
 

@@ -5759,7 +5759,7 @@ function startApp() {
         landmarkHdrGroup.visible = false;
 
         // 1. 电影级三点布光：暖白主光（带 2048px 软阴影）
-        const keyLight = new THREE.DirectionalLight(0xfff8ee, 1.85);
+        const keyLight = new THREE.DirectionalLight(0xfff8ee, 2.15);
         keyLight.position.set(240, 340, 260);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.set(2048, 2048);
@@ -5781,7 +5781,7 @@ function startApp() {
         fillLight.position.set(-220, 120, 180);
         landmarkHdrGroup.add(fillLight);
 
-        const hemi = new THREE.HemisphereLight(0xdde8f8, 0x262c38, 0.62);
+        const hemi = new THREE.HemisphereLight(0xdde8f8, 0x262c38, 0.42);
         landmarkHdrGroup.add(hemi);
 
         // 4. 多层倒角博物馆罗盘展台底座
@@ -5873,7 +5873,15 @@ function startApp() {
                     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
                     mats.forEach(m => {
                         const mn = (m.name || '') + ' ' + (obj.name || '');
-                        if ('envMapIntensity' in m) m.envMapIntensity = 0.85;
+                        if (m.map && THREE.sRGBEncoding) m.map.encoding = THREE.sRGBEncoding;
+                        if (m.isMeshStandardMaterial) {
+                            if (/glass/i.test(mn)) {
+                                m.roughness = 0.12;
+                                m.metalness = Math.max(m.metalness || 0, 0.28);
+                            } else if ((m.metalness || 0) < 0.18 && (m.roughness ?? 1) < 0.34) {
+                                m.roughness = 0.5;
+                            }
+                        }
                         if (/Sydney|BirdsNest|FAST/i.test(mn)) m.side = THREE.DoubleSide;
                         // 自动注入程序化 PBR 凹凸纹理，告别塑料平滑感
                         if (landmarkPbrTex && m.isMeshStandardMaterial && !m.bumpMap) {
@@ -5902,7 +5910,7 @@ function startApp() {
         if (renderer) {
             renderer.outputEncoding = showHdr ? THREE.sRGBEncoding : THREE.LinearEncoding;
             renderer.toneMapping = showHdr ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-            renderer.toneMappingExposure = showHdr ? 0.92 : 1.0;
+            renderer.toneMappingExposure = showHdr ? 1.0 : 1.0;
             renderer.shadowMap.enabled = showHdr;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         }

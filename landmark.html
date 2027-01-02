@@ -504,22 +504,27 @@
     }
     controls.addEventListener('start', () => { animCam = null; });
 
-    function createSkyEnvMap(topHex, midHex, botHex) {
+    function createSkyEnvMap(topHex, midHex, botHex, sunHex) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 128;
       const ctx = c.getContext('2d');
       const g = ctx.createLinearGradient(0, 0, 0, 128);
       g.addColorStop(0.0, topHex); g.addColorStop(0.50, midHex); g.addColorStop(0.56, '#4c545e'); g.addColorStop(1.0, botHex);
       ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 128);
+      const sun = ctx.createRadialGradient(188, 34, 2, 188, 34, 28);
+      sun.addColorStop(0, sunHex || '#fff6e4');
+      sun.addColorStop(0.35, sunHex || '#fff6e4');
+      sun.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sun; ctx.fillRect(150, 4, 80, 64);
       const tex = new THREE.CanvasTexture(c);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
       const pmrem = new THREE.PMREMGenerator(renderer);
       const env = pmrem.fromEquirectangular(tex).texture;
       tex.dispose(); pmrem.dispose(); return env;
     }
-    const envDay = createSkyEnvMap('#427ec0', '#d8e4f0', '#3d4c58');
-    const envDusk = createSkyEnvMap('#2e3d6b', '#dc8b5e', '#252630');
-    const envNight = createSkyEnvMap('#060b18', '#151e34', '#0b0e16');
-    scene.environment = envDay; scene.environmentIntensity = 0.78;
+    const envDay = createSkyEnvMap('#2f6eb8', '#c5d7ea', '#2c3844', '#fff4dc');
+    const envDusk = createSkyEnvMap('#2a3868', '#e09462', '#221e28', '#ffb070');
+    const envNight = createSkyEnvMap('#050814', '#121a30', '#080b12', '#9eb6e6');
+    scene.environment = envDay; scene.environmentIntensity = 0.92;
 
     // Sky, Night Dome, Stars, Moon, Clouds
     const sky = new Sky(); sky.scale.setScalar(18000); sky.material.depthWrite = false; scene.add(sky);
@@ -585,11 +590,11 @@
     const cityMat = new THREE.PointsMaterial({ color: 0xffdfad, size: 16, sizeAttenuation: true, transparent: true, opacity: 0.0, fog: false, depthWrite: false });
     scene.add(new THREE.Points(cityGeo, cityMat));
 
-    const sunLight = new THREE.DirectionalLight(0xfff0d6, 3.1);
+    const sunLight = new THREE.DirectionalLight(0xfff0d6, 3.45);
     sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.bias = -0.0005; sunLight.shadow.normalBias = 0.5; scene.add(sunLight);
+    sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.35; scene.add(sunLight);
     const moonLight = new THREE.DirectionalLight(0x9ab8ff, 0.0); moonLight.position.set(-400, 600, 420); scene.add(moonLight);
-    const hemiLight = new THREE.HemisphereLight(0xd8e8fa, 0x5c5244, 0.96); scene.add(hemiLight);
+    const hemiLight = new THREE.HemisphereLight(0xd8e8fa, 0x4a4338, 0.62); scene.add(hemiLight);
     const lightningLight = new THREE.DirectionalLight(0xd8ecff, 0.0); lightningLight.position.set(300, 900, 200); scene.add(lightningLight);
 
     const themeColor = new THREE.Color(info.glow || '#ffbf66');
@@ -602,10 +607,19 @@
     function patchMaterial(mat) {
       if (!mat || patchedMats.has(mat)) return; patchedMats.add(mat);
       const n = (mat.name || '').toLowerCase();
+      if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+      if (mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
       if (n.includes('glow') || n.includes('emit') || n.includes('window') || n.includes('light') || n.includes('clock') || n.includes('led') || n.includes('neon') || n.includes('gold')) {
         glowMats.push({ mat, isStrong: n.includes('glow') || n.includes('emit') || n.includes('clock') || n.includes('led') || n.includes('neon') });
       }
-      if (n.includes('glass')) { mat.roughness = 0.14; mat.metalness = Math.max(mat.metalness, 0.35); }
+      if (!(mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial)) return;
+      if (n.includes('glass')) {
+        mat.roughness = 0.12;
+        mat.metalness = Math.max(mat.metalness || 0, 0.28);
+      } else if ((mat.metalness || 0) < 0.18 && (mat.roughness ?? 1) < 0.34) {
+        mat.roughness = 0.5;
+      }
+      mat.needsUpdate = true;
     }
 
     new GLTFLoader().load(
@@ -790,6 +804,7 @@
       const twilightFactor=Math.max(0, 1.0-Math.abs(elevDeg-1.5)/10.0);
 
       scene.environment = dayFactor>0.55 ? envDay : (twilightFactor>0.22 ? envDusk : envNight);
+      scene.environmentIntensity = THREE.MathUtils.lerp(0.42, 0.95, dayFactor);
       sky.material.uniforms['turbidity'].value=THREE.MathUtils.lerp(2.5, 11.5, twilightFactor+curW.cloud*0.6);
       sky.material.uniforms['rayleigh'].value=THREE.MathUtils.lerp(1.8, 2.8, twilightFactor);
       sky.material.uniforms['mieCoefficient'].value=THREE.MathUtils.lerp(0.004, 0.015, twilightFactor);
@@ -821,11 +836,11 @@
 
       const sDist = Math.max(520, modelSpan * 2.8);
       sunLight.position.copy(dir).multiplyScalar(sDist);
-      sunLight.intensity=dayFactor*3.1*curW.dim;
+      sunLight.intensity=dayFactor*3.45*curW.dim;
       sunLight.color.lerpColors(new THREE.Color(0xff9b56), new THREE.Color(0xfff3de), THREE.MathUtils.smoothstep(elevDeg,0,22));
       sunLight.castShadow = dayFactor>0.08 && curW.dim>0.35;
       moonLight.intensity=nightFactor*0.76*(0.5+0.5*(1-curW.cloud));
-      hemiLight.intensity=THREE.MathUtils.lerp(0.28, 0.96, dayFactor)*THREE.MathUtils.lerp(0.70,1.0,curW.dim) + lightningFlash*0.12;
+      hemiLight.intensity=THREE.MathUtils.lerp(0.22, 0.58, dayFactor)*THREE.MathUtils.lerp(0.70,1.0,curW.dim) + lightningFlash*0.12;
 
       const glow = THREE.MathUtils.smoothstep(nightFactor, 0.08, 0.68);
       if(showMode==='off'){
@@ -852,8 +867,8 @@
       if(twilightFactor>0.1) tmpColor.lerp(colDuskFog, twilightFactor*0.48*(1-curW.cloud*0.7));
       if(tw.storm) tmpColor.lerp(colStormFog, 0.65);
       if(lightningFlash>0.5) tmpColor.lerp(new THREE.Color(0x9ab8d8), 0.35);
-      fog.color.copy(tmpColor); fog.density=Math.min(curW.fog*(1+nightFactor*0.2), 1.4/Math.max(400, modelSpan*4)); scene.background=tmpColor;
-      renderer.toneMappingExposure=THREE.MathUtils.lerp(1.06, 0.94, dayFactor);
+      fog.color.copy(tmpColor); fog.density=Math.min(curW.fog*(1+nightFactor*0.15), 0.9/Math.max(520, modelSpan*5.5)); scene.background=tmpColor;
+      renderer.toneMappingExposure=THREE.MathUtils.lerp(1.08, 1.0, dayFactor);
 
       const center=controls.target, windX=(liveW.wind||10)*1.4*(tw.storm?1.8:1);
       if(curW.rain>0.04){

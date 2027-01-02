@@ -220,7 +220,7 @@ export function mountFusionNav(activeId) {
         e.preventDefault();
         if (window.__lmMusicLibrary) { openStandaloneLib(); return; }
         const s = document.createElement('script');
-        s.src = './music-library.js?v=20270101a';
+        s.src = './music-library.js?v=20270102c';
         s.onload = openStandaloneLib;
         s.onerror = () => localInput.click();
         document.head.appendChild(s);

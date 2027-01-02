@@ -750,8 +750,23 @@ function openLightbox(idx) {
   photoLightbox.classList.add('open');
 }
 
+let photoSlideTimer = null;
+function stopPhotoSlideshow() {
+  if (photoSlideTimer) { clearInterval(photoSlideTimer); photoSlideTimer = null; }
+  if (browsePhotoBtn) browsePhotoBtn.classList.remove('active');
+}
+function startPhotoSlideshow() {
+  stopPhotoSlideshow();
+  if (browsePhotoBtn) browsePhotoBtn.classList.add('active');
+  photoSlideTimer = setInterval(() => {
+    if (!activeFocus || activeFocus.type !== 'photo') { stopPhotoSlideshow(); return; }
+    stepPhoto(1);
+  }, 3000);
+}
+
 function focusNode(cfg) {
   if (!cfg) return;
+  stopPhotoSlideshow();
   activeFocus = { type: 'node', cfg };
   activePhotoIdx = -1;
   autoOrbit = false;
@@ -809,9 +824,11 @@ function stepPhoto(delta) {
   const next = (cur + delta + pool) % pool;
   focusPolaroid(next);
   if (photoLightbox.classList.contains('open')) openLightbox(next);
+  if (photoSlideTimer) startPhotoSlideshow();
 }
 
 function resetOverview() {
+  stopPhotoSlideshow();
   activeFocus = null;
   activePhotoIdx = -1;
   syncNodeChipHighlight(null);
@@ -831,7 +848,11 @@ enterNodeBtn.addEventListener('click', () => {
 });
 prevPhotoBtn.addEventListener('click', () => stepPhoto(-1));
 nextPhotoBtn.addEventListener('click', () => stepPhoto(1));
-browsePhotoBtn.addEventListener('click', e => { e.stopPropagation(); focusPolaroid(activePhotoIdx >= 0 ? activePhotoIdx : 0); });
+browsePhotoBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  focusPolaroid(activePhotoIdx >= 0 ? activePhotoIdx : 0);
+  startPhotoSlideshow();
+});
 document.getElementById('lbPrevBtn').addEventListener('click', () => stepPhoto(-1));
 document.getElementById('lbNextBtn').addEventListener('click', () => stepPhoto(1));
 document.getElementById('lbCloseBtn').addEventListener('click', () => photoLightbox.classList.remove('open'));

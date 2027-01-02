@@ -1135,6 +1135,75 @@ body.mode-mobile .modal-input {
 #albumLoadBar.active { display: flex; }
 .alb-track { width: 120px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
 .alb-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #5cd8ff, #ffd278); transition: width 0.14s ease; }
+#albumBookPanel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 920;
+    width: min(92vw, 460px);
+    max-height: min(78vh, 680px);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 20px;
+    background: rgba(12, 14, 22, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    color: #fff;
+    pointer-events: auto;
+}
+#albumBookPanel.open { display: flex; }
+.album-book-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.album-book-head h3 { margin: 0; font-size: 16px; }
+.album-book-note { margin: 0; font-size: 12px; color: rgba(255,255,255,0.68); line-height: 1.45; }
+#albumBookList {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 80px;
+    padding-right: 2px;
+}
+.album-book-row {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    gap: 8px;
+    align-items: start;
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+}
+.album-book-row img {
+    width: 52px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #111;
+}
+.album-book-fields { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.album-book-fields input,
+.album-book-fields textarea {
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    background: rgba(0,0,0,0.28);
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    padding: 6px 8px;
+}
+.album-book-fields textarea { resize: vertical; min-height: 44px; }
+.album-book-move { display: flex; flex-direction: column; gap: 4px; }
+.album-book-move button { padding: 4px 8px; font-size: 11px; }
+.album-book-actions { display: flex; gap: 8px; }
+.album-book-actions button { flex: 1; }
 </style>
 <link rel="stylesheet" href="./liquid-glass-all.css?v=20270102b">
 </head>
@@ -1180,9 +1249,21 @@ body.mode-mobile .modal-input {
         <button id="albumReverseBtn">🌪️ 反向旋转</button>
         <button id="albumRingGlowBtn">🌌 星环光粒</button>
         <button id="albumRecBtn" onclick="window.__lmRecorder && window.__lmRecorder.open()">🎬 录4K</button>
+        <button id="albumBookBtn">📖 纪念册</button>
         <button id="unfocusBtn" style="display:none;">🔍 退出聚焦</button>
     </div>
     <button id="closeAlbumBtn">❌ 退出相册</button>
+</div>
+<div id="albumBookPanel" aria-hidden="true">
+    <div class="album-book-head">
+        <h3>相册纪念册</h3>
+        <button type="button" id="albumBookClose">✕ 关闭</button>
+    </div>
+    <p class="album-book-note" id="albumBookNote">先导入照片，再给每张写说明、调整顺序，最后导出成一页。</p>
+    <div id="albumBookList"></div>
+    <div class="album-book-actions">
+        <button type="button" id="albumBookExport">导出这一页</button>
+    </div>
 </div>
 
 <!-- 世界著名建筑专属沉浸栏 -->
@@ -1609,6 +1690,8 @@ function startApp() {
     const mouse = new THREE.Vector2();
     let focusedCard = null;
     let hasCustomAlbumPhotos = false;
+    let albumBook = [];
+    const ALBUM_BOOK_KEY = 'liming_album_book_v1';
 
     let isPointerDown = false, prevPointerPos = { x: 0, y: 0 }, pointerTravel = 0;
     let albumVelocityY = 0, albumVelocityX = 0, pinchStartDist = 0, pinchStartCamZ = 600;
@@ -3872,6 +3955,144 @@ function startApp() {
         new MicroTween.Tween(photoMat).to({ opacity: 1 }, 900).start();
     }
 
+    function readAlbumBookStore() {
+        try { return JSON.parse(localStorage.getItem(ALBUM_BOOK_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+
+    function saveAlbumBookStore() {
+        const notes = {};
+        albumBook.forEach(item => { notes[item.key] = { title: item.title, desc: item.desc }; });
+        try { localStorage.setItem(ALBUM_BOOK_KEY, JSON.stringify({ order: albumBook.map(item => item.key), notes })); } catch (e) {}
+    }
+
+    function albumThumb(tex) {
+        const img = tex && tex.image;
+        if (!img || !img.width) return '';
+        const canvas = document.createElement('canvas');
+        canvas.width = 104; canvas.height = 138;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        return canvas.toDataURL('image/jpeg', 0.72);
+    }
+
+    function applyAlbumBookToCards() {
+        if (!albumBook.length) return;
+        albumGroup.children.forEach((card, slot) => {
+            const item = albumBook[slot % albumBook.length];
+            const mat = card.userData && card.userData.photoMat;
+            if (mat && item.tex && mat.map !== item.tex) {
+                mat.map = item.tex;
+                mat.needsUpdate = true;
+            }
+            card.userData.name = item.title;
+            card.userData.desc = item.desc;
+            card.userData.bookIndex = slot % albumBook.length;
+        });
+        if (focusedCard) {
+            dom.captionTitle.innerText = focusedCard.userData.name;
+            dom.captionDesc.innerText = focusedCard.userData.desc;
+        }
+    }
+
+    function renderAlbumBook() {
+        const list = document.getElementById('albumBookList');
+        const note = document.getElementById('albumBookNote');
+        if (!list) return;
+        list.innerHTML = '';
+        if (!albumBook.length) {
+            if (note) note.textContent = '先点「挂照片/导入」放进照片，再写说明、调整顺序，最后导出成一页。';
+            return;
+        }
+        if (note) note.textContent = `共 ${albumBook.length} 张。改完说明或顺序后，可以导出成一页纪念册。`;
+        albumBook.forEach((item, index) => {
+            const row = document.createElement('div');
+            row.className = 'album-book-row';
+            const img = document.createElement('img');
+            img.alt = item.title;
+            img.src = item.thumb || '';
+            const fields = document.createElement('div');
+            fields.className = 'album-book-fields';
+            const title = document.createElement('input');
+            title.maxLength = 40;
+            title.value = item.title;
+            title.placeholder = '照片标题';
+            const desc = document.createElement('textarea');
+            desc.maxLength = 80;
+            desc.value = item.desc;
+            desc.placeholder = '写一句说明';
+            title.addEventListener('input', () => { item.title = title.value.trim() || item.title; saveAlbumBookStore(); applyAlbumBookToCards(); });
+            desc.addEventListener('input', () => { item.desc = desc.value; saveAlbumBookStore(); applyAlbumBookToCards(); });
+            fields.append(title, desc);
+            const move = document.createElement('div');
+            move.className = 'album-book-move';
+            const up = document.createElement('button');
+            up.type = 'button'; up.textContent = '上移'; up.disabled = index === 0;
+            const down = document.createElement('button');
+            down.type = 'button'; down.textContent = '下移'; down.disabled = index === albumBook.length - 1;
+            up.addEventListener('click', () => moveAlbumBookItem(index, -1));
+            down.addEventListener('click', () => moveAlbumBookItem(index, 1));
+            move.append(up, down);
+            row.append(img, fields, move);
+            list.append(row);
+        });
+    }
+
+    function moveAlbumBookItem(index, delta) {
+        const next = index + delta;
+        if (next < 0 || next >= albumBook.length) return;
+        const [item] = albumBook.splice(index, 1);
+        albumBook.splice(next, 0, item);
+        saveAlbumBookStore();
+        applyAlbumBookToCards();
+        renderAlbumBook();
+    }
+
+    function openAlbumBook() {
+        const panel = document.getElementById('albumBookPanel');
+        if (!panel) return;
+        renderAlbumBook();
+        panel.classList.add('open');
+        panel.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeAlbumBook() {
+        const panel = document.getElementById('albumBookPanel');
+        if (!panel) return;
+        panel.classList.remove('open');
+        panel.setAttribute('aria-hidden', 'true');
+    }
+
+    function escapeAlbumHtml(text) {
+        return String(text || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function exportAlbumBook() {
+        if (!albumBook.length) { showNotification('请先导入照片，再导出纪念册'); return; }
+        const cards = albumBook.map((item, index) => {
+            const img = item.tex && item.tex.image;
+            let src = item.thumb || '';
+            if (img && img.width) {
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                src = canvas.toDataURL('image/jpeg', 0.88);
+            }
+            return `<figure><img src="${src}" alt="${escapeAlbumHtml(item.title)}"><figcaption><strong>${index + 1}. ${escapeAlbumHtml(item.title)}</strong><span>${escapeAlbumHtml(item.desc)}</span></figcaption></figure>`;
+        }).join('');
+        const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>相册纪念册 · YAO音镜</title><style>body{margin:0;background:#0b0d14;color:#f4f7ff;font-family:"Microsoft YaHei",sans-serif}main{max-width:860px;margin:0 auto;padding:32px 18px 48px}h1{margin:0 0 8px;font-size:28px}p{color:#c5d0e0}figure{margin:0 0 28px;background:#151925;border-radius:18px;overflow:hidden}img{display:block;width:100%;height:auto}figcaption{padding:14px 16px 16px}strong{display:block;font-size:18px;margin-bottom:6px}span{color:#d5deea;line-height:1.5}footer{margin-top:12px;color:#9aabc0;font-size:13px}</style></head><body><main><h1>相册纪念册</h1><p>共 ${albumBook.length} 张照片</p>${cards}<footer>2027 ZHANG ❤ MING | YAO音镜</footer></main></body></html>`;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'YAO音镜-相册纪念册.html';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+        showNotification('纪念册已导出');
+    }
+
     function handleAlbumUpload(e) {
         const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length === 0) return;
         unfocusCard(true);
@@ -3885,23 +4106,43 @@ function startApp() {
         syncAlbumEnvironmentVisibility();
         loadAlbumBlenderAssets();
         const totalSlots = Math.max(files.length, params.albumLayout === 'xmastree' ? 18 : 12), loadedTexCache = []; let doneCount = 0;
+        const store = readAlbumBookStore();
         const finalizeAlbum = () => {
             if (loadedTexCache.length === 0) { showNotification('⚠️ 图片解码失败，请选择常见 JPG/PNG 格式'); return; }
+            const savedOrder = Array.isArray(store.order) ? store.order : [];
+            loadedTexCache.sort((a, b) => {
+                const ai = savedOrder.indexOf(a.key), bi = savedOrder.indexOf(b.key);
+                if (ai < 0 && bi < 0) return a.uploadIndex - b.uploadIndex;
+                if (ai < 0) return 1;
+                if (bi < 0) return -1;
+                return ai - bi;
+            });
+            albumBook = loadedTexCache.map(item => ({ key: item.key, title: item.title, desc: item.desc, tex: item.tex, thumb: albumThumb(item.tex) }));
+            saveAlbumBookStore();
             for (let slot = 0; slot < totalSlots; slot++) {
-                const item = loadedTexCache[slot % loadedTexCache.length];
-                const cardTex = slot < loadedTexCache.length ? item.tex : item.tex.clone();
+                const item = albumBook[slot % albumBook.length];
+                const cardTex = slot < albumBook.length ? item.tex : item.tex.clone();
                 cardTex.encoding = THREE.sRGBEncoding;
                 applyCoverCrop(cardTex);
                 spawnAlbumCard(cardTex, slot, totalSlots, item.title, item.desc);
             }
-            showNotification(`🎄 成功挂上 ${loadedTexCache.length} 张照片（共 ${totalSlots} 个雕花画框）`);
+            renderAlbumBook();
+            showNotification(`🎄 成功挂上 ${albumBook.length} 张照片（共 ${totalSlots} 个雕花画框）`);
         };
         files.forEach((file, fIdx) => {
             const url = URL.createObjectURL(file);
             new THREE.TextureLoader().load(url, tex => {
                 URL.revokeObjectURL(url);
                 tex.encoding = THREE.sRGBEncoding;
-                loadedTexCache.push({ tex, title: file.name.replace(/\.[^/.]+$/, '') || `美好瞬间 #${fIdx + 1}`, desc: `Blender 雕花相框珍藏 · ${(file.size / 1024).toFixed(1)} KB · 2026 ZHANG ❤️ MING` });
+                const key = `${file.name}|${file.size}`;
+                const saved = store.notes && store.notes[key];
+                loadedTexCache.push({
+                    key,
+                    uploadIndex: fIdx,
+                    tex,
+                    title: (saved && saved.title) || file.name.replace(/\.[^/.]+$/, '') || `美好瞬间 #${fIdx + 1}`,
+                    desc: (saved && saved.desc) || `相册纪念 · ${(file.size / 1024).toFixed(1)} KB · YAO音镜`
+                });
                 if (++doneCount === files.length) finalizeAlbum();
             }, undefined, () => {
                 URL.revokeObjectURL(url);
@@ -4031,6 +4272,7 @@ function startApp() {
     }
 
     function exitAlbumMode() {
+        closeAlbumBook();
         unfocusCard(true);
         if (albumFX.autoTour) {
             albumFX.autoTour = false;
@@ -6449,6 +6691,9 @@ function startApp() {
         });
         document.getElementById('unfocusBtn').addEventListener('click', () => unfocusCard(false));
         document.getElementById('closeAlbumBtn').addEventListener('click', exitAlbumMode);
+        document.getElementById('albumBookBtn').addEventListener('click', openAlbumBook);
+        document.getElementById('albumBookClose').addEventListener('click', closeAlbumBook);
+        document.getElementById('albumBookExport').addEventListener('click', exportAlbumBook);
         dom.imageInput.addEventListener('change', handleImageUpload);
         dom.videoInput.addEventListener('change', handleVideoUpload);
         dom.audioInput.addEventListener('change', handleAudioUpload);

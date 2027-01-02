@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<script src="./desktop-site.js?v=20270102d"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -690,7 +691,7 @@
       var vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
       var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-      var isMobile = (os === 'ios' || os === 'android') || (vw <= 820 && coarse) || (coarse && vh <= 520 && vw <= 960);
+      var isMobile = !window.__lmForceDesktop && ((os === 'ios' || os === 'android') || (vw <= 820 && coarse) || (coarse && vh <= 520 && vw <= 960));
       var mode = isMobile ? 'mobile' : 'pc';
       document.documentElement.dataset.os = os;
       document.documentElement.dataset.device = mode;

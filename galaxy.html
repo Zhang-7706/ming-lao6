@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<script src="./desktop-site.js?v=20270102d"></script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -243,7 +244,7 @@ import { createCinemaEnvironment } from './fusion-pbr.js?v=20261230c';
 import { mountFusionNav, navigateFusion, readSharedAudioPulse } from './fusion-nav.js?v=20270102c';
 mountFusionNav('galaxy');
 
-const IS_MOBILE = window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const IS_MOBILE = !window.__lmForceDesktop && (window.matchMedia('(max-width: 768px)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
 const GALAXY_STARS = IS_MOBILE ? 30000 : 60000;
 function galaxyPixelRatio() {
   return Math.min(window.devicePixelRatio || 1, 2);

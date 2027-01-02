@@ -3,7 +3,7 @@
   if (window.__lmMusicLibrary && window.__lmMusicLibrary.version === 1) return;
 
   var TRACKS = [
-    { id: 'default',         title: 'Dehors',              artist: 'Jordann',     tag: '默认背景音', size: '3.7 MB', url: './assets/bgm.mp3?v=20261230c' },
+    { id: 'default',         title: 'Last Christmas',      artist: 'Ycccc',       tag: '默认背景音', size: '5.9 MB', url: './assets/bgm.mp3?v=20270102a' },
     { id: 'zhanhuo',         title: '战火荣耀 (DJ版)',      artist: 'Dewen和拖鞋', tag: '酷狗曲库',  size: '2.4 MB', url: './assets/music/zhanhuo_rongyao_dj.mp3?v=20270101a' },
     { id: 'chuanqi',         title: '传奇 (弦乐版)',        artist: 'DJ串串香',   tag: '酷狗曲库',  size: '2.4 MB', url: './assets/music/chuanqi_strings.mp3?v=20270101a' },
     { id: 'wulack',          title: 'Wulack Sea (DJ版)',   artist: 'DJ锁链',     tag: '酷狗曲库',  size: '3.5 MB', url: './assets/music/wulack_sea_dj.mp3?v=20270101a' },
@@ -54,7 +54,7 @@
     bd.innerHTML = [
       '<div class="lmm-card" role="dialog" aria-modal="true" aria-label="内置曲库与本地音乐">',
       '  <div class="lmm-head"><h3>🎵 音乐曲库 &amp; 本地上传</h3><button class="lmm-close" id="lmMusicCloseBtn" type="button">✕</button></div>',
-      '  <p class="lmm-sub">默认打开自动播放 <b>Dehors · Jordann</b>；也可一键切换已内嵌的酷狗精选曲目，或继续上传你的本地音乐。</p>',
+      '  <p class="lmm-sub">默认打开自动播放 <b>Last Christmas</b>；也可一键切换已内嵌的酷狗精选曲目，或继续上传你的本地音乐。</p>',
       '  <div class="lmm-list" id="lmMusicList"></div>',
       '  <div class="lmm-sep"></div>',
       '  <button class="lmm-upload" id="lmMusicLocalBtn" type="button">📂 从手机 / 电脑上传本地音乐</button>',

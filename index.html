@@ -1422,7 +1422,7 @@ body.mode-mobile .modal-input {
 <input type="file" id="videoInput" multiple accept="video/*,.mp4,.mov,.webm,.m4v">
 <input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac">
 <input type="file" id="albumInput" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp">
-<audio id="defaultBgm" src="./assets/bgm.mp3?v=20261230c" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
+<audio id="defaultBgm" src="./assets/bgm.mp3?v=20270102a" preload="auto" autoplay loop playsinline webkit-playsinline></audio>
 
 <script>
 const MicroTween = (() => {
@@ -1700,7 +1700,7 @@ function startApp() {
     let currentAudioEl = null, currentAudioUrl = null, mediaElementSource = null;
     let defaultBgmEl = null, defaultBgmSource = null, defaultBgmConnected = false;
     let isDefaultBgm = false, userPausedBgm = false, bgmUnlockBound = false;
-    const DEFAULT_BGM_TITLE = 'Dehors · Jordann';
+    const DEFAULT_BGM_TITLE = 'Last Christmas';
     let audioBassIntensity = 1.0, audioHighIntensity = 1.0;
 
     let shakeListenerBound = false, notifyTimer = null;
@@ -6928,7 +6928,7 @@ function startApp() {
         const musicPlaying = !!(currentAudioEl && !currentAudioEl.paused);
         if (window.__lmAudioBridge) {
             window.__lmAudioBridge.playing = musicPlaying;
-            window.__lmAudioBridge.title = (dom.musicTitle && dom.musicTitle.innerText) || 'Dehors · Jordann';
+            window.__lmAudioBridge.title = (dom.musicTitle && dom.musicTitle.innerText) || 'Last Christmas';
             window.__lmAudioBridge.toggle = toggleMusicPlayback;
             window.__lmAudioBridge.triggerUpload = () => dom.audioInput && dom.audioInput.click();
             window.__lmAudioBridge.openLibrary = openMusicLibraryPicker;
@@ -7286,7 +7286,7 @@ function bindMusicPillAvoidance() {
 <script src="./webgl-guard.js?v=20261230d"></script>
 <script src="./particle-fx.js?v=20270101e"></script>
 <script src="./music-riot.js?v=20270101a"></script>
-<script src="./music-library.js?v=20270101a"></script>
+<script src="./music-library.js?v=20270102a"></script>
 <script src="./gesture-control.js?v=20270101b"></script>
 <script>
 if (window.__lmParticleFX) {
@@ -7324,7 +7324,7 @@ if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(win
 (() => {
     window.__lmShell = true;
     window.__lmFusionActive = false;
-    window.__lmAudioBridge = { playing: false, bass: 0, mid: 0, eq: [0.3, 0.3, 0.3], freq: null, title: 'Dehors · Jordann', toggle: () => {}, triggerUpload: () => {} };
+    window.__lmAudioBridge = { playing: false, bass: 0, mid: 0, eq: [0.3, 0.3, 0.3], freq: null, title: 'Last Christmas', toggle: () => {}, triggerUpload: () => {} };
 
     const menu = document.getElementById('fusionMenu');
     const menuBtn = document.getElementById('fusionMenuBtn');

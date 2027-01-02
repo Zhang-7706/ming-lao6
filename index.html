@@ -6974,6 +6974,8 @@ function startApp() {
             window.__lmAudioBridge.toggle = toggleMusicPlayback;
             window.__lmAudioBridge.triggerUpload = () => dom.audioInput && dom.audioInput.click();
             window.__lmAudioBridge.openLibrary = openMusicLibraryPicker;
+            window.__lmAudioBridge.getAudioEl = () => currentAudioEl || defaultBgmEl || document.getElementById('defaultBgm');
+            window.__lmAudioBridge.getRecordStream = () => (audioDest && audioDest.stream) ? audioDest.stream : null;
         }
         const usingRealAnalyser = !!(audioAnalyser && musicPlaying && (!isDefaultBgm || defaultBgmConnected));
         if (usingRealAnalyser) {
@@ -7318,7 +7320,7 @@ function bindMusicPillAvoidance() {
     setTimeout(syncMusicPillPos, 1000);
 }
 </script>
-<script src="./video-recorder.js?v=20270101a"></script>
+<script src="./video-recorder.js?v=20270102g"></script>
 <script>
 (function(){
   const rb = document.getElementById('recordClipBtn');
@@ -7366,7 +7368,7 @@ if (window.__lmGesture && window.__lmGestureBridge) window.__lmGesture.mount(win
 (() => {
     window.__lmShell = true;
     window.__lmFusionActive = false;
-    window.__lmAudioBridge = { playing: false, bass: 0, mid: 0, eq: [0.3, 0.3, 0.3], freq: null, title: 'Last Christmas', toggle: () => {}, triggerUpload: () => {} };
+    window.__lmAudioBridge = { playing: false, bass: 0, mid: 0, eq: [0.3, 0.3, 0.3], freq: null, title: 'Last Christmas', toggle: () => {}, triggerUpload: () => {}, getAudioEl: () => document.getElementById('defaultBgm'), getRecordStream: () => null };
 
     const menu = document.getElementById('fusionMenu');
     const menuBtn = document.getElementById('fusionMenuBtn');

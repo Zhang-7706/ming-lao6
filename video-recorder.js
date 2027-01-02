@@ -147,7 +147,7 @@
     fps: 30,
     duration: 0, // 0 = unlimited recording until user manually stops!
     watermark: true,
-    includeAudio: false, // Safer default OFF for canvas mode (prevents stalled audioEl.captureStream truncation!)
+    includeAudio: true,
     wmText: '2026 ZHANG ❤️ MING',
     recorder: null,
     chunks: [],
@@ -189,22 +189,62 @@
     } catch (e) { return 0; }
   }
 
+  function collectWindows() {
+    var wins = [window];
+    try {
+      if (window.parent && window.parent !== window) wins.unshift(window.parent);
+    } catch (e) {}
+    return wins;
+  }
+
+  function findPlayingAudio() {
+    var wins = collectWindows();
+    for (var i = 0; i < wins.length; i++) {
+      var win = wins[i];
+      try {
+        var bridge = win.__lmAudioBridge;
+        if (bridge && typeof bridge.getAudioEl === 'function') {
+          var bridged = bridge.getAudioEl();
+          if (bridged && !bridged.paused && !bridged.ended) return bridged;
+        }
+        if (win.__lmPlayingAudio && !win.__lmPlayingAudio.paused && !win.__lmPlayingAudio.ended) return win.__lmPlayingAudio;
+        if (win.__lmActiveUploadedAudio && !win.__lmActiveUploadedAudio.paused && !win.__lmActiveUploadedAudio.ended) return win.__lmActiveUploadedAudio;
+        var list = win.document.querySelectorAll('audio');
+        for (var j = 0; j < list.length; j++) {
+          if (list[j].src && !list[j].paused && !list[j].ended) return list[j];
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function addLiveAudioTrack(outStream, stream) {
+    var tracks = stream && stream.getAudioTracks ? stream.getAudioTracks() : [];
+    if (!tracks.length || tracks[0].readyState !== 'live') return false;
+    var tClone = tracks[0].clone ? tracks[0].clone() : tracks[0];
+    state.audioStream = stream;
+    outStream.addTrack(tClone);
+    return true;
+  }
+
   function tryAttachAudioTrack(outStream) {
     if (!state.includeAudio) return false;
     try {
-      var win = (window.parent && window.parent !== window && window.parent.__lmShell) ? window.parent : window;
-      var audioEl = win.document.querySelector('audio#defaultBgm') || win.document.querySelector('audio');
-      if (!audioEl || audioEl.paused || audioEl.ended) return false;
-      var capFn = audioEl.captureStream || audioEl.mozCaptureStream;
-      if (typeof capFn !== 'function') return false;
-      var cap = capFn.call(audioEl);
-      var tracks = cap && cap.getAudioTracks ? cap.getAudioTracks() : [];
-      if (tracks.length > 0 && tracks[0].readyState === 'live') {
-        // Clone audio track safely so stopping recorder never kills/interrupts background music!
-        var tClone = tracks[0].clone ? tracks[0].clone() : tracks[0];
-        state.audioStream = cap;
-        outStream.addTrack(tClone);
-        return true;
+      var audioEl = findPlayingAudio();
+      if (audioEl) {
+        var capFn = audioEl.captureStream || audioEl.mozCaptureStream;
+        if (typeof capFn === 'function') {
+          var cap = capFn.call(audioEl);
+          if (addLiveAudioTrack(outStream, cap)) return true;
+        }
+      }
+      var wins = collectWindows();
+      for (var i = 0; i < wins.length; i++) {
+        var bridge = wins[i].__lmAudioBridge;
+        if (bridge && typeof bridge.getRecordStream === 'function') {
+          var recStream = bridge.getRecordStream();
+          if (addLiveAudioTrack(outStream, recStream)) return true;
+        }
       }
     } catch (e) {}
     return false;
@@ -278,8 +318,8 @@
       '    <button class="lmrec-opt" data-dur="180">3 分钟</button>',
       '  </div>',
       '  <label class="lmrec-toggle"><span>极简角落水印（画布模式）</span><input type="checkbox" id="lmRecWmCheck" checked></label>',
-      '  <label class="lmrec-toggle"><span>同步录网页音乐（实验·默认关防中断）</span><input type="checkbox" id="lmRecAudioCheck"></label>',
-      '  <div class="lmrec-tip">💡 提示：微信/部分手机浏览器限制网页直采音频，关闭「同步录音乐」可确保 1 分钟或无限制时长完整不断流。</div>',
+      '  <label class="lmrec-toggle"><span>同步录网页音乐</span><input type="checkbox" id="lmRecAudioCheck" checked></label>',
+      '  <div class="lmrec-tip">💡 开着音乐录制时，视频会带上当前正在播放的歌曲。若不想录音，可关掉这一项。</div>',
       '  <input class="lmrec-input" id="lmRecWmInput" value="2026 ZHANG ❤️ MING" maxlength="36" placeholder="自定义水印文字">',
       '  <button class="lmrec-go" id="lmRecStartBtn">● 开始 ' + (mob ? '1080p' : '4K 超清') + ' 录制</button>',
       '</div>',

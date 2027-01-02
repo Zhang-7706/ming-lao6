@@ -316,7 +316,7 @@ button:active, .ui-btn:active {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     pointer-events: none;
 }
 
@@ -326,8 +326,8 @@ button:active, .ui-btn:active {
     overflow-y: hidden;
     display: flex;
     align-items: center;
-    padding: 8px 16px;
-    gap: 10px;
+    padding: 10px 18px;
+    gap: 14px;
     pointer-events: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -396,11 +396,11 @@ button:active, .ui-btn:active {
 
 .playback-controls {
     display: flex;
-    gap: 8px;
+    gap: 12px;
     pointer-events: auto;
     flex-wrap: wrap;
     justify-content: center;
-    padding: 0 10px;
+    padding: 0 12px;
 }
 
 #status-bar {
@@ -875,11 +875,15 @@ body.mode-pc .top-bar {
     flex-wrap: wrap;
 }
 body.mode-pc .module-card {
-    min-width: 88px;
-    height: 82px;
+    min-width: 92px;
+    height: 84px;
+}
+body.mode-pc .module-grid {
+    gap: 16px;
+    padding: 10px 20px;
 }
 body.mode-pc .playback-controls {
-    gap: 10px;
+    gap: 12px;
 }
 body.mode-pc .settings-panel {
     max-width: 480px;
@@ -896,13 +900,23 @@ body.mode-mobile .top-bar {
     gap: 5px;
     -webkit-overflow-scrolling: touch;
 }
-body.mode-mobile button,
+body.mode-mobile button:not(.lmfx-btn):not(.lmfx-step),
 body.mode-mobile .ui-btn {
     min-height: 36px;
-    padding: 7px 11px;
+    padding: 7px 12px;
     font-size: 12px;
     white-space: nowrap;
     flex-shrink: 0;
+}
+body.mode-mobile .lmfx-btn {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+body.mode-mobile .lmfx-step {
+    min-height: 28px;
+    width: 28px;
+    height: 28px;
 }
 body.mode-mobile .mini-btn {
     min-height: 28px;
@@ -910,33 +924,32 @@ body.mode-mobile .mini-btn {
     font-size: 11px;
 }
 body.mode-mobile .module-card {
-    min-width: 74px;
-    height: 70px;
+    min-width: 78px;
+    height: 72px;
+}
+body.mode-mobile .module-grid {
+    gap: 12px;
+    padding: 8px 14px;
 }
 body.mode-mobile .bottom-console {
-    gap: 8px;
-    padding-top: 12px;
+    gap: 10px;
+    padding-top: 10px;
     padding-bottom: calc(12px + var(--safe-bottom));
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
 }
 body.mode-mobile .playback-controls {
-    gap: 6px;
+    gap: 4px;
     flex-wrap: nowrap;
     overflow-x: auto;
     max-width: 100vw;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-}
-body.mode-mobile .playback-controls::-webkit-scrollbar { display: none; }
-/* 放得下时居中，放不下时从左侧开始横滑，避免首个按钮被切掉且滑不回来 */
-body.mode-mobile .playback-controls {
     justify-content: safe center;
-    gap: 4px;
     padding: 0 6px;
+    scrollbar-width: none;
     touch-action: pan-x;
 }
-body.mode-mobile .playback-controls button { padding: 7px 8px; font-size: 11.5px; }
+body.mode-mobile .playback-controls::-webkit-scrollbar { display: none; }
+body.mode-mobile .bottom-console .playback-controls button { padding: 7px 6px; font-size: 11px; min-height: 34px; }
 /* 手机横屏：底部控制台压缩成三行，给 3D 画面让出空间 */
 @media (max-height: 520px) and (orientation: landscape) {
     body.mode-mobile .bottom-console {
@@ -1679,6 +1692,7 @@ function startApp() {
     ];
 
     let scene, camera, renderer, clock, particles, geometry, material, starField;
+    let stageCamZ = 580;
     let trailScene, trailCamera;
     let textures = [], currentTextureIndex = 0;
     let video = null, videoTexture = null, currentVideoUrl = null;
@@ -2745,6 +2759,20 @@ function startApp() {
         return 'pc';
     }
 
+    function particleSizeScale() {
+        return 2.3;
+    }
+
+    function stageCameraDistance(mode) {
+        const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 1;
+        const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 1;
+        const aspect = Math.max(0.36, vw / Math.max(1, vh));
+        const halfFov = Math.tan(((camera ? camera.fov : 72) * Math.PI) / 360);
+        const fitZ = (512 * 0.96) / (2 * halfFov * aspect);
+        const base = mode === 'mobile' ? 640 : 580;
+        return Math.max(base, Math.min(760, fitZ));
+    }
+
     function detectDeviceMode() {
         const os = detectOS();
         const isMobileUA = os === 'ios' || os === 'android';
@@ -2771,20 +2799,24 @@ function startApp() {
         document.body.classList.add(resolved === 'mobile' ? 'mode-mobile' : 'mode-pc', `os-${os}`);
 
         if (renderer) {
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, resolved === 'mobile' ? 1.5 : 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
 
-        const targetDensityIdx = (resolved === 'mobile') ? 6 : 4;
+        const targetDensityIdx = 4;
         params.densityIndex = targetDensityIdx;
         const opt = DENSITY_OPTIONS[targetDensityIdx];
         params.particleCount = opt.count;
         params.gridSize = opt.grid;
         const densitySpan = document.querySelector('#densityBtn span');
         if (densitySpan) densitySpan.innerText = `密度:${opt.label}`;
+        if (window.__lmParticleFX && window.__lmParticleFX.syncTuning) {
+            window.__lmParticleFX.syncTuning({ shape: currentParticleShape, densityIdx: params.densityIndex, mosaicGridN, size: params.size });
+        }
 
         if (camera && rebuild && params.mode !== 'album' && params.mode !== 'landmark') {
-            camera.position.z = resolved === 'mobile' ? 700 : 580;
+            stageCamZ = stageCameraDistance(resolved);
+            camera.position.z = stageCamZ;
         }
         if (rebuild && particles && params.mode !== 'album') {
             createParticles();
@@ -2800,7 +2832,8 @@ function startApp() {
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 1, 4500);
         const initMode = detectDeviceMode();
-        camera.position.z = initMode === 'mobile' ? 700 : 580;
+        stageCamZ = stageCameraDistance(initMode);
+        camera.position.z = stageCamZ;
         clock = new THREE.Clock();
 
         applyDeviceMode(initMode, false);
@@ -2927,7 +2960,7 @@ function startApp() {
         params.size = Math.max(0.6, Math.min(5.0, parseFloat(val) || 0.9));
         const sv = document.getElementById('sizeVal'); if (sv) sv.innerText = params.size.toFixed(1);
         const ss = document.getElementById('sizeSlider'); if (ss) ss.value = String(params.size.toFixed(1));
-        if (material) material.size = Math.min(60, params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3));
+        if (material) material.size = Math.min(60, params.size * particleSizeScale());
         if (shapeMosaicMat && MOSAIC_CFG[currentParticleShape]) syncMosaicUniforms();
         if (window.__lmParticleFX && window.__lmParticleFX.syncTuning) {
             window.__lmParticleFX.syncTuning({ shape: currentParticleShape, densityIdx: params.densityIndex, mosaicGridN, size: params.size });
@@ -3235,7 +3268,7 @@ function startApp() {
         material.opacity = Math.min(1, 0.90 + params.glow * 0.10);
         const baseSz = params.mode === 'landmark'
             ? landmarkParticleSize * 1.15
-            : params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
+            : params.size * particleSizeScale();
         material.size = Math.min(60, baseSz);
         material.needsUpdate = true;
         if (currentParticleShape !== 'dot' && MOSAIC_CFG[currentParticleShape]) {
@@ -3289,7 +3322,7 @@ function startApp() {
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         material = new THREE.PointsMaterial({
-            size: Math.min(60, params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3)),
+            size: Math.min(60, params.size * particleSizeScale()),
             map: softDotTexture, vertexColors: true, transparent: true,
             alphaTest: 0.0,
             opacity: 0.96,
@@ -6069,7 +6102,8 @@ function startApp() {
         if (renderer) renderer.autoClearColor = !params.showTrail;
         const ppBtn = document.getElementById('playPauseBtn');
         if (ppBtn) { ppBtn.innerHTML = params.isPaused ? '▶️ 播放' : '⏸️ 暂停'; ppBtn.classList.toggle('active-toggle', params.isPaused); }
-        camera.position.set(0, 0, 600);
+        stageCamZ = stageCameraDistance(params.activeDeviceMode);
+        camera.position.set(0, 0, stageCamZ);
         camera.lookAt(0, 0, 0);
         if (prevDensityBeforeLandmark !== null && prevDensityBeforeLandmark !== params.densityIndex) {
             params.densityIndex = prevDensityBeforeLandmark;
@@ -6086,7 +6120,7 @@ function startApp() {
             particles.scale.set(1, 1, 1);
             particles.position.set(0, 0, 0);
         }
-        if (material) material.size = params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
+        if (material) material.size = params.size * particleSizeScale();
         restoreColors();
         if (!silent) showNotification('已退出建筑馆，恢复主舞台');
     }
@@ -6578,6 +6612,11 @@ function startApp() {
             renderer.setSize(vw, vh);
             const nextMode = detectDeviceMode();
             if (nextMode !== params.activeDeviceMode) applyDeviceMode(nextMode, true);
+            else if (params.mode !== 'album' && params.mode !== 'landmark') {
+                const nextZ = stageCameraDistance(params.activeDeviceMode);
+                if (Math.abs(camera.position.z - stageCamZ) < 3) camera.position.z = nextZ;
+                stageCamZ = nextZ;
+            }
         };
         window.addEventListener('resize', handleViewportResize);
         window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 150));
@@ -6952,7 +6991,7 @@ function startApp() {
                     particles.position.z = 0;
                 }
                 if (material) {
-                    const baseSz = params.mode === 'landmark' ? landmarkParticleSize * 1.15 : params.size * (params.activeDeviceMode === 'mobile' ? 3.2 : 2.3);
+                    const baseSz = params.mode === 'landmark' ? landmarkParticleSize * 1.15 : params.size * particleSizeScale();
                     material.size = Math.min(60, baseSz);
                     material.opacity = params.mode === 'landmark' ? 0.92 : Math.min(1, 0.90 + params.glow * 0.10);
                 }
@@ -7284,7 +7323,7 @@ function bindMusicPillAvoidance() {
 })();
 </script>
 <script src="./webgl-guard.js?v=20261230d"></script>
-<script src="./particle-fx.js?v=20270101e"></script>
+<script src="./particle-fx.js?v=20270102b"></script>
 <script src="./music-riot.js?v=20270101a"></script>
 <script src="./music-library.js?v=20270102a"></script>
 <script src="./gesture-control.js?v=20270101b"></script>

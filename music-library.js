@@ -5,6 +5,9 @@
   var TRACKS = [
     { id: 'default',         title: 'Last Christmas',      artist: 'Ycccc',       tag: '默认背景音', size: '5.9 MB', url: './assets/bgm.mp3?v=20270102a' },
     { id: 'dehors',          title: 'Dehors',              artist: 'Jordann',     tag: '内嵌曲目',  size: '7.4 MB', url: './assets/music/dehors_jordann.mp3?v=20270102c' },
+    { id: 'linyu',           title: '淋一场雨',            artist: '精选曲目',   tag: '内嵌曲目',  size: '7.7 MB', url: './assets/music/lin_yi_chang_yu.mp3?v=20270102f' },
+    { id: 'yuanyuchou',      title: '愿与愁',              artist: '精选曲目',   tag: '内嵌曲目',  size: '8.8 MB', url: './assets/music/yuan_yu_chou.mp3?v=20270102f' },
+    { id: 'yigeren',         title: '一个人想着一个人 (说唱版)', artist: '精选曲目', tag: '内嵌曲目', size: '7.2 MB', url: './assets/music/yi_ge_ren_rap.mp3?v=20270102f' },
     { id: 'zhanhuo',         title: '战火荣耀 (DJ版)',      artist: 'Dewen和拖鞋', tag: '酷狗曲库',  size: '2.4 MB', url: './assets/music/zhanhuo_rongyao_dj.mp3?v=20270101a' },
     { id: 'chuanqi',         title: '传奇 (弦乐版)',        artist: 'DJ串串香',   tag: '酷狗曲库',  size: '2.4 MB', url: './assets/music/chuanqi_strings.mp3?v=20270101a' },
     { id: 'wulack',          title: 'Wulack Sea (DJ版)',   artist: 'DJ锁链',     tag: '酷狗曲库',  size: '3.5 MB', url: './assets/music/wulack_sea_dj.mp3?v=20270101a' },
